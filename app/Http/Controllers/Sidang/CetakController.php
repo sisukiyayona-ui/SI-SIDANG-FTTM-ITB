@@ -1375,6 +1375,56 @@ class CetakController extends Controller
             }
         }
 
+        // Pastikan "FORM PENGELUARAN NILAI" selalu mulai di halaman baru (halaman 2)
+        // dan tidak tertarik naik menimpa footer halaman 1 saat baris penguji dinamis.
+        $dom = new \DOMDocument();
+        $dom->preserveWhiteSpace = true;
+        if (@$dom->loadXML($xml)) {
+            $wNs = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+            $xp = new \DOMXPath($dom);
+            $xp->registerNamespace('w', $wNs);
+            $xp->registerNamespace('mc', 'http://schemas.openxmlformats.org/markup-compatibility/2006');
+            $body = $xp->query('/w:document/w:body')->item(0);
+            if ($body) {
+                $children = [];
+                foreach ($body->childNodes as $c) {
+                    $children[] = $c;
+                }
+                $nipIdx = -1;
+                $formIdx = -1;
+                foreach ($children as $i => $c) {
+                    $t = trim($c->textContent);
+                    if ($nipIdx === -1 && str_starts_with($t, 'NIP.')) {
+                        $nipIdx = $i;
+                    }
+                    if (str_contains($t, 'FORM PENGELUARAN NILAI')) {
+                        $formIdx = $i;
+                        break;
+                    }
+                }
+                if ($formIdx !== -1 && $children[$formIdx] instanceof \DOMElement) {
+                    $formNode = $children[$formIdx];
+                    $pPr = $xp->query('w:pPr', $formNode)->item(0);
+                    if (!$pPr) {
+                        $pPr = $dom->createElementNS($wNs, 'w:pPr');
+                        $formNode->insertBefore($pPr, $formNode->firstChild);
+                    }
+                    if ($xp->query('w:pageBreakBefore', $pPr)->length === 0) {
+                        $pPr->appendChild($dom->createElementNS($wNs, 'w:pageBreakBefore'));
+                    }
+                    if ($nipIdx !== -1) {
+                        for ($k = $nipIdx + 1; $k < $formIdx; $k++) {
+                            $c = $children[$k];
+                            if ($c->nodeName === 'w:p' && trim($c->textContent) === '' && $xp->query('.//w:drawing|.//w:pict|.//mc:AlternateContent', $c)->length === 0) {
+                                $body->removeChild($c);
+                            }
+                        }
+                    }
+                    $xml = $dom->saveXML();
+                }
+            }
+        }
+
         $zip->deleteName('word/document.xml');
         $zip->addFromString('word/document.xml', $xml);
         $zip->close();
@@ -3041,14 +3091,6 @@ class CetakController extends Controller
                     $tp->setValue('nip_penguji_ii',  $penguji2?->NIP ?? '-');
                 }
 
-                // BA Tesis I prodi 221: baris Penilai 3 diisi Ketua Sidang (ketua penguji),
-                // bukan penguji biasa. Ketua Sidang tidak menginput nilai -> nilai_3 = '-'.
-                if (trim((string) $kodeProdi) === '221' && $ketuaSidang && ! $isBa221Mk) {
-                    $tp->setValue('nama_penguji_i', $ketuaSidang->NAMA ?? '-');
-                    $tp->setValue('nip_penguji_i',  $ketuaSidang->NIP ?? '-');
-                    $tp->setValue('nilai_3', '-');
-                }
-
                 // BA Tesis I/II 223 TG: 6 baris tim penilai (Pembimbing, Ko-Pem 1, Ko-Pem 2, Ketua Sidang, Penguji 1, Penguji 2)
                 if ($isS2Prodi223) {
                     $pembimbingUtama223 = $ketuaPembimbing ?? $pembimbings->get(0);
@@ -3119,7 +3161,27 @@ class CetakController extends Controller
         }
 
         // Manual replacement for penilai values - replace one occurrence at a time
-        $this->replacePenilaiValuesInDocx($docxPath, $penilaiAverages, $rataRataKeseluruhan, $indeks);
+        $proposalKomponenNames = [];
+        if (!$isS1 && !$isS2) {
+            foreach ($penilaiAverages as $pa) {
+                $proposalKomponenNames[] = trim((string) ($pa['nama'] ?? '')) ?: '-';
+            }
+            $usedNames = array_map('strtolower', $proposalKomponenNames);
+            foreach ($penilaiList as $pl) {
+                if (count($proposalKomponenNames) >= 3) {
+                    break;
+                }
+                $nm = trim((string) ($pl->NAMA ?? ''));
+                if ($nm !== '' && !in_array(strtolower($nm), $usedNames, true)) {
+                    $proposalKomponenNames[] = $nm;
+                    $usedNames[] = strtolower($nm);
+                }
+            }
+            while (count($proposalKomponenNames) < 3) {
+                $proposalKomponenNames[] = '-';
+            }
+        }
+        $this->replacePenilaiValuesInDocx($docxPath, $penilaiAverages, $rataRataKeseluruhan, $indeks, $proposalKomponenNames);
         
         // Additional manual replacement for overall average using replaceInDocx
         $replacements = [
@@ -3275,9 +3337,7 @@ class CetakController extends Controller
         } elseif ($isS2 && ! $isBa221Mk) {
             // BA S2 221 & 225: tanda tangan penilai disisipkan sebelum baris
             // titik-titik, sedangkan slot kaprodi mengikuti ${signature} template.
-            $penilaiTtd = [$p1, $p2];
-            // Baris Penilai 3 template 221 = Ketua Sidang (sama seperti pengisian nama di atas).
-            $penilaiTtd[] = (trim((string) $kodeProdi) === '221' && $ketuaSidang) ? $ketuaSidang : $penguji1;
+            $penilaiTtd = [$p1, $p2, $penguji1];
             $this->embedS2BaSignaturesByDots(
                 $docxPath,
                 array_map(fn($t) => $t?->id_user_penilai, $penilaiTtd),
@@ -3447,6 +3507,13 @@ class CetakController extends Controller
             'nama_penguji_i'  => $slot4,   // Row 4 (Penguji 1)
             'nama_penguji_ii' => $slot5,   // Row 5 (Penguji 2)
             'prodi'        => $this->namaProdiAjuan($ajuan),
+            'komponen_names' => [
+                'Ketua Tim Pembimbing' => $slot1 !== '.............' ? $slot1 : '-',
+                'Ko-pembimbing 1'      => $slot2 !== '.............' ? $slot2 : '-',
+                'Ko-pembimbing 2'      => $slot3 !== '.............' ? $slot3 : '-',
+                'Penguji 1'            => $slot4 !== '.............' ? $slot4 : '-',
+                'Penguji 2'            => $slot5 !== '.............' ? $slot5 : '-',
+            ],
         ]);
 
         // Tanda tangan per-baris sesuai peran: Ketua, Ko-1, Ko-2, Penguji-1, Penguji-2
@@ -3507,6 +3574,13 @@ class CetakController extends Controller
 
         // Kolom keterangan "Dari Form #304.3" -> sesuai tahapan (semua kemunculan)
         $xml = preg_replace('/#304\.3/i', '#' . $data['form_no'], $xml);
+
+        // Kolom Komponen Penilaian (baris 1-5): ganti label peran dengan nama orangnya
+        if (!empty($data['komponen_names']) && is_array($data['komponen_names'])) {
+            foreach ($data['komponen_names'] as $label => $nama) {
+                $xml = $this->fuzzyReplaceOnce($xml, $label, $esc($nama));
+            }
+        }
 
         // Nilai kolom (3) per baris (${nilai_rata2}, 5 kemunculan, nilai bisa beda)
         foreach ($data['nilai_rows'] as $v) {
@@ -3774,6 +3848,14 @@ class CetakController extends Controller
             'nama_kaprodi'         => $kaprodi ? $kaprodi->NAMA_LENGKAP : '',
             'nip_kaprodi'          => $kaprodi ? $kaprodi->NIP_NIM : '',
             'prodi'                => $this->namaProdiAjuan($ajuan),
+            'komponen_names'       => [
+                'Pembimbing (Ketua)' => $namaKetuaPembimbing !== '.............' ? $namaKetuaPembimbing : '-',
+                'Ko-Pembimbing 1'    => $namaKoPembimbing1 !== '.............' ? $namaKoPembimbing1 : '-',
+                'Ko-Pembimbing 2'    => $namaKoPembimbing2 !== '.............' ? $namaKoPembimbing2 : '-',
+                'Penguji 1'          => $namaPenguji['peng1'] !== '.............' ? $namaPenguji['peng1'] : '-',
+                'Penguji 2'          => $namaPenguji['peng2'] !== '.............' ? $namaPenguji['peng2'] : '-',
+                'Penguji 3'          => $namaPenguji['peng3'] !== '.............' ? $namaPenguji['peng3'] : '-',
+            ],
         ]);
 
         // Tanda tangan per-baris tabel: 5 slot = Ketua, Ko-1, Ko-2, Penguji-1, Penguji-2.
@@ -3827,6 +3909,13 @@ class CetakController extends Controller
 
         // Normalisasi typo keterangan "Form #3062" -> "#306.2" (semua kemunculan)
         $xml = preg_replace('/#3062/i', '#306.2', $xml);
+
+        // Kolom Komponen Penilaian (baris 1-6): ganti label peran dengan nama orangnya
+        if (!empty($data['komponen_names']) && is_array($data['komponen_names'])) {
+            foreach ($data['komponen_names'] as $label => $nama) {
+                $xml = $this->fuzzyReplaceOnce($xml, $label, $esc($nama));
+            }
+        }
 
         // Nilai kolom (3) per baris.
         // Template baru: ${nilai_1}..${nilai_6}; template lama: $(Nilai rata2) terpecah antar run.
@@ -4130,6 +4219,14 @@ class CetakController extends Controller
 'jml_jurnal_bereputasi2' => $ajuan->JML_JURNAL_BEREPUTASI2 ?? null,
                 'rekomendasi_yudisium' => $ajuan->REKOMENDASI_YUDISIUM ?? null,
                 'lulus'                => $this->isSidangAkhirLulus($ajuan, $indeks),
+                'komponen_names'       => [
+                    'Ketua Tim Pembimbing' => ($timByStatus[$roleStatuses['ketua_pembimbing']] ?? null)?->NAMA ?: '-',
+                    'Ko-Pembimbing 1'      => ($timByStatus[$roleStatuses['ko_pembimbing_1']] ?? null)?->NAMA ?: '-',
+                    'Ko-Pembimbing 2'      => ($timByStatus[$roleStatuses['ko_pembimbing_2']] ?? null)?->NAMA ?: '-',
+                    'Penguji 1'            => ($timByStatus[$roleStatuses['penguji_1']] ?? null)?->NAMA ?: '-',
+                    'Penguji 2'            => ($timByStatus[$roleStatuses['penguji_2']] ?? null)?->NAMA ?: '-',
+                    'Penguji 3'            => ($timByStatus[$roleStatuses['penguji_3']] ?? null)?->NAMA ?: '-',
+                ],
             ]);
 
         // Isi tanda tangan per baris tabel "Tim Penguji" (6 baris: Ketua Tim Pembimbing,
@@ -4309,6 +4406,13 @@ class CetakController extends Controller
 
         $xml = $zip->getFromName('word/document.xml');
         $esc = fn($v) => htmlspecialchars((string) $v, ENT_XML1, 'UTF-8');
+
+        // Kolom Komponen Penilaian (baris 1-6): ganti label peran dengan nama orangnya
+        if (!empty($data['komponen_names']) && is_array($data['komponen_names'])) {
+            foreach ($data['komponen_names'] as $label => $nama) {
+                $xml = $this->fuzzyReplaceOnce($xml, $label, $esc($nama));
+            }
+        }
 
         // Nilai kolom (3) per baris 1-6: placeholder ${nilai_rata2} muncul
         // berulang, jadi setiap kemunculan diisi sesuai penilai pada baris tersebut.
@@ -4571,14 +4675,11 @@ class CetakController extends Controller
     }
 
     /**
-     * Indeks Nilai Huruf pada Lembar Penguji Sidang Magister prodi 222.
-     * Dihitung dari Nilai Angka (NA), baik per kriteria maupun nilai rata-rata:
-     *   A        jika NA >= 4,5
-     *   AB       jika 4,0 <= NA < 4,5
-     *   B        jika 3,5 <= NA < 4,0
-     *   BC       jika 3,0 <= NA < 3,5
-     *   C        jika 2,5 <= NA < 3,0
-     *   Mengulang jika NA < 2,5
+     * Indeks Nilai Huruf pada Form Penilaian Prodi 222 (Tesis 1 & 2) dan 122 (TA 1 & 2).
+     *   A  jika NA >= 4,0
+     *   AB jika 3,5 <= NA < 4,0
+     *   B  jika 3,0 <= NA < 3,5
+     *   BC jika NA < 3,0
      */
     private function calculateIndeksNilai222($na): string
     {
@@ -4587,22 +4688,16 @@ class CetakController extends Controller
         }
 
         $score = (float) $na;
-        if ($score >= 4.5) {
+        if ($score >= 4.0) {
             return 'A';
         }
-        if ($score >= 4.0) {
+        if ($score >= 3.5) {
             return 'AB';
         }
-        if ($score >= 3.5) {
+        if ($score >= 3.0) {
             return 'B';
         }
-        if ($score >= 3.0) {
-            return 'BC';
-        }
-        if ($score >= 2.5) {
-            return 'C';
-        }
-        return 'Mengulang';
+        return 'BC';
     }
 
     public function suratKesediaanPenelaah(Request $request, $idJudul, $tahapan)
@@ -5701,11 +5796,17 @@ class CetakController extends Controller
     /**
      * Replace penilai values in BA template - one occurrence at a time
      */
-    private function replacePenilaiValuesInDocx($docxPath, $penilaiAverages, $rataRataKeseluruhan, $indeks)
+    private function replacePenilaiValuesInDocx($docxPath, $penilaiAverages, $rataRataKeseluruhan, $indeks, array $komponenNames = [])
     {
         $zip = new \ZipArchive();
         if ($zip->open($docxPath) === true) {
             $xml = $zip->getFromName('word/document.xml');
+
+            // Ganti label "Penilai 1..3" pada BA Proposal S3 dengan nama penilai sebenarnya
+            foreach ($komponenNames as $idx => $namaPenilai) {
+                $label = 'Penilai ' . ($idx + 1);
+                $xml = $this->fuzzyReplaceOnce($xml, $label, htmlspecialchars((string) $namaPenilai, ENT_XML1, 'UTF-8'));
+            }
             
             // Placeholder nilai_rata2_dari_form_penilaian: urutan pertama = "Nilai Rata-rata"
             // (rata-rata keseluruhan), urutan berikutnya = baris "Penilai 1..N" per penilai
