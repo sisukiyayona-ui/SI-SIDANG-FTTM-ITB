@@ -25,6 +25,9 @@ Route::middleware(['auth.dummy'])->group(function () {
     Route::post('session/renew', [SessionController::class, 'renew'])->name('session.renew')->middleware('throttle:10,1');
     
     // Upload persyaratan - accessible by all authenticated roles (Mahasiswa, Admin, TU Prodi, etc.)
+    Route::get('mahasiswa/persyaratan-file/{filename}', [MahasiswaController::class, 'downloadPersyaratanFile'])
+        ->where('filename', '[A-Za-z0-9_.\-]+')
+        ->name('mahasiswa.persyaratan-file');
     Route::post('mahasiswa/upload-persyaratan', [MahasiswaController::class, 'uploadPersyaratan'])->name('mahasiswa.upload-persyaratan');
     Route::post('mahasiswa/update-kelengkapan', [MahasiswaController::class, 'updateKelengkapan'])->name('mahasiswa.update-kelengkapan');
     Route::post('mahasiswa/save-all-persyaratan', [MahasiswaController::class, 'saveAllPersyaratan'])->name('mahasiswa.save-all-persyaratan');

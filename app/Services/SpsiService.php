@@ -6,7 +6,15 @@ class SpsiService
 {
     public const BASE_URL = 'https://spsi.itb.ac.id/nic/rest/metabase/dataset/';
 
-    public const API_KEY = 'FTTM-bBw3Z7wTw1jQpBU8';
+    private static function apiKey(): string
+    {
+        $key = (string) config('services.spsi.api_key', '');
+        if ($key === '') {
+            throw new \RuntimeException('SPSI_API_KEY belum dikonfigurasi di .env.');
+        }
+
+        return $key;
+    }
 
     public static function fetch(string $dataset): array
     {
@@ -21,7 +29,7 @@ class SpsiService
             CURLOPT_FOLLOWLOCATION => true,
             CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
             CURLOPT_CUSTOMREQUEST => 'GET',
-            CURLOPT_HTTPHEADER => ['API-KEY: ' . self::API_KEY],
+            CURLOPT_HTTPHEADER => ['API-KEY: ' . self::apiKey()],
         ]);
 
         $response = curl_exec($curl);
@@ -71,7 +79,7 @@ class SpsiService
         $handles = [];
 
         foreach ($headerKeys as $headerKey) {
-            $headers = ['API-KEY: ' . self::API_KEY, $headerKey . ': ' . $query];
+            $headers = ['API-KEY: ' . self::apiKey(), $headerKey . ': ' . $query];
             $ch = curl_init();
             curl_setopt_array($ch, [
                 CURLOPT_URL => self::ITB_ACCOUNT_URL,
@@ -164,7 +172,7 @@ class SpsiService
             CURLOPT_FOLLOWLOCATION => true,
             CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
             CURLOPT_CUSTOMREQUEST => 'GET',
-            CURLOPT_HTTPHEADER => ['API-KEY: ' . self::API_KEY],
+            CURLOPT_HTTPHEADER => ['API-KEY: ' . self::apiKey()],
         ]);
 
         $response = curl_exec($curl);

@@ -14,11 +14,9 @@ class ResetPasswordController extends Controller
 
     public function reset(Request $request)
     {
-        $request->validate([
-            'email' => 'required|email',
-            'password' => 'required|min:6|confirmed',
-        ]);
-
-        return redirect()->route('login')->with('success', 'Password berhasil direset. Silakan login dengan password baru. (Simulasi)');
+        return redirect()->route('login')->with(
+            'error',
+            'Reset password mandiri dinonaktifkan. Silakan login menggunakan SSO ITB atau hubungi Admin Prodi.'
+        );
     }
 }

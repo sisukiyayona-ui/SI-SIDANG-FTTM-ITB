@@ -23,12 +23,17 @@ class RegisterController extends Controller
     public function register(Request $request)
     {
         $request->validate([
-            'name' => 'required|min:3',
-            'email' => 'required|email',
-            'username' => 'required|min:3',
-            'password' => 'required|min:6',
+            'name' => 'required|string|min:3|max:255',
+            'email' => 'required|email|max:255|unique:t_user,EMAIL',
+            'username' => 'required|string|min:3|max:100|unique:t_user,USERNAME',
+            'password' => 'required|string|min:8',
             'password_confirmation' => 'required|same:password',
-            'akun_ina' => 'required',
+            'akun_ina' => 'required|string|max:255|unique:t_user,AKUN_INA',
+        ], [
+            'email.unique' => 'Email sudah terdaftar.',
+            'username.unique' => 'Username sudah digunakan.',
+            'akun_ina.unique' => 'Akun INA sudah terdaftar.',
+            'password.min' => 'Password minimal 8 karakter.',
         ]);
 
         $user = $this->auth->register($request->only(['name', 'email', 'username', 'password', 'akun_ina']));

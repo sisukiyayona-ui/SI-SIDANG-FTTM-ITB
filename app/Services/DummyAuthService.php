@@ -15,6 +15,9 @@ class DummyAuthService
             ->first();
 
         if ($user && ($sso || ($password !== null && Hash::check($password, $user->getAuthPassword())))) {
+            if (session()->isStarted()) {
+                session()->regenerate();
+            }
             $userData = $this->toSessionUser($user);
             $userData['session_created_at'] = now()->timestamp;
             $userData['session_last_activity'] = now()->timestamp;

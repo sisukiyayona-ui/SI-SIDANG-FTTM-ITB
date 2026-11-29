@@ -501,18 +501,102 @@ class MahasiswaController extends Controller
         return view($viewName, $viewData);
     }
     
+    private function authorizeJudulWrite(?array $user, $idJudul): ?\Illuminate\Http\JsonResponse
+    {
+        $role = $user['role'] ?? '';
+        if (in_array($role, ['Admin', 'TU Prodi'], true)) {
+            return null;
+        }
+        if ($role === 'Mahasiswa' && TJudul::where('id', $idJudul)->where('ID_USER_MHS', $user['id'] ?? 0)->exists()) {
+            return null;
+        }
+
+        return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+    }
+
+    private function storePersyaratanPdf(\Illuminate\Http\UploadedFile $file): ?string
+    {
+        $filename = time() . '_' . bin2hex(random_bytes(16)) . '.pdf';
+        $path = $file->storeAs('uploads/persyaratan', $filename, 'local');
+        if ($path === false) {
+            return null;
+        }
+
+        return route('mahasiswa.persyaratan-file', ['filename' => $filename], false);
+    }
+
+    private function deleteOldPersyaratanFile(?string $linkFile): void
+    {
+        if (!$linkFile) {
+            return;
+        }
+
+        $relativePath = 'uploads/persyaratan/' . basename(parse_url($linkFile, PHP_URL_PATH) ?: $linkFile);
+        foreach (['local', 'public'] as $disk) {
+            if (\Illuminate\Support\Facades\Storage::disk($disk)->exists($relativePath)) {
+                \Illuminate\Support\Facades\Storage::disk($disk)->delete($relativePath);
+            }
+        }
+    }
+
+    public function downloadPersyaratanFile(string $filename)
+    {
+        $user = session('auth_user');
+        $safeName = basename($filename);
+        if ($safeName === '' || $safeName === '.' || $safeName === '..') {
+            abort(404);
+        }
+
+        $cek = \App\Models\TCekPersyaratan::where('LINK_FILE', 'like', '%/' . $safeName)->first();
+        if (!$cek) {
+            abort(404, 'File tidak ditemukan.');
+        }
+
+        $role = $user['role'] ?? '';
+        $privilegedRoles = ['Admin', 'TU Prodi', 'TU FS', 'FS', 'KPPS', 'Monev'];
+        $authorized = in_array($role, $privilegedRoles, true);
+
+        if (!$authorized && $role === 'Mahasiswa') {
+            $authorized = TJudul::where('id', $cek->ID_JUDUL)
+                ->where('ID_USER_MHS', $user['id'] ?? 0)
+                ->exists();
+        }
+
+        if (!$authorized && in_array($role, ['Pembimbing', 'Penguji', 'Ketua Sidang'], true)) {
+            $authorized = \App\Models\TTimSidang::where('ID_JUDUL', $cek->ID_JUDUL)
+                ->where('ID_USER_PENILAI', $user['id'] ?? 0)
+                ->exists();
+        }
+
+        if (!$authorized) {
+            abort(403, 'Anda tidak memiliki akses ke dokumen ini.');
+        }
+
+        $relativePath = 'uploads/persyaratan/' . $safeName;
+        foreach (['local', 'public'] as $disk) {
+            if (\Illuminate\Support\Facades\Storage::disk($disk)->exists($relativePath)) {
+                return response()->file(
+                    \Illuminate\Support\Facades\Storage::disk($disk)->path($relativePath),
+                    ['Content-Type' => 'application/pdf']
+                );
+            }
+        }
+
+        abort(404, 'File tidak ditemukan di server.');
+    }
+
     public function uploadPersyaratan(\Illuminate\Http\Request $request)
     {
         $user = session('auth_user');
         $idJudul = $request->id_judul ?? session('active_judul_id');
 
         if (!$idJudul) {
-            \Log::error('ID Judul tidak ditemukan in uploadPersyaratan', ['request' => $request->all(), 'session' => session()->all()]);
+            \Log::error('ID Judul tidak ditemukan in uploadPersyaratan', ['user_id' => $user['id'] ?? null, 'role' => $user['role'] ?? null]);
             return response()->json(['success' => false, 'message' => 'ID Judul tidak ditemukan'], 400);
         }
 
-        if ($user['role'] === 'Mahasiswa' && !TJudul::where('id', $idJudul)->where('id_user_mhs', $user['id'])->exists()) {
-            return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+        if ($authError = $this->authorizeJudulWrite($user, $idJudul)) {
+            return $authError;
         }
 
         $request->validate([
@@ -545,13 +629,11 @@ class MahasiswaController extends Controller
                 return response()->json(['success' => false, 'message' => 'Hanya file PDF yang diizinkan'], 422);
             }
 
-            $filename = time() . '_' . bin2hex(random_bytes(16)) . '.pdf';
-            $path = $file->storeAs('uploads/persyaratan', $filename, 'public');
-            if ($path === false) {
+            $linkFile = $this->storePersyaratanPdf($file);
+            if ($linkFile === null) {
                 \Log::error('uploadPersyaratan: gagal store file', ['id_judul' => $idJudul, 'id_syarat' => $idSyarat]);
                 return response()->json(['success' => false, 'message' => 'Gagal menyimpan file'], 500);
             }
-            $linkFile = '/storage/' . $path;
 
             // Check if exist in t_cek_persyaratan
             $cek = \App\Models\TCekPersyaratan::where('ID_JUDUL', $idJudul)
@@ -561,12 +643,7 @@ class MahasiswaController extends Controller
 
             if ($cek) {
                 // Hapus file lama jika ada
-                if ($cek->LINK_FILE) {
-                    $oldPath = str_replace('/storage/', '', $cek->LINK_FILE);
-                    if (\Illuminate\Support\Facades\Storage::disk('public')->exists($oldPath)) {
-                        \Illuminate\Support\Facades\Storage::disk('public')->delete($oldPath);
-                    }
-                }
+                $this->deleteOldPersyaratanFile($cek->LINK_FILE);
 
                 // Update
                 $cek->LINK_FILE = $linkFile;
@@ -669,12 +746,12 @@ class MahasiswaController extends Controller
         $idJudul = $request->id_judul ?? session('active_judul_id');
         
         if (!$idJudul) {
-            \Log::error('ID Judul tidak ditemukan in updateKelengkapan', ['request' => $request->all(), 'session' => session()->all()]);
+            \Log::error('ID Judul tidak ditemukan in updateKelengkapan', ['user_id' => $user['id'] ?? null, 'role' => $user['role'] ?? null]);
             return response()->json(['success' => false, 'message' => 'ID Judul tidak ditemukan'], 400);
         }
 
-        if ($user['role'] === 'Mahasiswa' && !TJudul::where('id', $idJudul)->where('id_user_mhs', $user['id'])->exists()) {
-            return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+        if ($authError = $this->authorizeJudulWrite($user, $idJudul)) {
+            return $authError;
         }
         
         $request->validate([
@@ -735,12 +812,12 @@ class MahasiswaController extends Controller
         $tahapan = $request->tahapan_sidang;
 
         if (!$idJudul || !$tahapan) {
-            \Log::error('Data tidak lengkap in saveAllPersyaratan', ['request' => $request->all(), 'session' => session()->all()]);
+            \Log::error('Data tidak lengkap in saveAllPersyaratan', ['user_id' => $user['id'] ?? null, 'role' => $user['role'] ?? null]);
             return response()->json(['success' => false, 'message' => 'Data tidak lengkap'], 400);
         }
 
-        if ($user['role'] === 'Mahasiswa' && !TJudul::where('id', $idJudul)->where('id_user_mhs', $user['id'])->exists()) {
-            return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+        if ($authError = $this->authorizeJudulWrite($user, $idJudul)) {
+            return $authError;
         }
 
         // S2: FS hanya view-only, tidak boleh menyimpan persyaratan.
@@ -895,13 +972,11 @@ class MahasiswaController extends Controller
                     return response()->json(['success' => false, 'message' => 'Maksimal ukuran file ' . ($maxUploadKb / 1024) . ' MB'], 422);
                 }
 
-                $filename = time() . '_' . bin2hex(random_bytes(16)) . '.pdf';
-                $path = $file->storeAs('uploads/persyaratan', $filename, 'public');
-                if ($path === false) {
+                $linkFile = $this->storePersyaratanPdf($file);
+                if ($linkFile === null) {
                     \Log::error('saveAllPersyaratan: gagal store file', ['id_judul' => $idJudul, 'id_syarat' => $idSyarat]);
                     return response()->json(['success' => false, 'message' => 'Gagal menyimpan file'], 500);
                 }
-                $linkFile = '/storage/' . $path;
 
                 $syarat = \App\Models\TSyaratSidang::find($idSyarat);
                 $tahapSyarat = $syarat ? $syarat->TAHAPAN_SIDANG : $tahapan;
@@ -912,12 +987,7 @@ class MahasiswaController extends Controller
                     ->first();
 
                 if ($cek) {
-                    if ($cek->LINK_FILE) {
-                        $oldPath = str_replace('/storage/', '', $cek->LINK_FILE);
-                        if (\Illuminate\Support\Facades\Storage::disk('public')->exists($oldPath)) {
-                            \Illuminate\Support\Facades\Storage::disk('public')->delete($oldPath);
-                        }
-                    }
+                    $this->deleteOldPersyaratanFile($cek->LINK_FILE);
                     $cek->LINK_FILE = $linkFile;
                     // JANGAN set STATUS_LENGKAP otomatis, biarkan sesuai dengan checkbox user
                     // $cek->STATUS_LENGKAP = 'y';
@@ -1308,6 +1378,11 @@ class MahasiswaController extends Controller
         $fsBlock = $this->fsViewOnlyS2Response($user, $idJudul, $tahapan);
         if ($fsBlock) {
             return $fsBlock;
+        }
+
+        // Otorisasi seragam untuk semua strata (S1, S2, S3)
+        if ($authError = $this->authorizeJudulWrite($user, $idJudul)) {
+            return $authError;
         }
 
         $isS2 = in_array($tahapan, ['Tesis I', 'Tesis II'], true);

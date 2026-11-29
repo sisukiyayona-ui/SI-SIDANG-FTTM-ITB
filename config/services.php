@@ -35,4 +35,12 @@ return [
         ],
     ],
 
+    'spsi' => [
+        'api_key' => env('SPSI_API_KEY', ''),
+    ],
+
+    'oneapp' => [
+        'api_token' => env('ONEAPP_API_TOKEN', ''),
+    ],
+
 ];

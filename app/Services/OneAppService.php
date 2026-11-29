@@ -6,7 +6,15 @@ class OneAppService
 {
     public const DOSEN_TENDIK_FTTM_URL = 'https://oneapp.itb.ac.id/api/v1/data-master/public/data-dosen-tendik-fttm';
 
-    public const API_TOKEN = 'odm_9f98077197ec392014658f0658a82d94aaa6ad4229e59d6e';
+    private static function apiToken(): string
+    {
+        $token = (string) config('services.oneapp.api_token', '');
+        if ($token === '') {
+            throw new \RuntimeException('ONEAPP_API_TOKEN belum dikonfigurasi di .env.');
+        }
+
+        return $token;
+    }
 
     /**
      * Ambil data dosen & tendik FTTM dari oneapp ITB (method POST).
@@ -28,7 +36,7 @@ class OneAppService
             CURLOPT_CUSTOMREQUEST => 'POST',
             CURLOPT_POSTFIELDS => '{}',
             CURLOPT_HTTPHEADER => [
-                'Authorization: Bearer ' . self::API_TOKEN,
+                'Authorization: Bearer ' . self::apiToken(),
                 'Content-Type: application/json',
             ],
         ]);

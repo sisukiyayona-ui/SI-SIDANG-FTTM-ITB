@@ -17,7 +17,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'ownership' => \App\Http\Middleware\OwnershipMiddleware::class,
         ]);
 
-        $middleware->trustProxies(at: '*');
+        $trustedProxies = env('TRUSTED_PROXIES');
+        $middleware->trustProxies(
+            at: $trustedProxies ? array_map('trim', explode(',', $trustedProxies)) : ['127.0.0.1', '::1']
+        );
 
         $middleware->prepend(\App\Http\Middleware\SecurityHeadersMiddleware::class);
     })
