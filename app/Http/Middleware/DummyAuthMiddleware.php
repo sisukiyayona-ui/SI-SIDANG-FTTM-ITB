@@ -36,8 +36,11 @@ class DummyAuthMiddleware
                 ->with('error', 'Session telah habis. Silakan login kembali.');
         }
 
-        $user['session_last_activity'] = $now;
-        session(['auth_user' => $user]);
+        // Throttle session writes: only update last_activity at most once per 60s
+        if (($now - ($user['session_last_activity'] ?? 0)) >= 60) {
+            $user['session_last_activity'] = $now;
+            session(['auth_user' => $user]);
+        }
 
         return $next($request);
     }

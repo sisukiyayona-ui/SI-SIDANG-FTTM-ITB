@@ -113,28 +113,38 @@ class SidangS2Controller extends Controller
             });
         }
 
-        $tracking = DB::table(DB::raw("({$query->orderBy('j.id', 'desc')->toSql()}) as track"))
-            ->mergeBindings($query)
-            ->where(function($q) use ($request) {
-                if ($nim = $request->get('nim')) {
-                    $q->where('Nim', 'like', '%' . $nim . '%');
-                }
-                if ($nama = $request->get('nama')) {
-                    $q->where('nama_mhs', 'like', '%' . $nama . '%');
-                }
-                if ($judul = $request->get('judul')) {
-                    $q->where('Judul', 'like', '%' . $judul . '%');
-                }
-                if ($namaProdi = $request->get('nama_prodi')) {
-                    $q->where('nama_prodi', 'like', '%' . $namaProdi . '%');
-                }
-                foreach (['tesis1', 'tesis2'] as $col) {
-                    if ($val = $request->get($col)) {
+        if ($nim = $request->get('nim')) {
+            $query->where('j.NIM', 'like', '%' . $nim . '%');
+        }
+        if ($nama = $request->get('nama')) {
+            $query->where('u.NAMA_LENGKAP', 'like', '%' . $nama . '%');
+        }
+        if ($judul = $request->get('judul')) {
+            $query->where('j.JUDUL', 'like', '%' . $judul . '%');
+        }
+        if ($namaProdi = $request->get('nama_prodi')) {
+            $query->where('u.NAMA_PRODI', 'like', '%' . $namaProdi . '%');
+        }
+
+        $statusFilters = array_filter([
+            'tesis1' => $request->get('tesis1'),
+            'tesis2' => $request->get('tesis2'),
+        ]);
+
+        if (empty($statusFilters)) {
+            $tracking = $query->orderBy('j.id', 'desc')
+                ->paginate($this->resolvePerPage($request))
+                ->withQueryString();
+        } else {
+            $tracking = DB::table(DB::raw("({$query->orderBy('j.id', 'desc')->toSql()}) as track"))
+                ->mergeBindings($query)
+                ->where(function ($q) use ($statusFilters) {
+                    foreach ($statusFilters as $col => $val) {
                         $q->where($col, $val);
                     }
-                }
-            })
-            ->paginate($this->resolvePerPage($request))->withQueryString();
+                })
+                ->paginate($this->resolvePerPage($request))->withQueryString();
+        }
 
         if ($request->ajax()) {
             $tableHtml = view('sidang._s2_table', compact('tracking', 'strata'))->render();
@@ -143,11 +153,12 @@ class SidangS2Controller extends Controller
 
         $mahasiswaList = collect();
         if (in_array($user['role'], ['TU Prodi', 'FS'])) {
-            $existingMhsIds = DB::table('t_judul')->pluck('ID_USER_MHS');
             $mhsQuery = \App\Models\TUser::where('JENIS_USER', 'Mahasiswa')
                 ->where('STRATA', 'S2')
                 ->where('STATUS_AKTIF', 'AKTIF')
-                ->whereNotIn('id', $existingMhsIds);
+                ->whereNotIn('id', function ($sub) {
+                    $sub->select('ID_USER_MHS')->from('t_judul')->whereNotNull('ID_USER_MHS');
+                });
             if ($user['role'] === 'TU Prodi') {
                 $prodiIds = DB::table('t_user_prodi')
                     ->where('id_user', $user['id'] ?? 0)
