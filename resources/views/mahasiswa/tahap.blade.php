@@ -18,6 +18,45 @@
         .tahap-container .text-muted {
             color: #64748b;
         }
+        .tahap-container .warning-file-upload {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background-color: #fef2f2;
+            border: 1px solid #fecaca;
+            border-left: 4px solid #dc2626;
+            border-radius: 4px;
+            padding: 10px 12px;
+            font-size: 13px;
+            line-height: 1.5;
+            color: #991b1b;
+        }
+        html:not(.dark-mode) .tahap-container .warning-file-upload,
+        html.dark-mode .tahap-container .warning-file-upload {
+            color: #991b1b;
+        }
+        .tahap-container .warning-file-upload .warning-file-upload-icon {
+            flex-shrink: 0;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background-color: #dc2626;
+            color: #ffffff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+        }
+        html:not(.dark-mode) .tahap-container .warning-file-upload .warning-file-upload-icon,
+        html.dark-mode .tahap-container .warning-file-upload .warning-file-upload-icon {
+            color: #ffffff;
+        }
+        html.dark-mode .tahap-container .warning-file-upload {
+            background-color: #450a0a;
+            border-color: #7f1d1d;
+            border-left-color: #ef4444;
+            color: #fecaca;
+        }
 
         #penilaianView .select2-container {
             width: 100% !important;
@@ -116,7 +155,7 @@
     </div>
 
     @php
-        $judulHeader = $idJudul ? \App\Models\TJudul::find($idJudul) : null;
+        $judulHeader = $judul ?? ($idJudul ? \App\Models\TJudul::with('user')->find($idJudul) : null);
         $userHeader = $judulHeader?->user;
         // Jika belum ada rekapan TAjuanSidang untuk judul+tahapan ini (mis. mahasiswa
         // belum mengajukan Ujian Proposal), gunakan objek kosong dengan semua properti
@@ -182,18 +221,23 @@
                 {{-- TAB: PERSYARATAN --}}
                 <div class="tab-pane fade show active" id="persyaratan" role="tabpanel">
                     <div class="text-muted font-weight-bold mb-2 ml-1">
-                        Persyaratan Sidang <span class="text-danger text-decoration-underline">{{ getTahapLabel($tahapan) }}</span>
+                        {{ strtolower(trim($tahapan)) === 'tahap i' ? 'Mengambil Mata Kuliah Ujian Kualifikasi' : 'Persyaratan Sidang ' . getTahapLabel($tahapan) }}
+                    </div>
+                    <div class="warning-file-upload mb-3">
+                        <span class="warning-file-upload-icon"><i class="fas fa-exclamation-triangle"></i></span>
+                        <span class="warning-file-upload-text">File laporan penelitian disertasi tidak diupload di sistem, tipe file upload pdf max <strong>{{ strtoupper((string) session('auth_user.strata', 'S3')) === 'S2' ? '10MB' : '2MB' }}</strong></span>
                     </div>
 
-                    <table class="table table-bordered table-sm text-center mb-4">
-                        <thead style="background-color: #6998d3; color: white;">
+                    <div class="table-responsive mb-4">
+                    <table class="table table-bordered table-sm text-center mb-0">
+                        <thead class="bg-light text-dark">
                             <tr>
-                                <th style="width: 10%; color: #ffffff;">No</th>
-                                <th style="width: {{ $tahapan === 'tahap II' ? '70%' : '50%' }}; color: #ffffff;"><span class="text-danger text-decoration-underline">Persyaratan</span></th>
+                                <th style="width: 10%;">No</th>
+                                <th style="width: {{ $tahapan === 'tahap II' ? '70%' : '50%' }};">Persyaratan</th>
                                 @if($tahapan !== 'tahap II')
-                                <th style="width: 20%; color: #ffffff;"><span class="text-danger text-decoration-underline">Cek Kelengkapan</span></th>
+                                <th style="width: 20%;">Cek Kelengkapan</th>
                                 @endif
-                                <th style="width: 20%; color: #ffffff;">Upload Dokumen</th>
+                                <th style="width: 20%;">Upload Dokumen</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -202,7 +246,7 @@
                                     @php $syaratId = $item->id_syarat_sidang ?? $item->id; @endphp
                                     <tr style="background-color: {{ $idx % 2 == 0 ? '#dbe5f1' : '#e9eef6' }};">
                                         <td>{{ $idx + 1 }}</td>
-                                        <td class="text-left"><span class="text-danger" style="text-decoration: underline; text-decoration-color: red;">{{ $item->Persyaratan ?? $item->nama_persyaratan }}</span></td>
+                                        <td class="text-left"><span>{{ $item->Persyaratan ?? $item->nama_persyaratan }}</span></td>
                                         @if($tahapan !== 'tahap II')
                                         <td>
                                             <input type="checkbox" {{ (isset($item->status_lengkap) && $item->status_lengkap === 'y') || (isset($item->STATUS_LENGKAP) && $item->STATUS_LENGKAP === 'y') ? 'checked' : '' }} data-syarat-id="{{ $syaratId }}" disabled>
@@ -235,8 +279,9 @@
                             @endif
                         </tbody>
                     </table>
+                    </div>
                     <div class="text-right mt-3">
-                        <button type="button" class="btn btn-primary px-4 py-1" style="font-size: 13px; border-radius: 0;" onclick="simpanPersyaratan()">Simpan</button>
+                        <button type="button" class="btn btn-primary px-4" onclick="simpanPersyaratan()"><i class="fas fa-save mr-1"></i> Simpan</button>
                     </div>
                 </div>
 

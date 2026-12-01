@@ -166,7 +166,7 @@
     </style>
     @php
         $isTahap1 = strtolower($tahapan) === 'tahap i';
-        $judulHeader = $idJudul ? \App\Models\TJudul::find($idJudul) : null;
+        $judulHeader = $judul ?? ($idJudul ? \App\Models\TJudul::with('user')->find($idJudul) : null);
         $userHeader = $judulHeader?->user;
         $nama = $ajuan->nama_mhs ?? $userHeader?->NAMA_LENGKAP ?? session('auth_user.nama_lengkap');
         $nim = $ajuan->Nim ?? $userHeader?->NIP_NIM ?? session('auth_user.nip_nim');
@@ -175,11 +175,7 @@
         $isTesisTahapan = in_array(strtolower($tahapan ?? ''), ['tesis i', 'tesis ii']);
         $strataView = strtoupper($ajuan->STRATA ?? $userHeader?->STRATA ?? session('auth_user.strata') ?? ($isTesisTahapan ? 'S2' : 'S3'));
         $showKppsTab = ($strataView === 'S3');
-        $abstrakText = '';
-        if ($idJudul) {
-            $abstrakRow = \Illuminate\Support\Facades\DB::table('t_judul')->where('id', $idJudul)->value('ABSTRAK');
-            $abstrakText = $abstrakRow ?? '';
-        }
+        $abstrakText = $judulHeader?->ABSTRAK ?? '';
         // Compute isNilaiTerkunci at top level for both Tahap I and Tahap II
         // Yang boleh mengunci nilai: Ketua Sidang (role, atau tercatat sebagai
         // Ketua Sidang pada tim sidang judul + tahapan ini) dan TU Prodi/Admin.

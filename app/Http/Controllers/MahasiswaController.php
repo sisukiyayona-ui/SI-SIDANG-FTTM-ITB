@@ -223,17 +223,13 @@ class MahasiswaController extends Controller
             }
         }
         
-        // Data nama, nim, judul, status lulus dari table t_ajuan_sidang
-        $ajuan = TAjuanSidang::where('id_judul', $idJudul)
-            ->where('tahapan_sidang', $tahapan)
-            ->latest('id')
-            ->first();
-
-        // All ajuan records for this judul+tahapan (for jadwal history table)
+        // All ajuan records for this judul+tahapan (for jadwal history table) & ambil terakhir sebagai $ajuan
         $allAjuan = TAjuanSidang::where('id_judul', $idJudul)
             ->where('tahapan_sidang', $tahapan)
             ->orderBy('id')
             ->get();
+
+        $ajuan = $allAjuan->last();
 
         $allAjuanJson = $allAjuan->map(function($a) {
             return [
@@ -254,8 +250,8 @@ class MahasiswaController extends Controller
             ];
         })->values();
 
-        // Get mahasiswa's prodi from judul->user relationship (source of truth)
-        $judul = \App\Models\TJudul::find($idJudul);
+        // Get mahasiswa's prodi from judul->user relationship (source of truth, eager-loaded)
+        $judul = \App\Models\TJudul::with('user')->find($idJudul);
         $mahasiswaProdi = null;
         if ($judul && $judul->user) {
             $mahasiswaProdi = $judul->user->KODE_PRODI;
@@ -337,52 +333,32 @@ class MahasiswaController extends Controller
         // For Pembimbing/Penguji, show all team members
         $timSidang = $timSidangQuery->get();
             
-        // Get syarat IDs belonging to this prodi + strata (to filter cek_persyaratan)
-        $syaratIdsForProdi = \App\Models\TSyaratSidang::where('TAHAPAN_SIDANG', $tahapan)
+        // Query master syarat sidang SEKALI saja, lalu turunkan ID & daftar aktif di PHP
+        $masterSyaratQuery = \App\Models\TSyaratSidang::where('TAHAPAN_SIDANG', $tahapan)
             ->where('STRATA', $strataView);
         if ($prodiId) {
-            $syaratIdsForProdi->where('ID_PRODI', $prodiId);
+            $masterSyaratQuery->where('ID_PRODI', $prodiId);
         }
-        $syaratIdsForProdi = $syaratIdsForProdi->pluck('id');
+        $masterSyaratList = $masterSyaratQuery->get();
+        $syaratIdsForProdi = $masterSyaratList->pluck('id');
 
-        // Table t_cek_persyaratan (Persyaratan) — filter by prodi syarat IDs
-        $cekPersyaratan = \App\Models\TCekPersyaratan::where('ID_JUDUL', $idJudul)
-            ->where('TAHAPAN_SIDANG', $tahapan)
-            ->whereIn('ID_SYARAT_SIDANG', $syaratIdsForProdi)
-            ->get();
-
-        // Data kelengkapan dari t_syarat_sidang (master daftar persyaratan aktif prodi)
-        $syaratSidangList = function () use ($prodiId, $tahapan, $strataView) {
-            $persyaratan = \App\Models\TSyaratSidang::where('TAHAPAN_SIDANG', $tahapan)
-                ->where('STRATA', $strataView)
-                ->where('STATUS_AKTIF', 'AKTIF');
-
-            // Filter by prodi ID (integer) — berlaku untuk semua role
-            if ($prodiId) {
-                $persyaratan->where('ID_PRODI', $prodiId);
-            }
-
-            return $persyaratan->get();
-        };
-
-        // Persyaratan untuk semua strata (S1/S2/S3):
-        // - Sudah selesai (status lulus/tidak lulus/keputusan ditentukan):
-        //   data diambil dari t_cek_persyaratan (hasil ceklis & upload mahasiswa).
-        // - Belum selesai: digabung dengan daftar persyaratan AKTIF dari
-        //   t_syarat_sidang, supaya semua syarat tetap tampil walau belum
-        //   pernah dicek/diupload.
+        // Table t_cek_persyaratan (Persyaratan) — query sekali & pakai ulang
         $persyaratanQuery = \App\Models\TCekPersyaratan::where('ID_JUDUL', $idJudul)
             ->where('TAHAPAN_SIDANG', $tahapan);
         if ($strataView === 'S2' || $syaratIdsForProdi->isNotEmpty()) {
             $persyaratanQuery->whereIn('ID_SYARAT_SIDANG', $syaratIdsForProdi);
         }
-        $persyaratan = $persyaratanQuery->get();
+        $cekPersyaratan = $persyaratanQuery->get();
+        $persyaratan = $cekPersyaratan;
 
         $sudahSelesai = \App\Services\PenilaianSelesai::statusDitentukan($ajuan);
         if (! $sudahSelesai) {
             $tersimpan = $persyaratan->pluck('ID_SYARAT_SIDANG');
+            $activeMasterSyarat = $masterSyaratList->filter(
+                fn ($syarat) => strtoupper((string) $syarat->STATUS_AKTIF) === 'AKTIF'
+            );
             $persyaratan = $persyaratan->concat(
-                $syaratSidangList()->reject(fn ($syarat) => $tersimpan->contains($syarat->id))
+                $activeMasterSyarat->reject(fn ($syarat) => $tersimpan->contains($syarat->id))
             )->values();
         }
 
@@ -418,47 +394,42 @@ class MahasiswaController extends Controller
         
         $penilaian = $penilaianQuery->get();
         
-        // Get point penilaian for form (distinct no_form based on tahapan and prodi).
-        // Kode prodi dari ajuan dipakai bila data master mahasiswa kosong, supaya
-        // parameter prodi (mis. 123/124) tidak tercampur prodi lain.
+        // Query TPointPenilaian SEKALI saja (cache 10 menit karena data master), lalu turunkan distinct no_form di PHP
         $pointProdi = $kodeProdi ?: $mahasiswaProdi;
-        $pointPenilaianQuery = \App\Models\TPointPenilaian::where('tahapan_sidang', $tahapan)
-            ->where('status_aktif', 'AKTIF');
-        
-        // Filter by prodi if mahasiswa prodi is available
-        if ($pointProdi) {
-            $pointPenilaianQuery->where('KODE_PRODI', $pointProdi);
-        }
-        
-        $pointPenilaian = $pointPenilaianQuery->select('no_form')
-            ->distinct()
-            ->orderBy('no_form')
-            ->get();
-        
-        // Get all point penilaian details (with same filters)
-        $allPointPenilaianQuery = \App\Models\TPointPenilaian::where('tahapan_sidang', $tahapan)
-            ->where('status_aktif', 'AKTIF');
-        
-        if ($pointProdi) {
-            $allPointPenilaianQuery->where('KODE_PRODI', $pointProdi);
-        }
-        
-        $allPointPenilaian = $allPointPenilaianQuery->get();
+        $pointCacheKey = 'master.point_penilaian.' . md5($tahapan . '|' . ($pointProdi ?? 'all'));
+        $allPointPenilaian = \Illuminate\Support\Facades\Cache::remember($pointCacheKey, 600, function () use ($tahapan, $pointProdi) {
+            $q = \App\Models\TPointPenilaian::where('tahapan_sidang', $tahapan)
+                ->where('status_aktif', 'AKTIF');
+            if ($pointProdi) {
+                $q->where('KODE_PRODI', $pointProdi);
+            }
+
+            return $q->get();
+        });
+
+        $pointPenilaian = $allPointPenilaian
+            ->pluck('NO_FORM')
+            ->filter()
+            ->unique()
+            ->sort()
+            ->values()
+            ->map(fn ($noForm) => (object) ['no_form' => $noForm]);
         
         // Additional data for TU Prodi/Admin/FS Tahap I & Tahap II
         $users = collect();
         $skList = collect();
         
         if (in_array($user['role'], ['TU Prodi', 'Admin', 'FS'])) {
-            // Dropdown Tim: hanya user dengan role Pembimbing atau Penguji
-            $pembimbingPengujiIds = \App\Models\TUserRole::whereIn('ROLE', ['Pembimbing', 'Penguji'])
-                ->pluck('ID_USER')
-                ->unique()
-                ->toArray();
-            $users = \App\Models\TUser::whereIn('ID', $pembimbingPengujiIds)
-                ->select('ID', 'NAMA_LENGKAP', 'NIP_NIM')
-                ->orderBy('NAMA_LENGKAP')
-                ->get();
+            // Dropdown Tim: cache 10 menit + single JOIN agar modal Form Tahapan terbuka cepat
+            $users = \Illuminate\Support\Facades\Cache::remember('master.pembimbing_penguji_users', 600, function () {
+                return \App\Models\TUser::query()
+                    ->join('t_user_role', 't_user.ID', '=', 't_user_role.ID_USER')
+                    ->whereIn('t_user_role.ROLE', ['Pembimbing', 'Penguji'])
+                    ->select('t_user.ID', 't_user.NAMA_LENGKAP', 't_user.NIP_NIM')
+                    ->distinct()
+                    ->orderBy('t_user.NAMA_LENGKAP')
+                    ->get();
+            });
             
             // Get all SK records for this judul+tahapan
             $skList = DB::table('t_sk')
@@ -489,7 +460,7 @@ class MahasiswaController extends Controller
         // Return HTML fragment for AJAX request
         $viewName = (in_array($user['role'], ['Admin', 'TU Prodi', 'FS', 'Pembimbing', 'Penguji', 'Ketua Sidang'])) ? 'sidang.tahap' : 'mahasiswa.tahap';
 
-        $viewData = compact('ajuan', 'allAjuan', 'allAjuanJson', 'timSidang', 'persyaratan', 'cekPersyaratan', 'penilaian', 'tahapan', 'idJudul', 'pointPenilaian', 'allPointPenilaian', 'isKetuaPembimbing', 'isKetuaSidangTim', 'users', 'skList', 'kelengkapanNilai', 'kppsGate', 'strataView', 'showKppsTab', 'prodi', 'kodeProdi', 'mahasiswaProdi');
+        $viewData = compact('ajuan', 'allAjuan', 'allAjuanJson', 'timSidang', 'persyaratan', 'cekPersyaratan', 'penilaian', 'tahapan', 'idJudul', 'judul', 'pointPenilaian', 'allPointPenilaian', 'isKetuaPembimbing', 'isKetuaSidangTim', 'users', 'skList', 'kelengkapanNilai', 'kppsGate', 'strataView', 'showKppsTab', 'prodi', 'kodeProdi', 'mahasiswaProdi');
 
         if (request()->ajax()) {
             return view($viewName, $viewData)->render();
