@@ -22,20 +22,26 @@
                 <p class="card-heading-sub">Pemantauan progres dan tahapan sidang disertasi mahasiswa program Doktor (S3).</p>
             </div>
             <div class="card-actions d-flex flex-column align-items-end" style="gap: 8px;">
-                <div class="btn-group btn-group-sm s3-aturan-tabs" role="group" aria-label="Pilih Aturan S3">
-                    <button type="button"
-                        class="btn {{ ($aturan ?? 'lama') === 'lama' ? 'btn-primary' : 'btn-outline-primary' }}"
-                        data-aturan="lama"
-                        onclick="switchAturanTab('lama')">
-                        Aturan Lama
-                    </button>
-                    <button type="button"
-                        class="btn {{ ($aturan ?? 'lama') === 'per43' ? 'btn-primary' : 'btn-outline-primary' }}"
-                        data-aturan="per43"
-                        onclick="switchAturanTab('per43')">
-                        PER 43 2026
-                    </button>
-                </div>
+                <ul class="nav nav-tabs s3-aturan-tabs mb-0" role="tablist">
+                    <li class="nav-item">
+                        <a class="nav-link {{ ($aturan ?? 'lama') === 'lama' ? 'active' : '' }}"
+                           href="javascript:void(0)"
+                           data-aturan="lama"
+                           role="tab"
+                           onclick="switchAturanTab('lama')">
+                            <i class="fas fa-history mr-1"></i> Aturan Lama
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {{ ($aturan ?? 'lama') === 'per43' ? 'active' : '' }}"
+                           href="javascript:void(0)"
+                           data-aturan="per43"
+                           role="tab"
+                           onclick="switchAturanTab('per43')">
+                            <i class="fas fa-file-alt mr-1"></i> PER 43 2026
+                        </a>
+                    </li>
+                </ul>
                 <div class="d-flex align-items-center" style="gap: 8px;">
                     @if(in_array(session('auth_user.role'), ['TU Prodi', 'FS']))
                         <button type="button" class="btn btn-sm btn-primary" data-toggle="modal" data-target="#tambahJudulModal">
@@ -137,6 +143,29 @@
     </div>
 
     <style>
+        .s3-aturan-tabs {
+            border-bottom: 1px solid #dee2e6;
+        }
+        .s3-aturan-tabs .nav-link {
+            color: #495057;
+            background-color: transparent;
+            border: 1px solid transparent;
+            border-top-left-radius: .35rem;
+            border-top-right-radius: .35rem;
+            padding: .4rem .85rem;
+            font-size: .875rem;
+            font-weight: 500;
+        }
+        .s3-aturan-tabs .nav-link:hover {
+            border-color: #e9ecef #e9ecef #dee2e6;
+            color: #0d6efd;
+        }
+        .s3-aturan-tabs .nav-link.active {
+            color: #0d6efd;
+            background-color: #e7f1ff;
+            border-color: #b6d4fe #b6d4fe #e7f1ff;
+            font-weight: 600;
+        }
         .tambah-judul-modal .modal-header {
             background: #1a1f2e;
             color: #fff;
@@ -186,10 +215,9 @@
         var inputAturan = document.getElementById('tambahJudulAturan');
         if (inputAturan) inputAturan.value = aturan;
 
-        document.querySelectorAll('.s3-aturan-tabs [data-aturan]').forEach(function(btn) {
-            var active = btn.getAttribute('data-aturan') === aturan;
-            btn.classList.toggle('btn-primary', active);
-            btn.classList.toggle('btn-outline-primary', !active);
+        document.querySelectorAll('.s3-aturan-tabs [data-aturan]').forEach(function(tabLink) {
+            var active = tabLink.getAttribute('data-aturan') === aturan;
+            tabLink.classList.toggle('active', active);
         });
 
         try {
