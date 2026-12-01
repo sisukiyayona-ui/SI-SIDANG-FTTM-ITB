@@ -372,12 +372,12 @@ class CetakController extends Controller
             ? $firstRow->NIP
             : ($timSidangRecord?->NIP ?: ($user['nip_nim'] ?? '-'));
 
-        // Deteksi tahapan SK (SK I, SK II, SK III, SK IV) -> gunakan template SK
-        // Deteksi tahapan Sidang Doktor (tahap IV / Sidang Terbuka/Tertutup) -> template form penilaian sidang akhir
+        // Deteksi tahapan SK / Penelitian (SK I-IV, Penelitian I-IV) -> gunakan template SK
+        // Deteksi tahapan Sidang Doktor (tahap IV / Sidang Terbuka/Tertutup / Sidang Doktor) -> template form penilaian sidang akhir
         $tNormal       = strtolower(trim($tahapan));
-        $isSk          = preg_match('/^sk\s+(i{1,3}|iv)$/', $tNormal, $skMatch) === 1;
+        $isSk          = preg_match('/^(?:sk|penelitian)\s+(i{1,3}|iv)$/', $tNormal, $skMatch) === 1;
         $skRomawi      = $isSk ? strtoupper($skMatch[1]) : '';
-        $isSidangDoktor = preg_match('/^tahap\s+iv$/', $tNormal) === 1;
+        $isSidangDoktor = preg_match('/^tahap\s+iv$/', $tNormal) === 1 || $tNormal === 'sidang doktor';
         $isS1 = strtoupper((string) ($ajuan->STRATA ?? '')) === 'S1';
         $isS2 = strtoupper((string) ($ajuan->STRATA ?? '')) === 'S2';
         $isS1Form = $isS1 && !$isSk && !$isSidangDoktor && in_array(trim((string) $kodeProdi), ['122', '123', '125'], true);
@@ -2426,14 +2426,14 @@ class CetakController extends Controller
             return response()->json(['error' => 'ID Judul diperlukan.'], 400);
         }
 
-        // Deteksi tahapan SK (SK I, SK II, SK III, SK IV) -> gunakan template BA SK
+        // Deteksi tahapan SK / Penelitian -> gunakan template BA SK
         $tNormal  = strtolower(trim($tahapan));
-        if (preg_match('/^sk\s+(i{1,3}|iv)$/', $tNormal, $skMatch) === 1) {
+        if (preg_match('/^(?:sk|penelitian)\s+(i{1,3}|iv)$/', $tNormal, $skMatch) === 1) {
             return $this->cetakBeritaAcaraSk($request, $idJudul, $tahapan, strtoupper($skMatch[1]));
         }
 
-        // Deteksi tahapan Sidang Terbuka / Tertutup (tahap IV) -> gunakan template BA Sidang Doktor (Form 309.2)
-        if (preg_match('/^tahap\s+iv$/', $tNormal) === 1) {
+        // Deteksi tahapan Sidang Terbuka / Tertutup / Sidang Doktor -> gunakan template BA Sidang Doktor (Form 309.2)
+        if (preg_match('/^tahap\s+iv$/', $tNormal) === 1 || $tNormal === 'sidang doktor') {
             return $this->cetakBeritaAcaraSidangAkhir($request, $idJudul, $tahapan);
         }
 

@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Sidang;
 use App\Http\Controllers\Controller;
 use App\Models\TAjuanSidang;
 use App\Models\TJudul;
+use App\Support\S3Tahapan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class SidangS3Controller extends Controller
 {
@@ -14,6 +16,14 @@ class SidangS3Controller extends Controller
     {
         $user = session('auth_user');
         $strata = 'S3';
+
+        $aturan = $request->get('aturan');
+        if (!in_array($aturan, ['lama', 'per43'], true)) {
+            $autoTahapan = $request->get('tahapan');
+            $aturan = ($autoTahapan && in_array($autoTahapan, S3Tahapan::PER_43_TAHAPAN, true)) ? 'per43' : 'lama';
+        }
+        $isPer43 = ($aturan === 'per43');
+        $stages = S3Tahapan::stages($isPer43);
 
         $juduls = collect();
         $activeJudulId = null;
@@ -52,30 +62,28 @@ class SidangS3Controller extends Controller
                 END";
         };
 
+        $selects = [
+            'j.id as id_judul',
+            'j.JUDUL as Judul',
+            'j.NIM as Nim',
+            'u.NAMA_LENGKAP as nama_mhs',
+            'u.NAMA_PRODI as nama_prodi',
+        ];
+        foreach ($stages as $idx => $stage) {
+            $alias = 'a' . ($idx + 1);
+            $selects[] = DB::raw($caseSql($alias, $stage['tahapan']) . ' as ' . $stage['key']);
+        }
+
         $query = DB::table('t_judul as j')
             ->leftJoin('t_user as u', 'j.ID_USER_MHS', '=', 'u.id')
-            ->select(
-                'j.id as id_judul',
-                'j.JUDUL as Judul',
-                'j.NIM as Nim',
-                'u.NAMA_LENGKAP as nama_mhs',
-                'u.NAMA_PRODI as nama_prodi',
-                DB::raw($caseSql('a1', 'tahap I') . ' as tahap1'),
-                DB::raw($caseSql('a2', 'tahap II') . ' as tahap2'),
-                DB::raw($caseSql('a3', 'SK I') . ' as sk1'),
-                DB::raw($caseSql('a4', 'SK II') . ' as sk2'),
-                DB::raw($caseSql('a5', 'SK III') . ' as sk3'),
-                DB::raw($caseSql('a6', 'SK IV') . ' as sk4'),
-                DB::raw($caseSql('a7', 'tahap IV') . ' as tahap4')
-            )
-            ->leftJoin(DB::raw($tahapSub('tahap I') . ' as a1'), 'j.id', '=', 'a1.id_judul')
-            ->leftJoin(DB::raw($tahapSub('tahap II') . ' as a2'), 'j.id', '=', 'a2.id_judul')
-            ->leftJoin(DB::raw($tahapSub('SK I') . ' as a3'), 'j.id', '=', 'a3.id_judul')
-            ->leftJoin(DB::raw($tahapSub('SK II') . ' as a4'), 'j.id', '=', 'a4.id_judul')
-            ->leftJoin(DB::raw($tahapSub('SK III') . ' as a5'), 'j.id', '=', 'a5.id_judul')
-            ->leftJoin(DB::raw($tahapSub('SK IV') . ' as a6'), 'j.id', '=', 'a6.id_judul')
-            ->leftJoin(DB::raw($tahapSub('tahap IV') . ' as a7'), 'j.id', '=', 'a7.id_judul')
-            ->where(function ($q) use ($strata) {
+            ->select($selects);
+
+        foreach ($stages as $idx => $stage) {
+            $alias = 'a' . ($idx + 1);
+            $query->leftJoin(DB::raw($tahapSub($stage['tahapan']) . ' as ' . $alias), 'j.id', '=', $alias . '.id_judul');
+        }
+
+        $query->where(function ($q) use ($strata) {
                 $q->where('u.STRATA', $strata)
                   ->orWhereExists(function ($sub) use ($strata) {
                       $sub->selectRaw('1')
@@ -83,8 +91,11 @@ class SidangS3Controller extends Controller
                           ->whereColumn('xs.id_judul', 'j.id')
                           ->where('xs.STRATA', $strata);
                   });
-            })
-            ->groupBy('j.id', 'j.JUDUL', 'j.NIM', 'u.NAMA_LENGKAP', 'u.NAMA_PRODI');
+            });
+
+        S3Tahapan::applyAturanScope($query, $isPer43, 'j', 'u');
+
+        $query->groupBy('j.id', 'j.JUDUL', 'j.NIM', 'u.NAMA_LENGKAP', 'u.NAMA_PRODI');
 
         if ($user['role'] === 'TU Prodi') {
             $prodiIds = DB::table('t_user_prodi')
@@ -155,7 +166,7 @@ class SidangS3Controller extends Controller
         }
 
         $statusFilters = [];
-        foreach (['tahap1', 'tahap2', 'sk1', 'sk2', 'sk3', 'sk4', 'tahap4'] as $col) {
+        foreach (array_column($stages, 'key') as $col) {
             if ($val = $request->get($col)) {
                 $statusFilters[$col] = $val;
             }
@@ -177,7 +188,7 @@ class SidangS3Controller extends Controller
         }
 
         if ($request->ajax()) {
-            $tableHtml = view('sidang._s3_table', compact('tracking', 'strata'))->render();
+            $tableHtml = view('sidang._s3_table', compact('tracking', 'strata', 'aturan', 'isPer43', 'stages'))->render();
             return response()->json(['html' => $tableHtml]);
         }
 
@@ -204,7 +215,7 @@ class SidangS3Controller extends Controller
             $mahasiswaList = $mhsQuery->orderBy('NAMA_LENGKAP')->get(['id', 'NIP_NIM', 'NAMA_LENGKAP']);
         }
 
-        return view('sidang.s3', compact('strata', 'tracking', 'juduls', 'activeJudulId', 'mahasiswaList'));
+        return view('sidang.s3', compact('strata', 'aturan', 'isPer43', 'stages', 'tracking', 'juduls', 'activeJudulId', 'mahasiswaList'));
     }
     
     public function show($id)
@@ -265,8 +276,10 @@ class SidangS3Controller extends Controller
             ->orderBy('ID', 'desc')
             ->get();
 
-        // Get tahap options
-        $tahapOptions = ['tahap I', 'tahap II', 'SK I', 'SK II', 'SK III', 'SK IV', 'tahap IV'];
+        // Get tahap options based on S3 aturan
+        $tahapOptions = S3Tahapan::isPer43ForJudul((int) $idJudul)
+            ? S3Tahapan::PER_43_TAHAPAN
+            : S3Tahapan::ATURAN_LAMA_TAHAPAN;
 
         return view('sidang.ubah-judul', compact('judul', 'history', 'tahapOptions', 'idJudul'));
     }
@@ -277,7 +290,7 @@ class SidangS3Controller extends Controller
             'judul_baru' => 'required|string',
             'abstrak' => 'required|string|max:1000',
             'opsi_baru' => 'nullable|string|max:250',
-            'tahap' => 'required|in:tahap I,tahap II,SK I,SK II,SK III,SK IV,tahap IV',
+            'tahap' => ['required', Rule::in(S3Tahapan::allTahapan())],
             'alasan' => 'required|string',
         ]);
 
@@ -333,11 +346,32 @@ class SidangS3Controller extends Controller
             'id_user_mhs' => 'required|exists:t_user,id',
             'judul' => 'required|string|max:500',
             'abstrak' => 'required|string|max:1000',
+            'aturan' => 'nullable|in:lama,per43',
         ]);
 
         $mhs = \App\Models\TUser::find($request->id_user_mhs);
         if (!$mhs) {
             return redirect()->back()->with('error', 'Mahasiswa tidak ditemukan.');
+        }
+
+        $isPer43 = $request->input('aturan') === 'per43';
+        $initialTahapan = S3Tahapan::initialTahapan($isPer43);
+
+        // Cegah pendaftaran lintas aturan: jika mahasiswa sudah terdaftar di Aturan Lama,
+        // tidak boleh dibuat di PER 43 2026 (dan sebaliknya).
+        $oppositeTahapans = $isPer43 ? S3Tahapan::ATURAN_LAMA_TAHAPAN : S3Tahapan::PER_43_TAHAPAN;
+        $hasOppositeAjuan = DB::table('t_ajuan_sidang')
+            ->where(function ($q) use ($mhs) {
+                $q->where('ID_USER', $mhs->id)
+                  ->orWhere('NIM', $mhs->NIP_NIM);
+            })
+            ->whereIn('TAHAPAN_SIDANG', $oppositeTahapans)
+            ->exists();
+
+        if ($hasOppositeAjuan) {
+            $registeredLabel = $isPer43 ? 'Aturan Lama' : 'PER 43 2026';
+            $targetLabel = $isPer43 ? 'PER 43 2026' : 'Aturan Lama';
+            return redirect()->back()->with('error', "Mahasiswa dengan NIM {$mhs->NIP_NIM} sudah terdaftar pada {$registeredLabel} dan tidak dapat didaftarkan di {$targetLabel}.");
         }
 
         $prodi = \App\Models\TProdi::where('KODE_PRODI', $mhs->KODE_PRODI)->first();
@@ -356,22 +390,29 @@ class SidangS3Controller extends Controller
         // Judul sudah ada tapi ajuan hilang → lengkapi ajuan (auto-ajukan karena dibuat dari TU Prodi)
         if ($existingJudul) {
             $judulId = $existingJudul->id ?? $existingJudul->ID;
-            $hasAjuanTahap1 = DB::table('t_ajuan_sidang')
+            $judulIsPer43 = S3Tahapan::isPer43ForJudul((int) $judulId, $mhs->THN_ANGKATAN);
+            if ($judulIsPer43 !== $isPer43) {
+                $registeredLabel = $judulIsPer43 ? 'PER 43 2026' : 'Aturan Lama';
+                $targetLabel = $isPer43 ? 'PER 43 2026' : 'Aturan Lama';
+                return redirect()->back()->with('error', "Mahasiswa dengan NIM {$mhs->NIP_NIM} sudah terdaftar pada {$registeredLabel} dan tidak dapat didaftarkan di {$targetLabel}.");
+            }
+
+            $hasAjuanAwal = DB::table('t_ajuan_sidang')
                 ->where('ID_JUDUL', $judulId)
-                ->where('TAHAPAN_SIDANG', 'tahap I')
+                ->whereIn('TAHAPAN_SIDANG', [$initialTahapan, 'tahap I', 'Ujian Konfirmasi'])
                 ->exists();
 
-            if ($hasAjuanTahap1) {
+            if ($hasAjuanAwal) {
                 return redirect()->back()->with('error', 'Mahasiswa dengan NIM ' . $mhs->NIP_NIM . ' sudah memiliki judul.');
             }
 
-            $this->insertAjuanTahap1FromTuProdi($judulId, $existingJudul->JUDUL ?? $request->judul, $mhs, $prodi, $user);
+            $this->insertAjuanTahap1FromTuProdi($judulId, $existingJudul->JUDUL ?? $request->judul, $mhs, $prodi, $user, $initialTahapan);
 
-            return redirect()->back()->with('success', 'Judul sudah ada; pengajuan tahap I dilengkapi dan langsung Diproses di TU Prodi.');
+            return redirect()->back()->with('success', 'Judul sudah ada; pengajuan ' . S3Tahapan::label($initialTahapan) . ' dilengkapi dan langsung Diproses di TU Prodi.');
         }
 
         try {
-            DB::transaction(function () use ($request, $mhs, $prodi, $user) {
+            DB::transaction(function () use ($request, $mhs, $prodi, $user, $initialTahapan) {
                 $judulId = DB::table('t_judul')->insertGetId([
                     'JUDUL' => $request->judul,
                     'ABSTRAK' => $request->abstrak ?? null,
@@ -382,7 +423,7 @@ class SidangS3Controller extends Controller
                     'TGL_UPDATE' => now(),
                 ]);
 
-                $this->insertAjuanTahap1FromTuProdi($judulId, $request->judul, $mhs, $prodi, $user);
+                $this->insertAjuanTahap1FromTuProdi($judulId, $request->judul, $mhs, $prodi, $user, $initialTahapan);
             });
         } catch (\Throwable $e) {
             \Log::error('storeJudul S3 gagal', ['error' => $e->getMessage(), 'mhs' => $mhs->id]);
@@ -393,11 +434,11 @@ class SidangS3Controller extends Controller
     }
 
     /**
-     * Insert ajuan tahap I saat judul dibuat oleh TU Prodi/FS.
+     * Insert ajuan awal saat judul dibuat oleh TU Prodi/FS.
      * STATUS_AJUKAN_MHS = 'y' agar status langsung "Diproses di TU Prodi"
      * (beda dengan mahasiswa yang harus ajukan dulu).
      */
-    private function insertAjuanTahap1FromTuProdi($judulId, string $judul, $mhs, $prodi, array $user): void
+    private function insertAjuanTahap1FromTuProdi($judulId, string $judul, $mhs, $prodi, array $user, string $initialTahapan = 'tahap I'): void
     {
         DB::table('t_ajuan_sidang')->insert([
             'ID_USER' => $mhs->id,
@@ -406,7 +447,7 @@ class SidangS3Controller extends Controller
             'ANGKATAN' => $mhs->THN_ANGKATAN ?? date('Y'),
             'ID_JUDUL' => $judulId,
             'JUDUL' => $judul,
-            'TAHAPAN_SIDANG' => 'tahap I',
+            'TAHAPAN_SIDANG' => $initialTahapan,
             'STRATA' => $mhs->STRATA ?: 'S3',
             'TGL_SIDANG' => null,
             'WAKTU_SIDANG' => null,

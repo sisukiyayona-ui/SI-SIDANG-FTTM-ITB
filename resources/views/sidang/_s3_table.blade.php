@@ -28,6 +28,31 @@ if (!function_exists('getStatusColor')) {
         }
     }
 }
+
+$stagesList = $stages ?? \App\Support\S3Tahapan::stages(($isPer43 ?? false));
+
+// Build grouped headers (rowspan=2 for ungrouped, colspan=N for grouped)
+$headerGroups = [];
+$hasSubHeader = false;
+foreach ($stagesList as $stage) {
+    $group = $stage['group'] ?? null;
+    if ($group === null) {
+        $headerGroups[] = ['label' => $stage['label'], 'stages' => [$stage]];
+        continue;
+    }
+    $last = count($headerGroups) - 1;
+    if ($last >= 0 && $headerGroups[$last]['label'] === $group) {
+        $headerGroups[$last]['stages'][] = $stage;
+    } else {
+        $headerGroups[] = ['label' => $group, 'stages' => [$stage]];
+    }
+}
+foreach ($headerGroups as $grp) {
+    if (count($grp['stages']) > 1) {
+        $hasSubHeader = true;
+        break;
+    }
+}
 @endphp
 <table id="trackingTable" class="table table-bordered table-hover text-center" style="table-layout: fixed;">
     <colgroup>
@@ -36,122 +61,57 @@ if (!function_exists('getStatusColor')) {
         <col style="width: 140px;">
         <col style="width: 300px;">
         <col style="width: 160px;">
-        <col style="width: 125px;">
-        <col style="width: 125px;">
-        <col style="width: 125px;">
-        <col style="width: 125px;">
-        <col style="width: 125px;">
-        <col style="width: 125px;">
-        <col style="width: 165px;">
+        @foreach($stagesList as $idx => $stage)
+            <col style="width: {{ $loop->last ? '165px' : '125px' }};">
+        @endforeach
     </colgroup>
     <thead>
         <tr>
-            <th rowspan="2" class="align-middle" style="width: 50px;">No</th>
-            <th rowspan="2" class="align-middle">NIM</th>
-            <th rowspan="2" class="align-middle">Nama</th>
-            <th rowspan="2" class="align-middle">Judul</th>
-            <th rowspan="2" class="align-middle">Prodi</th>
-            <th rowspan="2" class="align-middle">Ujian Kualifikasi</th>
-            <th rowspan="2" class="align-middle">Ujian Proposal</th>
-            <th colspan="4" class="align-middle">Tahap III</th>
-            <th rowspan="2" class="align-middle">Sidang Terbuka / Tertutup</th>
+            <th @if($hasSubHeader) rowspan="2" @endif class="align-middle" style="width: 50px;">No</th>
+            <th @if($hasSubHeader) rowspan="2" @endif class="align-middle">NIM</th>
+            <th @if($hasSubHeader) rowspan="2" @endif class="align-middle">Nama</th>
+            <th @if($hasSubHeader) rowspan="2" @endif class="align-middle">Judul</th>
+            <th @if($hasSubHeader) rowspan="2" @endif class="align-middle">Prodi</th>
+            @foreach($headerGroups as $grp)
+                @if(count($grp['stages']) > 1)
+                    <th colspan="{{ count($grp['stages']) }}" class="align-middle">{{ $grp['label'] }}</th>
+                @else
+                    <th @if($hasSubHeader) rowspan="2" @endif class="align-middle">{{ $grp['label'] }}</th>
+                @endif
+            @endforeach
         </tr>
-        <tr>
-            <th class="align-middle">SK I</th>
-            <th class="align-middle">SK II</th>
-            <th class="align-middle">SK III</th>
-            <th class="align-middle">SK IV</th>
-        </tr>
+        @if($hasSubHeader)
+            <tr>
+                @foreach($headerGroups as $grp)
+                    @if(count($grp['stages']) > 1)
+                        @foreach($grp['stages'] as $subStage)
+                            <th class="align-middle">{{ $subStage['label'] }}</th>
+                        @endforeach
+                    @endif
+                @endforeach
+            </tr>
+        @endif
         <tr class="tracking-filter-row">
             <th></th>
             <th><input type="text" class="form-control form-control-sm column-search" name="nim" placeholder="Cari..." value="{{ request('nim') }}"></th>
             <th><input type="text" class="form-control form-control-sm column-search" name="nama" placeholder="Cari..." value="{{ request('nama') }}"></th>
             <th><input type="text" class="form-control form-control-sm column-search" name="judul" placeholder="Cari..." value="{{ request('judul') }}"></th>
             <th><input type="text" class="form-control form-control-sm column-search" name="nama_prodi" placeholder="Cari Prodi..." value="{{ request('nama_prodi') }}"></th>
-            <th>
-                <select class="form-control form-control-sm column-search" name="tahap1">
-                    <option value="">Semua</option>
-                    <option value="belum diajukan" {{ request('tahap1') == 'belum diajukan' ? 'selected' : '' }}>Belum diajukan</option>
-                    <option value="diproses di TU Prodi" {{ request('tahap1') == 'diproses di TU Prodi' ? 'selected' : '' }}>Diproses di TU Prodi</option>
-                    <option value="diproses di fakultas" {{ request('tahap1') == 'diproses di fakultas' ? 'selected' : '' }}>Diproses di fakultas</option>
-                    <option value="menunggu approve kpps" {{ request('tahap1') == 'menunggu approve kpps' ? 'selected' : '' }}>Menunggu Approve KPPS</option>
-                    <option value="terjadwal" {{ request('tahap1') == 'terjadwal' ? 'selected' : '' }}>Terjadwal</option>
-                    <option value="lulus" {{ request('tahap1') == 'lulus' ? 'selected' : '' }}>Lulus</option>
-                    <option value="tidak lulus" {{ request('tahap1') == 'tidak lulus' ? 'selected' : '' }}>Tidak Lulus</option>
-                </select>
-            </th>
-            <th>
-                <select class="form-control form-control-sm column-search" name="tahap2">
-                    <option value="">Semua</option>
-                    <option value="belum diajukan" {{ request('tahap2') == 'belum diajukan' ? 'selected' : '' }}>Belum diajukan</option>
-                    <option value="diproses di TU Prodi" {{ request('tahap2') == 'diproses di TU Prodi' ? 'selected' : '' }}>Diproses di TU Prodi</option>
-                    <option value="diproses di fakultas" {{ request('tahap2') == 'diproses di fakultas' ? 'selected' : '' }}>Diproses di fakultas</option>
-                    <option value="menunggu approve kpps" {{ request('tahap2') == 'menunggu approve kpps' ? 'selected' : '' }}>Menunggu Approve KPPS</option>
-                    <option value="terjadwal" {{ request('tahap2') == 'terjadwal' ? 'selected' : '' }}>Terjadwal</option>
-                    <option value="lulus" {{ request('tahap2') == 'lulus' ? 'selected' : '' }}>Lulus</option>
-                    <option value="tidak lulus" {{ request('tahap2') == 'tidak lulus' ? 'selected' : '' }}>Tidak Lulus</option>
-                </select>
-            </th>
-            <th>
-                <select class="form-control form-control-sm column-search" name="sk1">
-                    <option value="">Semua</option>
-                    <option value="belum diajukan" {{ request('sk1') == 'belum diajukan' ? 'selected' : '' }}>Belum diajukan</option>
-                    <option value="diproses di TU Prodi" {{ request('sk1') == 'diproses di TU Prodi' ? 'selected' : '' }}>Diproses di TU Prodi</option>
-                    <option value="diproses di fakultas" {{ request('sk1') == 'diproses di fakultas' ? 'selected' : '' }}>Diproses di fakultas</option>
-                    <option value="menunggu approve kpps" {{ request('sk1') == 'menunggu approve kpps' ? 'selected' : '' }}>Menunggu Approve KPPS</option>
-                    <option value="terjadwal" {{ request('sk1') == 'terjadwal' ? 'selected' : '' }}>Terjadwal</option>
-                    <option value="lulus" {{ request('sk1') == 'lulus' ? 'selected' : '' }}>Lulus</option>
-                    <option value="tidak lulus" {{ request('sk1') == 'tidak lulus' ? 'selected' : '' }}>Tidak Lulus</option>
-                </select>
-            </th>
-            <th>
-                <select class="form-control form-control-sm column-search" name="sk2">
-                    <option value="">Semua</option>
-                    <option value="belum diajukan" {{ request('sk2') == 'belum diajukan' ? 'selected' : '' }}>Belum diajukan</option>
-                    <option value="diproses di TU Prodi" {{ request('sk2') == 'diproses di TU Prodi' ? 'selected' : '' }}>Diproses di TU Prodi</option>
-                    <option value="diproses di fakultas" {{ request('sk2') == 'diproses di fakultas' ? 'selected' : '' }}>Diproses di fakultas</option>
-                    <option value="menunggu approve kpps" {{ request('sk2') == 'menunggu approve kpps' ? 'selected' : '' }}>Menunggu Approve KPPS</option>
-                    <option value="terjadwal" {{ request('sk2') == 'terjadwal' ? 'selected' : '' }}>Terjadwal</option>
-                    <option value="lulus" {{ request('sk2') == 'lulus' ? 'selected' : '' }}>Lulus</option>
-                    <option value="tidak lulus" {{ request('sk2') == 'tidak lulus' ? 'selected' : '' }}>Tidak Lulus</option>
-                </select>
-            </th>
-            <th>
-                <select class="form-control form-control-sm column-search" name="sk3">
-                    <option value="">Semua</option>
-                    <option value="belum diajukan" {{ request('sk3') == 'belum diajukan' ? 'selected' : '' }}>Belum diajukan</option>
-                    <option value="diproses di TU Prodi" {{ request('sk3') == 'diproses di TU Prodi' ? 'selected' : '' }}>Diproses di TU Prodi</option>
-                    <option value="diproses di fakultas" {{ request('sk3') == 'diproses di fakultas' ? 'selected' : '' }}>Diproses di fakultas</option>
-                    <option value="menunggu approve kpps" {{ request('sk3') == 'menunggu approve kpps' ? 'selected' : '' }}>Menunggu Approve KPPS</option>
-                    <option value="terjadwal" {{ request('sk3') == 'terjadwal' ? 'selected' : '' }}>Terjadwal</option>
-                    <option value="lulus" {{ request('sk3') == 'lulus' ? 'selected' : '' }}>Lulus</option>
-                    <option value="tidak lulus" {{ request('sk3') == 'tidak lulus' ? 'selected' : '' }}>Tidak Lulus</option>
-                </select>
-            </th>
-            <th>
-                <select class="form-control form-control-sm column-search" name="sk4">
-                    <option value="">Semua</option>
-                    <option value="belum diajukan" {{ request('sk4') == 'belum diajukan' ? 'selected' : '' }}>Belum diajukan</option>
-                    <option value="diproses di TU Prodi" {{ request('sk4') == 'diproses di TU Prodi' ? 'selected' : '' }}>Diproses di TU Prodi</option>
-                    <option value="diproses di fakultas" {{ request('sk4') == 'diproses di fakultas' ? 'selected' : '' }}>Diproses di fakultas</option>
-                    <option value="menunggu approve kpps" {{ request('sk4') == 'menunggu approve kpps' ? 'selected' : '' }}>Menunggu Approve KPPS</option>
-                    <option value="terjadwal" {{ request('sk4') == 'terjadwal' ? 'selected' : '' }}>Terjadwal</option>
-                    <option value="lulus" {{ request('sk4') == 'lulus' ? 'selected' : '' }}>Lulus</option>
-                    <option value="tidak lulus" {{ request('sk4') == 'tidak lulus' ? 'selected' : '' }}>Tidak Lulus</option>
-                </select>
-            </th>
-            <th>
-                <select class="form-control form-control-sm column-search" name="tahap4">
-                    <option value="">Semua</option>
-                    <option value="belum diajukan" {{ request('tahap4') == 'belum diajukan' ? 'selected' : '' }}>Belum diajukan</option>
-                    <option value="diproses di TU Prodi" {{ request('tahap4') == 'diproses di TU Prodi' ? 'selected' : '' }}>Diproses di TU Prodi</option>
-                    <option value="diproses di fakultas" {{ request('tahap4') == 'diproses di fakultas' ? 'selected' : '' }}>Diproses di fakultas</option>
-                    <option value="menunggu approve kpps" {{ request('tahap4') == 'menunggu approve kpps' ? 'selected' : '' }}>Menunggu Approve KPPS</option>
-                    <option value="terjadwal" {{ request('tahap4') == 'terjadwal' ? 'selected' : '' }}>Terjadwal</option>
-                    <option value="lulus" {{ request('tahap4') == 'lulus' ? 'selected' : '' }}>Lulus</option>
-                    <option value="tidak lulus" {{ request('tahap4') == 'tidak lulus' ? 'selected' : '' }}>Tidak Lulus</option>
-                </select>
-            </th>
+            @foreach($stagesList as $stage)
+                @php $colKey = $stage['key']; @endphp
+                <th>
+                    <select class="form-control form-control-sm column-search" name="{{ $colKey }}">
+                        <option value="">Semua</option>
+                        <option value="belum diajukan" {{ request($colKey) == 'belum diajukan' ? 'selected' : '' }}>Belum diajukan</option>
+                        <option value="diproses di TU Prodi" {{ request($colKey) == 'diproses di TU Prodi' ? 'selected' : '' }}>Diproses di TU Prodi</option>
+                        <option value="diproses di fakultas" {{ request($colKey) == 'diproses di fakultas' ? 'selected' : '' }}>Diproses di fakultas</option>
+                        <option value="menunggu approve kpps" {{ request($colKey) == 'menunggu approve kpps' ? 'selected' : '' }}>Menunggu Approve KPPS</option>
+                        <option value="terjadwal" {{ request($colKey) == 'terjadwal' ? 'selected' : '' }}>Terjadwal</option>
+                        <option value="lulus" {{ request($colKey) == 'lulus' ? 'selected' : '' }}>Lulus</option>
+                        <option value="tidak lulus" {{ request($colKey) == 'tidak lulus' ? 'selected' : '' }}>Tidak Lulus</option>
+                    </select>
+                </th>
+            @endforeach
         </tr>
     </thead>
     <tbody>
@@ -168,45 +128,18 @@ if (!function_exists('getStatusColor')) {
                     @endif
                 </td>
                 <td class="align-middle">{{ $item->nama_prodi ?? '—' }}</td>
-                <td class="align-middle">
-                    <span class="badge bg-{{ getStatusColor($item->tahap1) }}" role="button" onclick="showTahapForm('tahap I', {{ $item->id_judul }})">
-                        {{ ucfirst($item->tahap1 ?? 'belum diajukan') }}
-                    </span>
-                </td>
-                <td class="align-middle">
-                    <span class="badge bg-{{ getStatusColor($item->tahap2) }}" role="button" onclick="showTahapForm('tahap II', {{ $item->id_judul }})">
-                        {{ ucfirst($item->tahap2 ?? 'belum diajukan') }}
-                    </span>
-                </td>
-                <td class="align-middle">
-                    <span class="badge bg-{{ getStatusColor($item->sk1) }}" role="button" onclick="showTahapForm('SK I', {{ $item->id_judul }})">
-                        {{ ucfirst($item->sk1 ?? 'belum diajukan') }}
-                    </span>
-                </td>
-                <td class="align-middle">
-                    <span class="badge bg-{{ getStatusColor($item->sk2) }}" role="button" onclick="showTahapForm('SK II', {{ $item->id_judul }})">
-                        {{ ucfirst($item->sk2 ?? 'belum diajukan') }}
-                    </span>
-                </td>
-                <td class="align-middle">
-                    <span class="badge bg-{{ getStatusColor($item->sk3) }}" role="button" onclick="showTahapForm('SK III', {{ $item->id_judul }})">
-                        {{ ucfirst($item->sk3 ?? 'belum diajukan') }}
-                    </span>
-                </td>
-                <td class="align-middle">
-                    <span class="badge bg-{{ getStatusColor($item->sk4) }}" role="button" onclick="showTahapForm('SK IV', {{ $item->id_judul }})">
-                        {{ ucfirst($item->sk4 ?? 'belum diajukan') }}
-                    </span>
-                </td>
-                <td class="align-middle">
-                    <span class="badge bg-{{ getStatusColor($item->tahap4) }}" role="button" onclick="showTahapForm('tahap IV', {{ $item->id_judul }})">
-                        {{ ucfirst($item->tahap4 ?? 'belum diajukan') }}
-                    </span>
-                </td>
+                @foreach($stagesList as $stage)
+                    @php $val = $item->{$stage['key']} ?? 'belum diajukan'; @endphp
+                    <td class="align-middle">
+                        <span class="badge bg-{{ getStatusColor($val) }}" role="button" onclick="showTahapForm('{{ $stage['tahapan'] }}', {{ $item->id_judul }})">
+                            {{ ucfirst($val) }}
+                        </span>
+                    </td>
+                @endforeach
             </tr>
         @empty
             <tr>
-                <td colspan="12" class="text-center text-muted py-4">Tidak ada data progress sidang S3</td>
+                <td colspan="{{ 5 + count($stagesList) }}" class="text-center text-muted py-4">Tidak ada data progress sidang S3</td>
             </tr>
         @endforelse
     </tbody>

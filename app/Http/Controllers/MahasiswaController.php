@@ -7,6 +7,7 @@ use App\Models\TAjuanSidang;
 use App\Models\TJudul;
 use App\Models\TPenilaian;
 use App\Models\TProdi;
+use App\Support\S3Tahapan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -20,6 +21,10 @@ class MahasiswaController extends Controller
             $strata = 'S3';
         }
 
+        $isPer43 = ($strata === 'S3')
+            ? S3Tahapan::isPer43ForUser((int) ($user['id'] ?? 0), $user['thn_angkatan'] ?? null)
+            : false;
+
         // Kolom progress per strata. Hanya tahapan milik strata ini yang
         // dihitung, jadi query S1/S2 tidak ikut menghitung tahapan S3.
         $stagesByStrata = [
@@ -31,15 +36,7 @@ class MahasiswaController extends Controller
                 ['key' => 'tesis1', 'tahapan' => 'Tesis I',  'label' => 'Tesis I'],
                 ['key' => 'tesis2', 'tahapan' => 'Tesis II', 'label' => 'Tesis II'],
             ],
-            'S3' => [
-                ['key' => 'tahap1', 'tahapan' => 'tahap I',  'label' => 'Ujian Kualifikasi'],
-                ['key' => 'tahap2', 'tahapan' => 'tahap II', 'label' => 'Ujian Proposal'],
-                ['key' => 'sk1',    'tahapan' => 'SK I',     'label' => 'SK I',   'group' => 'Tahap III'],
-                ['key' => 'sk2',    'tahapan' => 'SK II',    'label' => 'SK II',  'group' => 'Tahap III'],
-                ['key' => 'sk3',    'tahapan' => 'SK III',   'label' => 'SK III', 'group' => 'Tahap III'],
-                ['key' => 'sk4',    'tahapan' => 'SK IV',    'label' => 'SK IV',  'group' => 'Tahap III'],
-                ['key' => 'tahap4', 'tahapan' => 'tahap IV', 'label' => 'Sidang Terbuka / Tertutup'],
-            ],
+            'S3' => S3Tahapan::stages($isPer43),
         ];
         $stages = $stagesByStrata[$strata];
 
@@ -1385,6 +1382,20 @@ class MahasiswaController extends Controller
             return $authError;
         }
 
+        // Cegah pengajuan tahapan S3 lintas aturan (Aturan Lama vs PER 43 2026)
+        if (in_array($tahapan, S3Tahapan::allTahapan(), true)) {
+            $judulIsPer43 = S3Tahapan::isPer43ForJudul((int) $idJudul);
+            $tahapanIsPer43 = in_array($tahapan, S3Tahapan::PER_43_TAHAPAN, true);
+            if ($judulIsPer43 !== $tahapanIsPer43) {
+                $registeredLabel = $judulIsPer43 ? 'PER 43 2026' : 'Aturan Lama';
+                $targetLabel = $tahapanIsPer43 ? 'PER 43 2026' : 'Aturan Lama';
+                return response()->json([
+                    'success' => false,
+                    'message' => "Judul ini terdaftar pada {$registeredLabel} dan tidak dapat mengajukan tahapan {$targetLabel}.",
+                ], 422);
+            }
+        }
+
         $isS2 = in_array($tahapan, ['Tesis I', 'Tesis II'], true);
         if ($isS2) {
             abort_unless(in_array($user['role'] ?? '', ['TU Prodi', 'Admin', 'Mahasiswa'], true), 403);
@@ -1719,7 +1730,9 @@ class MahasiswaController extends Controller
         if (!in_array($strataMhs, ['S1', 'S2', 'S3'], true)) {
             $strataMhs = 'S3';
         }
-        $tahapanAwal = ['S1' => 'TA I', 'S2' => 'Tesis I'][$strataMhs] ?? 'tahap I';
+        $isPer43Mhs = $strataMhs === 'S3'
+            && S3Tahapan::isPer43ForUser((int) ($user['id'] ?? 0), $user['thn_angkatan'] ?? null);
+        $tahapanAwal = ['S1' => 'TA I', 'S2' => 'Tesis I'][$strataMhs] ?? S3Tahapan::initialTahapan($isPer43Mhs);
 
         try {
             $judulId = null;

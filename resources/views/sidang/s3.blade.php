@@ -21,23 +21,39 @@
                 <h5 class="mb-0"><i class="fas fa-tasks mr-2"></i>Tracking Progress Sidang S3</h5>
                 <p class="card-heading-sub">Pemantauan progres dan tahapan sidang disertasi mahasiswa program Doktor (S3).</p>
             </div>
-            <div class="card-actions">
-                @if(in_array(session('auth_user.role'), ['TU Prodi', 'FS']))
-                    <button type="button" class="btn btn-sm btn-primary" data-toggle="modal" data-target="#tambahJudulModal">
-                        <i class="fas fa-plus mr-1"></i> Tambah
+            <div class="card-actions d-flex flex-column align-items-end" style="gap: 8px;">
+                <div class="btn-group btn-group-sm s3-aturan-tabs" role="group" aria-label="Pilih Aturan S3">
+                    <button type="button"
+                        class="btn {{ ($aturan ?? 'lama') === 'lama' ? 'btn-primary' : 'btn-outline-primary' }}"
+                        data-aturan="lama"
+                        onclick="switchAturanTab('lama')">
+                        Aturan Lama
                     </button>
-                @endif
-                @if($juduls && $juduls->count() > 1)
-                    <div class="form-group mb-0">
-                        <select class="form-control form-control-sm select2-judul" onchange="window.location.href='{{ route('mahasiswa.set-judul', '__ID__') }}'.replace('__ID__', this.value)">
-                            @foreach($juduls as $judul)
-                                <option value="{{ $judul->id }}" {{ $activeJudulId == $judul->id ? 'selected' : '' }}>
-                                    {{ $judul->Judul }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-                @endif
+                    <button type="button"
+                        class="btn {{ ($aturan ?? 'lama') === 'per43' ? 'btn-primary' : 'btn-outline-primary' }}"
+                        data-aturan="per43"
+                        onclick="switchAturanTab('per43')">
+                        PER 43 2026
+                    </button>
+                </div>
+                <div class="d-flex align-items-center" style="gap: 8px;">
+                    @if(in_array(session('auth_user.role'), ['TU Prodi', 'FS']))
+                        <button type="button" class="btn btn-sm btn-primary" data-toggle="modal" data-target="#tambahJudulModal">
+                            <i class="fas fa-plus mr-1"></i> Tambah
+                        </button>
+                    @endif
+                    @if($juduls && $juduls->count() > 1)
+                        <div class="form-group mb-0">
+                            <select class="form-control form-control-sm select2-judul" onchange="window.location.href='{{ route('mahasiswa.set-judul', '__ID__') }}'.replace('__ID__', this.value)">
+                                @foreach($juduls as $judul)
+                                    <option value="{{ $judul->id }}" {{ $activeJudulId == $judul->id ? 'selected' : '' }}>
+                                        {{ $judul->Judul }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                    @endif
+                </div>
             </div>
         </div>
         <div class="card-body">
@@ -73,6 +89,7 @@
             <div class="modal-content tambah-judul-modal">
                 <form action="{{ route('sidang.s3.store-judul') }}" method="POST">
                     @csrf
+                    <input type="hidden" name="aturan" id="tambahJudulAturan" value="{{ $aturan ?? 'lama' }}">
                     <div class="modal-header">
                         <h5 class="modal-title" id="tambahJudulModalLabel"><i class="fas fa-plus-circle mr-2"></i>Tambah Judul</h5>
                         <button type="button" class="close" data-dismiss="modal" aria-label="Close">
@@ -161,11 +178,40 @@
 
 @push('scripts')
 <script>
+    var currentAturan = '{{ $aturan ?? 'lama' }}';
+
+    function switchAturanTab(aturan) {
+        if (currentAturan === aturan) return;
+        currentAturan = aturan;
+        var inputAturan = document.getElementById('tambahJudulAturan');
+        if (inputAturan) inputAturan.value = aturan;
+
+        document.querySelectorAll('.s3-aturan-tabs [data-aturan]').forEach(function(btn) {
+            var active = btn.getAttribute('data-aturan') === aturan;
+            btn.classList.toggle('btn-primary', active);
+            btn.classList.toggle('btn-outline-primary', !active);
+        });
+
+        try {
+            var url = new URL(window.location.href);
+            url.searchParams.set('aturan', aturan);
+            window.history.replaceState({}, '', url.toString());
+        } catch (e) {}
+
+        ajaxFilter('{{ route("sidang.s3") }}', 'trackingTableContainer');
+    }
+
     function getTahapLabelJS(tahapan) {
         var labels = {
             'tahap I': 'Ujian Kualifikasi',
             'tahap II': 'Ujian Proposal',
-            'tahap IV': 'Sidang Terbuka / Tertutup'
+            'tahap IV': 'Sidang Terbuka / Tertutup',
+            'Ujian Konfirmasi': 'Ujian Konfirmasi',
+            'Penelitian I': 'Penelitian I',
+            'Penelitian II': 'Penelitian II',
+            'Penelitian III': 'Penelitian III',
+            'Penelitian IV': 'Penelitian IV',
+            'Sidang Doktor': 'Sidang Doktor'
         };
         return labels[tahapan] || tahapan;
     }
@@ -668,7 +714,7 @@
 
     var filterTimeout;
     function ajaxFilter(routeName, containerId) {
-        var params = {};
+        var params = { aturan: currentAturan };
         document.querySelectorAll('.column-search').forEach(function(input) {
             if (input.value) params[input.name] = input.value;
         });

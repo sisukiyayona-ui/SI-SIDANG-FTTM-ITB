@@ -91,20 +91,7 @@ class ReportController extends Controller
         $reports = $query->get();
         
         // Helper function to format tahapan
-        $formatTahapan = function($tahapan) {
-            $tahapanLower = strtolower($tahapan ?? '');
-            $labels = [
-                'tahap i'   => 'Ujian Kualifikasi',
-                'tahap ii'  => 'Ujian Proposal',
-                'tahap iii' => 'Tahap III',
-                'tahap iv'  => 'Sidang Terbuka / Tertutup',
-                'sk i'      => 'SK I',
-                'sk ii'     => 'SK II',
-                'sk iii'    => 'SK III',
-                'sk iv'     => 'SK IV',
-            ];
-            return $labels[$tahapanLower] ?? $tahapan;
-        };
+        $formatTahapan = fn($tahapan) => \App\Support\S3Tahapan::label($tahapan);
 
         // Create Excel file using PhpSpreadsheet
         $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();

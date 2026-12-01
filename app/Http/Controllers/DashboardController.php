@@ -7,6 +7,7 @@ use App\Models\Notification;
 use App\Models\TProdi;
 use App\Models\TUser;
 use App\Models\TUserRole;
+use App\Support\S3Tahapan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -19,25 +20,24 @@ class DashboardController extends Controller
             $totalMahasiswa = TUser::where('JENIS_USER', 'Mahasiswa')->count();
             $totalPenguji   = TUser::where('JENIS_USER', 'Penguji')->count();
 
-            $totalSidang  = TAjuanSidang::whereIn('TAHAPAN_SIDANG', [
-                'tahap I', 'tahap II', 'SK I', 'SK II', 'SK III', 'SK IV', 'tahap IV',
-            ])->count();
+            $totalSidang  = TAjuanSidang::whereIn('TAHAPAN_SIDANG', S3Tahapan::allTahapan())->count();
 
-            $totalSeminar = TAjuanSidang::whereIn('TAHAPAN_SIDANG', ['SK I', 'SK II', 'SK III', 'SK IV'])->count();
+            $seminarTahapans = array_merge(S3Tahapan::SK_TAHAPAN, S3Tahapan::PENELITIAN_TAHAPAN);
+            $totalSeminar = TAjuanSidang::whereIn('TAHAPAN_SIDANG', $seminarTahapans)->count();
 
             $mahasiswaAktif   = TUser::where('JENIS_USER', 'Mahasiswa')->where('STATUS_AKTIF', 'AKTIF')->count();
             $sidangSelesai    = TAjuanSidang::whereNotNull('STATUS_LULUS')->count();
-            $seminarBerjalan  = TAjuanSidang::whereIn('TAHAPAN_SIDANG', ['SK I', 'SK II', 'SK III', 'SK IV'])
+            $seminarBerjalan  = TAjuanSidang::whereIn('TAHAPAN_SIDANG', $seminarTahapans)
                                 ->whereNull('STATUS_LULUS')
                                 ->where('STATUS_AJUKAN_PRODI', 'y')
                                 ->count();
 
             // Nilai TAHAPAN_SIDANG di DB -> label tampilan
             $tahapanGroups = [
-                'Ujian Kualifikasi'          => ['tahap I'],
-                'Ujian Proposal'             => ['tahap II'],
-                'Tahap III (SK)'             => ['SK I', 'SK II', 'SK III', 'SK IV'],
-                'Sidang Terbuka / Tertutup'  => ['tahap IV'],
+                'Ujian Kualifikasi'                      => ['tahap I'],
+                'Ujian Proposal / Ujian Konfirmasi'      => ['tahap II', 'Ujian Konfirmasi'],
+                'Tahap III (SK) / Penelitian'            => $seminarTahapans,
+                'Sidang Terbuka / Tertutup / Doktor'     => ['tahap IV', 'Sidang Doktor'],
             ];
 
             $progress = [];

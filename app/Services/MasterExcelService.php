@@ -96,6 +96,12 @@ class MasterExcelService
         'SK II' => 'SK II',
         'SK III' => 'SK III',
         'SK IV' => 'SK IV',
+        'Ujian Konfirmasi' => 'Ujian Konfirmasi',
+        'Penelitian I' => 'Penelitian I',
+        'Penelitian II' => 'Penelitian II',
+        'Penelitian III' => 'Penelitian III',
+        'Penelitian IV' => 'Penelitian IV',
+        'Sidang Doktor' => 'Sidang Doktor',
     ];
 
     /**
@@ -109,7 +115,7 @@ class MasterExcelService
      * Normalisasi input user (kode/label/typo ringan) -> nilai TAHAPAN kanonik.
      * Mengembalikan null bila tidak ada padanan di t_tahapan.
      */
-    public static function canonicalTahapan($value): ?string
+    public static function canonicalTahapan($value, ?string $strata = null): ?string
     {
         $raw = trim((string) $value);
         if ($raw === '') {
@@ -124,9 +130,12 @@ class MasterExcelService
 
         $needle = $norm($raw);
         $tahapans = TTahapan::all();
+        if ($strata !== null && $strata !== '') {
+            $tahapans = $tahapans->filter(fn ($t) => strtoupper((string) $t->STRATA) === strtoupper($strata))->values();
+        }
 
         foreach ($tahapans as $t) {
-            if ($norm($t->TAHAPAN) === $needle) {
+            if ($norm($t->TAHAPAN) === $needle || ($t->KODE_TAHAP && $norm($t->KODE_TAHAP) === $needle)) {
                 return $t->TAHAPAN;
             }
         }
@@ -352,10 +361,15 @@ class MasterExcelService
         $clean['kode_prodi'] = $prodi->kode_prodi;
         $clean['nama_prodi'] = $prodi->nama_prodi;
 
-        $tahapanVal = self::canonicalTahapan($clean['tahapan']);
+        $tahapanVal = self::canonicalTahapan($clean['tahapan'], $strataVal);
         if ($tahapanVal === null) {
-            $valid = self::tahapanOptions();
-            return ['result' => 'error', 'message' => 'Tahapan "' . ($clean['tahapan'] ?: '-') . '" tidak terdaftar di master tahapan' . ($valid ? ' (pilihan: ' . implode(', ', $valid) . ')' : '')] + $clean;
+            $anyStrata = self::canonicalTahapan($clean['tahapan']);
+            if ($anyStrata !== null) {
+                $validForStrata = self::tahapanOptions($strataVal);
+                return ['result' => 'error', 'message' => 'Tahapan "' . ($clean['tahapan'] ?: '-') . '" tidak sesuai untuk strata ' . $strataVal . ($validForStrata ? ' (pilihan: ' . implode(', ', array_map([self::class, 'tahapanLabel'], $validForStrata)) . ')' : '')] + $clean;
+            }
+            $valid = self::tahapanOptions($strataVal);
+            return ['result' => 'error', 'message' => 'Tahapan "' . ($clean['tahapan'] ?: '-') . '" tidak terdaftar di master tahapan' . ($valid ? ' (pilihan: ' . implode(', ', array_map([self::class, 'tahapanLabel'], $valid)) . ')' : '')] + $clean;
         }
         $clean['tahapan'] = $tahapanVal;
 

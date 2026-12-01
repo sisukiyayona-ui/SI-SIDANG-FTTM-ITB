@@ -417,7 +417,7 @@
                 {{-- TAB: PERSYARATAN --}}
                 <div class="tab-pane fade show active" id="persyaratan" role="tabpanel">
                     <div class="text-muted font-weight-bold mb-2 ml-1">
-                        Mengambil Mata Kuliah Ujian Kualifikasi
+                        {{ strtolower(trim($tahapan)) === 'tahap i' ? 'Mengambil Mata Kuliah Ujian Kualifikasi' : 'Persyaratan Sidang ' . getTahapLabel($tahapan) }}
                     </div>
                     <div class="warning-file-upload mb-3">
                         <span class="warning-file-upload-icon"><i class="fas fa-exclamation-triangle"></i></span>
@@ -5348,7 +5348,19 @@ function reloadTahapForm(tahapan, idJudul) {
             oldScript.parentNode.replaceChild(newScript, oldScript);
         });
         if (title) {
-            var labels = { 'tahap I': 'Ujian Kualifikasi', 'tahap II': 'Ujian Proposal', 'tahap IV': 'Sidang Terbuka / Tertutup', 'Tesis I': 'Tesis I', 'Tesis II': 'Tesis II' };
+            var labels = {
+                'tahap I': 'Ujian Kualifikasi',
+                'tahap II': 'Ujian Proposal',
+                'tahap IV': 'Sidang Terbuka / Tertutup',
+                'Ujian Konfirmasi': 'Ujian Konfirmasi',
+                'Penelitian I': 'Penelitian I',
+                'Penelitian II': 'Penelitian II',
+                'Penelitian III': 'Penelitian III',
+                'Penelitian IV': 'Penelitian IV',
+                'Sidang Doktor': 'Sidang Doktor',
+                'Tesis I': 'Tesis I',
+                'Tesis II': 'Tesis II'
+            };
             title.textContent = labels[tahapan] || tahapan;
         }
         if (activeTab) {
@@ -5844,16 +5856,7 @@ function doKirimNotifikasiApprove() {
 
 @php
 function getTahapLabel($tahapan) {
-    $labels = [
-        'tahap i'  => 'Ujian Kualifikasi',
-        'tahap ii' => 'Ujian Proposal',
-        'tahap iv' => 'Sidang Terbuka / Tertutup',
-        'ta i'     => 'TA I',
-        'ta ii'    => 'TA II',
-        'tesis i'  => 'Tesis I',
-        'tesis ii' => 'Tesis II',
-    ];
-    return $labels[strtolower(trim($tahapan))] ?? str_replace('tahap', 'Tahap', $tahapan);
+    return \App\Support\S3Tahapan::label($tahapan);
 }
 
 function getStatusColor($status) {

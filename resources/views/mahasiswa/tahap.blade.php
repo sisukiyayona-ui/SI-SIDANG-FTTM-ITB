@@ -1062,28 +1062,7 @@ if (window.jQuery && jQuery.fn.select2) {
 
   @php
   function getTahapLabel($tahapan) {
-      $strata = strtoupper((string) session('auth_user.strata', 'S3'));
-
-      $labelsByStrata = [
-          'S1' => [
-              'ta i'  => 'TA I',
-              'ta ii' => 'TA II',
-          ],
-          'S2' => [
-              'tesis i'  => 'Tesis I',
-              'tesis ii' => 'Tesis II',
-          ],
-          'S3' => [
-              'tahap i'  => 'Ujian Kualifikasi',
-              'tahap ii' => 'Ujian Proposal',
-              'tahap iv' => 'Sidang Terbuka / Tertutup',
-          ],
-      ];
-
-      $labels = $labelsByStrata[$strata] ?? $labelsByStrata['S3'];
-      $key = strtolower(trim((string) $tahapan));
-
-      return $labels[$key] ?? str_replace('tahap', 'Tahap', $tahapan);
+      return \App\Support\S3Tahapan::label($tahapan);
   }
 
   function getStatusColor($status) {

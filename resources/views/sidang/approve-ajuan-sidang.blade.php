@@ -2,10 +2,17 @@
 
 @php
     $tahapDisplay = [
-        'tahap I' => 'Ujian Kualifikasi',
-        'tahap II' => 'Ujian Proposal',
-        'tahap IV' => 'Sidang Terbuka / Tertutup',
+        'tahap I'          => 'Ujian Kualifikasi',
+        'tahap II'         => 'Ujian Proposal',
+        'tahap IV'         => 'Sidang Terbuka / Tertutup',
+        'Ujian Konfirmasi' => 'Ujian Konfirmasi',
+        'Penelitian I'     => 'Penelitian I',
+        'Penelitian II'    => 'Penelitian II',
+        'Penelitian III'   => 'Penelitian III',
+        'Penelitian IV'    => 'Penelitian IV',
+        'Sidang Doktor'    => 'Sidang Doktor',
     ];
+    $s3FilterTahapans = ['tahap II', 'SK I', 'SK II', 'SK III', 'SK IV', 'tahap IV', 'Ujian Konfirmasi', 'Penelitian I', 'Penelitian II', 'Penelitian III', 'Penelitian IV', 'Sidang Doktor'];
 @endphp
 
 @section('title', 'Approve Ajuan Sidang ' . $strata . ' - SI SIDANG FTTM ITB')
@@ -42,7 +49,7 @@
                    placeholder="Cari NIM / Nama / Judul..." style="min-width: 240px;">
             <select name="tahapan" class="form-control form-control-sm mr-2 mb-1 auto-submit" style="min-width: 200px;">
                 <option value="">Semua Tahapan</option>
-                @foreach($strata === 'S3' ? ['SK I', 'SK II', 'SK III', 'SK IV', 'tahap IV'] : ['tahap II', 'tahap IV'] as $tp)
+                @foreach($strata === 'S3' ? $s3FilterTahapans : ['tahap II', 'tahap IV'] as $tp)
                     <option value="{{ $tp }}" {{ request('tahapan') === $tp ? 'selected' : '' }}>{{ $tahapDisplay[$tp] ?? $tp }}</option>
                 @endforeach
             </select>
@@ -198,7 +205,13 @@
         var labels = {
             'tahap I': 'Ujian Kualifikasi',
             'tahap II': 'Ujian Proposal',
-            'tahap IV': 'Sidang Terbuka / Tertutup'
+            'tahap IV': 'Sidang Terbuka / Tertutup',
+            'Ujian Konfirmasi': 'Ujian Konfirmasi',
+            'Penelitian I': 'Penelitian I',
+            'Penelitian II': 'Penelitian II',
+            'Penelitian III': 'Penelitian III',
+            'Penelitian IV': 'Penelitian IV',
+            'Sidang Doktor': 'Sidang Doktor'
         };
         return labels[tahapan] || tahapan;
     }

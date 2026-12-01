@@ -73,18 +73,7 @@
     }
 
     function tahapLabel($tahapan) {
-        $tahapanLower = strtolower($tahapan);
-        $labels = [
-            'tahap i'   => 'Ujian Kualifikasi',
-            'tahap ii'  => 'Ujian Proposal',
-            'tahap iii' => 'Tahap III',
-            'tahap iv'  => 'Sidang Terbuka / Tertutup',
-            'sk i'      => 'SK I',
-            'sk ii'     => 'SK II',
-            'sk iii'    => 'SK III',
-            'sk iv'     => 'SK IV',
-        ];
-        return $labels[$tahapanLower] ?? $tahapan;
+        return \App\Support\S3Tahapan::label($tahapan);
     }
 
     function strataColor($strata) {

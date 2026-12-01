@@ -286,15 +286,18 @@
         return String(v ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
     }
 
-    function canonicalTahapanClient(v) {
+    function canonicalTahapanClient(v, strata) {
         const raw = String(v ?? '').trim();
         if (!raw) return '';
         const needle = normalisasiTahap(raw);
-        for (const t of importMeta.tahapan) {
+        const pool = (strata && tahapanByStrata[strata] && tahapanByStrata[strata].length)
+            ? tahapanByStrata[strata].map(o => o.value)
+            : importMeta.tahapan;
+        for (const t of pool) {
             if (normalisasiTahap(t) === needle) return t;
         }
         // Cocokkan juga lewat label tampilan, mis. "Ujian Kualifikasi" -> "tahap I"
-        for (const t of importMeta.tahapan) {
+        for (const t of pool) {
             const label = tahapanLabelsClient[String(t).toLowerCase()];
             if (label && normalisasiTahap(label) === needle) return t;
         }
@@ -416,14 +419,14 @@
         const r = importRows[idx];
         // strata harus S1/S2/S3
         r.strata = String(r.strata).toUpperCase();
+        const strata = canonicalStrataClient(r.strata);
         // tahapan: coba canonicalkan ke nilai master
-        const canon = canonicalTahapanClient(r.tahapan);
+        const canon = canonicalTahapanClient(r.tahapan, strata);
         r.tahapan_label = labelTahapanClient(canon || r.tahapan);
 
         // Validasi ulang di sisi client untuk feedback cepat
         const programStudi = String(r.program_studi).trim();
         const nama = String(r.nama).trim();
-        const strata = canonicalStrataClient(r.strata);
         const tahapan = canon;
         r.result = 'ok';
         r.message = 'Siap disimpan';
