@@ -5728,8 +5728,9 @@ function cetakForm() {
         return;
     }
 
-    // Prodi 225: pilih Mata Kuliah lewat modal sebelum cetak form penilaian.
-    if (String(kodeProdi).trim() === '225' && typeof window.openBaSidangModal === 'function') {
+    // Prodi 225: Tesis I pilih Mata Kuliah lewat modal; Tesis II langsung cetak tanpa popup.
+    var isTesisIIForm = String(tahapan).trim().toLowerCase() === 'tesis ii';
+    if (String(kodeProdi).trim() === '225' && !isTesisIIForm && typeof window.openBaSidangModal === 'function') {
         window.openBaSidangModal('form');
         return;
     }

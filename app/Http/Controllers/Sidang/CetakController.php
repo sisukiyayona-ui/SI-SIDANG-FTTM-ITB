@@ -91,7 +91,9 @@ class CetakController extends Controller
                 ? base_path('template/S2/BA Tesis 2 223 TG TEMPLATE.docx')
                 : base_path('template/S2/BA Tesis I 223 TG TEMPLATE.docx');
         }
-        return base_path('template/S2/BA Tesis I prodi 225 TEMPLATE.docx');
+        return $isTesisII
+            ? base_path('template/S2/BA tesis 2 prodi 221,225,226 TEMPLATE.docx')
+            : base_path('template/S2/BA Tesis I prodi 225 TEMPLATE.docx');
     }
 
     /**
@@ -812,8 +814,8 @@ class CetakController extends Controller
 
         $tp->saveAs($docxPath);
 
-        // Prodi 225: header form penilaian memakai judul MK saja (tanpa "PROPOSAL TESIS").
-        if ($isS2 && trim((string) $kodeProdi) === '225') {
+        // Prodi 225 Tesis I: header form penilaian memakai judul MK saja (tanpa "PROPOSAL TESIS").
+        if ($isS2 && trim((string) $kodeProdi) === '225' && strtolower(trim($tahapan)) !== 'tesis ii') {
             $this->postProcessForm225Header($docxPath, (string) ($kodeMk ?? ''));
         }
 
@@ -3138,9 +3140,9 @@ class CetakController extends Controller
 
         $tp->saveAs($docxPath);
 
-        // Prodi 225: header "FORM #..." dan "BERITA ACARA ..." mengikuti
+        // Prodi 225 Tesis I: header "FORM #..." dan "BERITA ACARA ..." mengikuti
         // pilihan MK & Form di modal BA Sidang.
-        if ($isS2 && trim((string) $kodeProdi) === '225') {
+        if ($isS2 && trim((string) $kodeProdi) === '225' && strtolower(trim($tahapan)) !== 'tesis ii') {
             $this->postProcessBa225Header(
                 $docxPath,
                 $kodeMkPilih !== '' ? $kodeMkPilih : $kodeMkBA,
