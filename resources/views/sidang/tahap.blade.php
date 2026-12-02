@@ -3719,7 +3719,8 @@ function updateNilaiRataRataForTbody(tbodyId) {
         return;
     }
 
-    var result = hasBobot ? sumWeighted : (sumPlain / jmlParam);
+    var isS1Ta1 = {{ ($strataView === 'S1' && strtoupper(trim($tahapan)) === 'TA I') ? 'true' : 'false' }};
+    var result = hasBobot ? (isS1Ta1 ? (sumWeighted / jmlParam) : sumWeighted) : (sumPlain / jmlParam);
     outEl.value = result.toFixed(2).replace('.', ',');
 }
 
