@@ -533,6 +533,12 @@ class PrepareTemplate extends Command
                     '(nama penilai)' => '${nama_penilai}',
                     '(nip)' => '${nip_penilai}',
                     '(ttd)' => '${signature}',
+                    '(nama prodi)' => '${nama_prodi}',
+                    '(alamat)' => '${alamat_prodi}',
+                    '(tlp)' => '${tlp_prodi}',
+                    '(fax)' => '${fax_prodi}',
+                    '(email)' => '${email_prodi}',
+                    '(web)' => '${website_prodi}',
                 ],
                 'trimTrailingEmptyParagraphs' => true,
             ],
@@ -865,9 +871,15 @@ class PrepareTemplate extends Command
                     // Ketua Sidang
                     '(nama ketua sidang)' => '${nama_ketua_sidang}',
 
-                    // Kaprodi
+                    // Kaprodi & Header Prodi
                     '(nama kaprodi)' => '${nama_kaprodi}',
                     '(ttd)'          => '${signature}',
+                    '(nama prodi)'   => '${nama_prodi}',
+                    '(alamat)'       => '${alamat_prodi}',
+                    '(tlp)'          => '${tlp_prodi}',
+                    '(fax)'          => '${fax_prodi}',
+                    '(email)'        => '${email_prodi}',
+                    '(web)'          => '${website_prodi}',
                 ],
                 // Sequence replacements untuk placeholder yang berulang
                 'sequenceReplacements' => [
@@ -941,6 +953,12 @@ class PrepareTemplate extends Command
                     '(nama penilai)' => '${nama_penilai}',
                     '(nip)' => '${nip_penilai}',
                     '(ttd)' => '${signature}',
+                    '(nama prodi)' => '${nama_prodi}',
+                    '(alamat)' => '${alamat_prodi}',
+                    '(tlp)' => '${tlp_prodi}',
+                    '(fax)' => '${fax_prodi}',
+                    '(email)' => '${email_prodi}',
+                    '(web)' => '${website_prodi}',
                 ],
                 // 5 baris penilaian -> ${nilai_1}..${nilai_5}
                 'sequenceReplacements' => [

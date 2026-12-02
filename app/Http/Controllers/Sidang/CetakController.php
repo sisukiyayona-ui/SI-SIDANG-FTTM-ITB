@@ -1011,7 +1011,7 @@ class CetakController extends Controller
         }
 
         $namePos = false;
-        foreach ([$anchorNip, $anchorNama] as $anchor) {
+        foreach ([$anchorNama, $anchorNip] as $anchor) {
             $anchor = trim($anchor);
             if ($anchor !== '' && $anchor !== '-' && ($pos = strrpos($xml, $anchor)) !== false) {
                 $namePos = $pos;
