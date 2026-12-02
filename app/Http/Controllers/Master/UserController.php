@@ -191,7 +191,7 @@ class UserController extends Controller
                 'password'       => 'nullable|min:4',
                 'jenis_user'     => 'required|array|min:1',
                 'kode_fs'        => 'required|string',
-                'id_prodi'       => 'required|array|min:1',
+                'id_prodi'       => $this->isProdiRequired($request) ? 'required|array|min:1' : 'nullable|array',
                 'status_pegawai' => 'required',
                 'strata'         => ['nullable', 'in:S1,S2,S3'],
                 'status_aktif'   => 'required',
@@ -307,7 +307,7 @@ class UserController extends Controller
             'password'       => 'nullable|min:4',
             'jenis_user'     => 'required|array|min:1',
             'kode_fs'        => 'required|string',
-            'id_prodi'       => 'required|array|min:1',
+            'id_prodi'       => $this->isProdiRequired($request) ? 'required|array|min:1' : 'nullable|array',
             'status_pegawai' => 'required',
             'strata'         => ['nullable', 'in:S1,S2,S3'],
             'status_aktif'   => 'required',
@@ -424,6 +424,15 @@ class UserController extends Controller
         ];
     }
 
+    private function isProdiRequired(Request $request): bool
+    {
+        $roles = array_map(fn($r) => strtolower(trim((string) $r)), (array) $request->input('jenis_user', []));
+        $statusPegawai = strtolower(trim((string) $request->input('status_pegawai', '')));
+        return $statusPegawai === 'mahasiswa'
+            || in_array('mahasiswa', $roles, true)
+            || in_array('tu prodi', $roles, true);
+    }
+
     private function resolveProdi(Request $request, ?TUser $existing = null): array
     {
         $authUser = session('auth_user');
@@ -436,6 +445,10 @@ class UserController extends Controller
         if ($idProdi) {
             $prodi = TProdi::find($idProdi);
             return [$prodi?->kode_prodi, $prodi?->nama_prodi];
+        }
+
+        if (!$this->isProdiRequired($request)) {
+            return [null, null];
         }
 
         if ($existing && $existing->kode_prodi) {

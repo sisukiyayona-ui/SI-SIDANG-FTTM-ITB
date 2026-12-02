@@ -175,7 +175,7 @@
                         @endif
                     </div>
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">Program Studi <span class="text-danger">*</span></label>
+                        <label class="form-label">Program Studi <span id="prodiReq" class="text-danger" style="display: none;">*</span></label>
                         @if(session('auth_user.role') === 'TU Prodi')
                             <div id="prodiListTu" class="border rounded p-2" style="max-height: 160px; overflow-y: auto; background: #fff;">
                                 @forelse($prodis as $p)
@@ -424,6 +424,9 @@
         }
         var strataReq = document.getElementById('strataReq');
         if (strataReq) strataReq.style.display = isMahasiswa ? '' : 'none';
+        var isTuProdi = !!document.querySelector('.role-check[value="TU Prodi"]:checked');
+        var prodiReq = document.getElementById('prodiReq');
+        if (prodiReq) prodiReq.style.display = (isMahasiswa || isTuProdi) ? '' : 'none';
         if (fThnAngkatan) {
             fThnAngkatan.disabled = !isMahasiswa;
             fThnAngkatan.style.backgroundColor = isMahasiswa ? '' : '#e9ecef';
@@ -1070,14 +1073,15 @@
             if (typeof kodeFs.focus === 'function') { try { kodeFs.focus(); } catch (err) {} }
             return;
         }
-        if (prodiChecked.length < 1) {
-            showToast('error', 'Program Studi wajib dipilih minimal satu.');
-            return;
-        }
         const fStatusPegawai = document.getElementById('f_status_pegawai');
         const fStrataEl = document.getElementById('f_strata');
         const isMahasiswaUser = (fStatusPegawai && fStatusPegawai.value === 'Mahasiswa')
             || !!document.querySelector('.role-check[value="Mahasiswa"]:checked');
+        const isTuProdiUser = !!document.querySelector('.role-check[value="TU Prodi"]:checked');
+        if ((isMahasiswaUser || isTuProdiUser) && prodiChecked.length < 1) {
+            showToast('error', 'Program Studi wajib dipilih minimal satu untuk Mahasiswa atau TU Prodi.');
+            return;
+        }
         if (isMahasiswaUser && fStrataEl && !fStrataEl.value) {
             showToast('error', 'Strata wajib dipilih untuk Role Mahasiswa atau Status User Mahasiswa.');
             try { fStrataEl.focus(); } catch (err) {}
