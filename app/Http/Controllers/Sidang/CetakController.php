@@ -2011,6 +2011,12 @@ class CetakController extends Controller
                         break;
                     }
                 }
+                if ($ph === 'nama_penilaian') {
+                    // Bila paragraf template sudah memakai numbering Word (<w:numPr>), hapus angka awalan "1. " agar tidak dobel "1. 1."
+                    if (preg_match('/<w:p\b[^>]*>(?:(?!<\/w:p>).)*?<w:numPr\b(?:(?!<\/w:p>).)*?\$\{nama_penilaian\}/is', $xml)) {
+                        $val = preg_replace('/^\s*\d+\.\s*/', '', (string) $val);
+                    }
+                }
                 $values[$ph] = htmlspecialchars((string) $val, ENT_XML1, 'UTF-8');
             }
 
@@ -2309,6 +2315,86 @@ class CetakController extends Controller
     }
 
     /**
+     * BA Tesis II prodi 225/226: isi 4 nilai rata-rata per penilai (${nilai_rata2}
+     * pada baris 1-4), Nilai Akhir Rata-Rata (NA), dan Indeks Nilai pada tabel.
+     */
+    private function postProcessBa225Tesis2(
+        string $docxPath,
+        array $slotPenilais,
+        array $penilaiAverages,
+        string $rataRataKeseluruhan,
+        string $indeks
+    ): void {
+        $zip = new \ZipArchive();
+        if ($zip->open($docxPath) !== true) {
+            return;
+        }
+        $xml = $zip->getFromName('word/document.xml');
+        if ($xml === false) {
+            $zip->close();
+            return;
+        }
+
+        // Cocokkan nilai per slot penilai (Pembimbing 1, Pembimbing 2, Penguji 1, Penguji 2)
+        $findScore = function ($tim) use ($penilaiAverages): string {
+            if (!$tim) {
+                return '-';
+            }
+            $nip = trim((string) ($tim->NIP ?? ''));
+            $nama = strtolower(trim((string) ($tim->NAMA ?? '')));
+            foreach ($penilaiAverages as $pa) {
+                $paNip = trim((string) ($pa['nip'] ?? ''));
+                $paNama = strtolower(trim((string) ($pa['nama'] ?? '')));
+                if (($nip !== '' && $nip !== '-' && $paNip === $nip) || ($nama !== '' && $paNama === $nama)) {
+                    return (string) ($pa['rata_nilai'] ?? '-');
+                }
+            }
+            return '-';
+        };
+
+        foreach ($slotPenilais as $tim) {
+            $score = htmlspecialchars($findScore($tim), ENT_XML1, 'UTF-8');
+            $xml = preg_replace('/\$\{nilai_rata2\}/', $score, $xml, 1);
+        }
+
+        // Isi kolom Nilai (3) pada baris "Nilai Akhir Rata-Rata (NA)" dan "Indeks Nilai"
+        $insertIntoThirdCell = function (string $rowXml, string $value): string {
+            $esc = htmlspecialchars($value, ENT_XML1, 'UTF-8');
+            $tcIdx = 0;
+            return preg_replace_callback('/<w:tc\b[^>]*>.*?<\/w:tc>/s', function ($m) use (&$tcIdx, $esc) {
+                $tcIdx++;
+                if ($tcIdx !== 3) {
+                    return $m[0];
+                }
+                if (preg_match('/<w:p\b[^>]*>.*?<\/w:p>/s', $m[0])) {
+                    return preg_replace(
+                        '/(<w:p\b[^>]*>(?:<w:pPr>.*?<\/w:pPr>)?)(.*?)(<\/w:p>)/s',
+                        '$1<w:r><w:rPr><w:b/></w:rPr><w:t>' . $esc . '</w:t></w:r>$3',
+                        $m[0],
+                        1
+                    );
+                }
+                return $m[0];
+            }, $rowXml);
+        };
+
+        $xml = preg_replace_callback('/<w:tr\b[^>]*>.*?<\/w:tr>/s', function ($m) use ($insertIntoThirdCell, $rataRataKeseluruhan, $indeks) {
+            $plain = strip_tags($m[0]);
+            if (stripos($plain, 'Nilai Akhir Rata-Rata') !== false) {
+                return $insertIntoThirdCell($m[0], $rataRataKeseluruhan);
+            }
+            if (stripos($plain, 'Indeks Nilai') !== false && stripos($plain, 'Keterangan Indeks') === false) {
+                return $insertIntoThirdCell($m[0], $indeks);
+            }
+            return $m[0];
+        }, $xml);
+
+        $zip->deleteName('word/document.xml');
+        $zip->addFromString('word/document.xml', $xml);
+        $zip->close();
+    }
+
+    /**
      * Form Penilaian Tesis I prodi 225: header cukup judul MK saja, tanpa
      * "PROPOSAL TESIS" dan tanpa nomor form (berbeda dengan BA Sidang).
      * Contoh: MG5093 STUDI MANDIRI
@@ -2576,6 +2662,9 @@ class CetakController extends Controller
         $isBa221Mk = $isS2 && trim((string) $kodeProdi) === '221'
             && strtolower(trim($tahapan)) === 'tesis ii'
             && $jenisCetak === 'mata_kuliah';
+        // 225/226 Tesis II: template BA tesis 2 prodi 221,225,226.
+        $isBa225Tesis2 = $isS2 && in_array(trim((string) $kodeProdi), ['225', '226'], true)
+            && strtolower(trim($tahapan)) === 'tesis ii';
         if ($isS1Ba) {
             $templatePath = $this->getS1BeritaAcaraTemplate($kodeProdi, $tahapan);
         } elseif ($isS2) {
@@ -3071,7 +3160,7 @@ class CetakController extends Controller
                 $ketuaPenguji = $ketuaSidang ?? $pengujis->get(0);
                 $penguji1 = $pengujis->first(fn($t) => $t->id !== ($ketuaPenguji?->id)) ?? $pengujis->get(0);
 
-                if ($isBa221Mk) {
+                if ($isBa221Mk || $isBa225Tesis2) {
                     $pengujisBa221 = $allTimSidang->filter(fn($t) =>
                         str_contains(strtolower((string) $t->status_tim_sidang ?? ''), 'penguji')
                     )->values();
@@ -3088,7 +3177,7 @@ class CetakController extends Controller
                 $tp->setValue('nama_penguji_i',     $penguji1?->NAMA ?? '-');
                 $tp->setValue('nip_penguji_i',      $penguji1?->NIP ?? '-');
 
-                if ($isBa221Mk) {
+                if ($isBa221Mk || $isBa225Tesis2) {
                     $tp->setValue('nama_penguji_ii', $penguji2?->NAMA ?? '-');
                     $tp->setValue('nip_penguji_ii',  $penguji2?->NIP ?? '-');
                 }
@@ -3183,6 +3272,16 @@ class CetakController extends Controller
                 $proposalKomponenNames[] = '-';
             }
         }
+        if ($isBa225Tesis2) {
+            $this->postProcessBa225Tesis2(
+                $docxPath,
+                [$p1 ?? null, $p2 ?? null, $penguji1 ?? null, $penguji2 ?? null],
+                $penilaiAverages,
+                $rataRataKeseluruhan,
+                $indeks
+            );
+        }
+
         $this->replacePenilaiValuesInDocx($docxPath, $penilaiAverages, $rataRataKeseluruhan, $indeks, $proposalKomponenNames);
         
         // Additional manual replacement for overall average using replaceInDocx
@@ -3212,7 +3311,7 @@ class CetakController extends Controller
             'catatan_pembimbing_iii'   => $catatanPembimbing[2] ?? '-',
             'catatan'                  => $catatanPembimbing[0] ?? '-',
         ];
-        if ($isBa221Mk) {
+        if ($isBa221Mk || $isBa225Tesis2) {
             $finalReplacements['nama_pembimbing_i']  = $p1?->NAMA ?? '-';
             $finalReplacements['nama_pembimbing_ii'] = $p2?->NAMA ?? '-';
             $finalReplacements['nama_penguji_i']     = $penguji1?->NAMA ?? '-';
@@ -3336,6 +3435,14 @@ class CetakController extends Controller
                     $ttdKetuaSidang,
                 ]);
             }
+        } elseif ($isBa225Tesis2) {
+            // BA Tesis II 225/226: 4 slot ${signature} pada tabel Tim Penilai
+            $this->embedAllSkSignatures($docxPath, [
+                $this->signatureBinary($p1),
+                $this->signatureBinary($p2),
+                $this->signatureBinary($penguji1),
+                $this->signatureBinary($penguji2),
+            ]);
         } elseif ($isS2 && ! $isBa221Mk) {
             // BA S2 221 & 225: tanda tangan penilai disisipkan sebelum baris
             // titik-titik, sedangkan slot kaprodi mengikuti ${signature} template.
