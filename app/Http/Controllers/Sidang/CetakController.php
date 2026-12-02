@@ -547,6 +547,8 @@ class CetakController extends Controller
                 }
                 $tp->setValue('nama_pembimbing_i',     $p1?->NAMA ?? '-');
                 $tp->setValue('nama_pembimbing_ii',    $p2?->NAMA ?? '-');
+                $opsiVal = trim((string) ($judul->OPSI ?? $judul->opsi ?? '')) ?: '-';
+                $tp->setValue('opsi',            $opsiVal);
                 $tp->setValue('judul',           $namaJudul);
                 $tp->setValue('nama mhs',        $ajuan->NAMA_MHS ?? '-');
                 $tp->setValue('nim',             $ajuan->NIM ?? '-');
@@ -817,6 +819,12 @@ class CetakController extends Controller
         // Prodi 225 Tesis I: header form penilaian memakai judul MK saja (tanpa "PROPOSAL TESIS").
         if ($isS2 && trim((string) $kodeProdi) === '225' && strtolower(trim($tahapan)) !== 'tesis ii') {
             $this->postProcessForm225Header($docxPath, (string) ($kodeMk ?? ''));
+        }
+
+        // S2: jika baris "Opsi :" pada template kosong (tanpa placeholder ${opsi}), isi nilai opsi / "-"
+        if ($isS2) {
+            $opsiFill = trim((string) ($judul->OPSI ?? $judul->opsi ?? '')) ?: '-';
+            $this->fillEmptyOpsiLabel($docxPath, $opsiFill);
         }
 
         // S1 Prodi 125 Publikasi: pusatkan tanda centang di kotak cek_makalah & isi 2 tanda tangan (Kaprodi + Penilai)
@@ -2395,6 +2403,39 @@ class CetakController extends Controller
     }
 
     /**
+     * Isi label "Opsi :" yang kosong pada template S2 (tanpa placeholder ${opsi}).
+     */
+    private function fillEmptyOpsiLabel(string $docxPath, string $opsi): void
+    {
+        $zip = new \ZipArchive();
+        if ($zip->open($docxPath) !== true) {
+            return;
+        }
+        $xml = $zip->getFromName('word/document.xml');
+        if ($xml === false) {
+            $zip->close();
+            return;
+        }
+        $esc = htmlspecialchars($opsi, ENT_XML1, 'UTF-8');
+        $xml = preg_replace_callback('/<w:tc\b[^>]*>.*?<\/w:tc>/s', function ($m) use ($esc) {
+            $plain = trim(preg_replace('/\s+/', ' ', strip_tags($m[0])));
+            if (preg_match('/^Opsi\s*:\s*$/i', $plain)) {
+                return preg_replace(
+                    '/(<w:p\b[^>]*>(?:<w:pPr>.*?<\/w:pPr>)?)(.*?)(<\/w:p>)/s',
+                    '$1$2<w:r><w:t>' . $esc . '</w:t></w:r>$3',
+                    $m[0],
+                    1
+                );
+            }
+            return $m[0];
+        }, $xml);
+
+        $zip->deleteName('word/document.xml');
+        $zip->addFromString('word/document.xml', $xml);
+        $zip->close();
+    }
+
+    /**
      * Form Penilaian Tesis I prodi 225: header cukup judul MK saja, tanpa
      * "PROPOSAL TESIS" dan tanpa nomor form (berbeda dengan BA Sidang).
      * Contoh: MG5093 STUDI MANDIRI
@@ -2719,13 +2760,16 @@ class CetakController extends Controller
             $tp->setValue('nama_penilai', $ketuaPembimbing?->NAMA ?? '-');
             $tp->setValue('nip_penilai', $ketuaPembimbing?->NIP ?? '-');
 
+            $tp->setValue('opsi', trim((string) ($judul->OPSI ?? $judul->opsi ?? '')) ?: '-');
             // Set overall average for header field (Nilai Rata-rata)
             $tp->setValue('nilai_rata_rata', $rataRataKeseluruhan);
             $tp->setValue('nilai rata rata', $rataRataKeseluruhan);
             $tp->setValue('nilai_rata-rata', $rataRataKeseluruhan);
             $tp->setValue('nilai rata-rata', $rataRataKeseluruhan);
-            $tp->setValue('nilai_rata2', $rataRataKeseluruhan);
-            $tp->setValue('nilai rata2', $rataRataKeseluruhan);
+            if (!$isBa225Tesis2) {
+                $tp->setValue('nilai_rata2', $rataRataKeseluruhan);
+                $tp->setValue('nilai rata2', $rataRataKeseluruhan);
+            }
             
             // Set overall average for Nilai Akhir Rata-rata (NA)
             $tp->setValue('nilai_rata2_keseluruhan', $rataRataKeseluruhan);
@@ -3273,12 +3317,19 @@ class CetakController extends Controller
             }
         }
         if ($isBa225Tesis2) {
+            $naVal = is_numeric($rataRataKeseluruhan) ? (float) $rataRataKeseluruhan : 0.0;
+            $indeksBa225 = $naVal <= 0 ? '-'
+                : ($naVal >= 4.5 ? 'A'
+                : ($naVal >= 4.0 ? 'AB'
+                : ($naVal >= 3.5 ? 'B'
+                : ($naVal >= 3.0 ? 'BC'
+                : ($naVal >= 2.5 ? 'C' : 'Mengulang')))));
             $this->postProcessBa225Tesis2(
                 $docxPath,
                 [$p1 ?? null, $p2 ?? null, $penguji1 ?? null, $penguji2 ?? null],
                 $penilaiAverages,
                 $rataRataKeseluruhan,
-                $indeks
+                $indeksBa225
             );
         }
 
@@ -3436,12 +3487,14 @@ class CetakController extends Controller
                 ]);
             }
         } elseif ($isBa225Tesis2) {
-            // BA Tesis II 225/226: 4 slot ${signature} pada tabel Tim Penilai
-            $this->embedAllSkSignatures($docxPath, [
+            // BA Tesis II 225/226: 4 slot ${signature} pada tabel Tim Penilai (+ Ketua Sidang & Kaprodi jika ada di template)
+            $this->embedAllSkSignaturesAvailable($docxPath, [
                 $this->signatureBinary($p1),
                 $this->signatureBinary($p2),
                 $this->signatureBinary($penguji1),
                 $this->signatureBinary($penguji2),
+                $this->signatureBinary($ketuaSidang ?? null),
+                $this->signatureBinaryOfUser($kaprodiBA?->id),
             ]);
         } elseif ($isS2 && ! $isBa221Mk) {
             // BA S2 221 & 225: tanda tangan penilai disisipkan sebelum baris

@@ -867,6 +867,7 @@ class PrepareTemplate extends Command
 
                     // Kaprodi
                     '(nama kaprodi)' => '${nama_kaprodi}',
+                    '(ttd)'          => '${signature}',
                 ],
                 // Sequence replacements untuk placeholder yang berulang
                 'sequenceReplacements' => [
@@ -925,25 +926,25 @@ class PrepareTemplate extends Command
                     '(no form)' => '${no_form}',
                     '(kode mk)' => '${kode_mk}',
                     '( judul)' => '${judul}',
+                    '(judul)' => '${judul}',
                     '(nama mhs)' => '${nama_mhs}',
                     '(nim)' => '${nim}',
                     '(ruang)' => '${ruang_sidang}',
                     '(tgl sidang)' => '${tgl_sidang}',
                     '( waktu )' => '${waktu}',
+                    '(waktu)' => '${waktu}',
                     '(waktu sls)' => '${waktu_selesai}',
                     '(parameter penilaian)' => '${nama_penilaian}',
                     '(keterangan)' => '${keterangan}',
-                    // '( nilai )' => '${nilai}',  // DIHAPUS - dihandle sequenceReplacements
-                    // '(nilai)' => '${nilai}',    // DIHAPUS - dihandle sequenceReplacements
+                    '( nilai )' => '(nilai)',
                     '(nilai rata2)' => '${nilai_rata2}',
                     '(nama penilai)' => '${nama_penilai}',
                     '(nip)' => '${nip_penilai}',
                     '(ttd)' => '${signature}',
                 ],
-                // 5 baris penilaian: 3x "( nilai )" + 2x "(nilai)" -> ${nilai_1}..${nilai_5}
+                // 5 baris penilaian -> ${nilai_1}..${nilai_5}
                 'sequenceReplacements' => [
-                    ['search' => '( nilai )', 'tokens' => ['${nilai_1}', '${nilai_2}', '${nilai_3}']],
-                    ['search' => '(nilai)', 'tokens' => ['${nilai_4}', '${nilai_5}']],
+                    ['search' => '(nilai)', 'tokens' => ['${nilai_1}', '${nilai_2}', '${nilai_3}', '${nilai_4}', '${nilai_5}']],
                 ],
             ],
 
