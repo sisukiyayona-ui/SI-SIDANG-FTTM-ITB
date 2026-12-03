@@ -186,8 +186,9 @@ class PenilaianController extends Controller
             ], 403);
         }
 
-        // Allow TU Prodi/Admin to save on behalf of penilai
-        $isAdmin = in_array($user['role'] ?? '', ['TU Prodi', 'Admin', 'FS']);
+        // Allow TU Prodi/Admin/Ketua Sidang to save on behalf of penilai
+        $isAdmin = in_array($user['role'] ?? '', ['TU Prodi', 'Admin', 'FS'])
+            || $this->isKetuaSidang($user, $idJudul, $tahapanSidang);
         if ($timSidang->ID_USER_PENILAI != $user['id'] && !$isAdmin) {
             return response()->json(['error' => 'Anda tidak memiliki akses untuk memberikan penilaian ini'], 403);
         }
@@ -310,8 +311,10 @@ class PenilaianController extends Controller
             'nilai.max' => $nilaiMessage,
         ]);
 
-        // Validate that user owns this penilaian
-        if ($penilaian->ID_USER_PENILAI != $user['id']) {
+        // Validate that user owns this penilaian or is TU Prodi/Admin/Ketua Sidang
+        $canManage = in_array($user['role'] ?? '', ['TU Prodi', 'Admin', 'FS'], true)
+            || $this->isKetuaSidang($user, $penilaian->ID_JUDUL, $penilaian->TAHAPAN_SIDANG);
+        if ($penilaian->ID_USER_PENILAI != $user['id'] && !$canManage) {
             return response()->json(['error' => 'Anda tidak memiliki akses untuk mengubah penilaian ini'], 403);
         }
 
@@ -758,14 +761,13 @@ class PenilaianController extends Controller
         // Must be a valid evaluator (Pembimbing/Penguji, not Ketua Sidang)
         if (!$this->isS2Evaluator($tim)) return false;
         
-        // TU Prodi/Admin can score for ANY penilai
-        if (in_array($role, ['TU Prodi', 'Admin'], true)) {
+        // TU Prodi/Admin or Ketua Sidang (for this ajuan) can score for ANY penilai (Pembimbing/Penguji)
+        if (in_array($role, ['TU Prodi', 'Admin'], true) || $this->isKetuaSidang($user, $ajuan->ID_JUDUL, $ajuan->TAHAPAN_SIDANG)) {
             return true;
         }
         
         // Pembimbing/Penguji can only score for themselves
-        return $tim->ID_USER_PENILAI == ($user['id'] ?? 0)
-            && !$this->isKetuaSidang($user, $ajuan->ID_JUDUL, $ajuan->TAHAPAN_SIDANG);
+        return $tim->ID_USER_PENILAI == ($user['id'] ?? 0);
     }
 
     private function s2ScoresLocked(TAjuanSidang $ajuan): bool
@@ -883,7 +885,8 @@ class PenilaianController extends Controller
                 return response()->json(['error' => 'Tim sidang tidak sesuai dengan judul dan tahapan ajuan.'], 422);
             }
             $role = $user['role'] ?? '';
-            if (!in_array($role, ['TU Prodi', 'Admin'], true) && $penilaian->ID_USER_PENILAI != ($user['id'] ?? 0)) {
+            $isKetuaSidang = $this->isKetuaSidang($user, $ajuan->ID_JUDUL, $ajuan->TAHAPAN_SIDANG);
+            if (!in_array($role, ['TU Prodi', 'Admin'], true) && !$isKetuaSidang && $penilaian->ID_USER_PENILAI != ($user['id'] ?? 0)) {
                 return response()->json(['error' => 'Hanya Pembimbing/Penguji yang ditugaskan dapat mengubah nilainya sendiri.'], 403);
             }
             if (!$this->canScoreS2($user, $ajuan, $tim)) {

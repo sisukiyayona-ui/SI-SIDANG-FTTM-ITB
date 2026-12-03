@@ -389,7 +389,7 @@ class MahasiswaController extends Controller
             $penilaianQuery->where('ID_AJUAN', $ajuan?->id);
         }
         
-        if (in_array($user['role'], ['Pembimbing', 'Penguji']) && !$isKetuaSidangTim && ($user['role'] ?? '') !== 'Ketua Sidang') {
+        if (in_array($user['role'], ['Pembimbing', 'Penguji']) && !$ketuaSidangSaya && ($user['role'] ?? '') !== 'Ketua Sidang') {
             $penilaianQuery->where('id_user_penilai', $user['id']);
         }
         

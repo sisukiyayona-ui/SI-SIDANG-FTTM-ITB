@@ -212,7 +212,7 @@
         // TU Prodi: tombol Kunci Nilai hanya muncul saat penilai terpilih =
         // Ketua Sidang (pemegang hak kunci nilai, dulu Ketua Pembimbing).
         // Tahap I (Ujian Kualifikasi) tidak punya Ketua Sidang — gate dimatikan.
-        $isGateLockNilai = session('auth_user.role') === 'TU Prodi' && !$isTahap1;
+        $isGateLockNilai = (session('auth_user.role') === 'TU Prodi' || $isKetuaSidangTim) && !$isTahap1;
 
         // Gate approve KPPS prodi: input nilai & Kunci Nilai Pembimbing/Penguji
         // dibuka hanya setelah semua anggota KPPS AKTIF prodi approve ajuan.
@@ -230,7 +230,7 @@
         // S2: FS hanya view-only — field jadwal readonly, input nilai disabled,
         // tanpa tombol simpan/approve.
         $isFsViewOnlyS2 = $strataView === 'S2' && session('auth_user.role') === 'FS';
-        $isS2ScoreReadOnly = $strataView === 'S2' && ($isFsViewOnlyS2 || $isKetuaSidangTim);
+        $isS2ScoreReadOnly = $strataView === 'S2' && $isFsViewOnlyS2;
         $canEditS2Status = !$isS2PenilaianBlocked && (($isKetuaSidangTim && !$isNilaiTerkunci) || ($isTuProdiAtauAdmin && $isNilaiTerkunci));
         $statusKelulusanS2 = $ajuan->STATUS_LULUS ?? '';
         if ($strataView === 'S2' && !$isNilaiTerkunci) {
@@ -750,7 +750,7 @@
                                                 @if(strtolower(trim($tim->status_tim_sidang ?? '')) === 'ketua sidang') @continue @endif
                                                 <option value="{{ $tim->id }}" {{ $tim->id_user_penilai == session('auth_user.id') ? 'selected' : '' }} data-keterangan="{{ $tim->keterangan ?? $tim->status_tim_sidang }}">{{ trim(($tim->Nama . ($tim->nip ? ' ('.$tim->nip.')' : '') . ((($ket = trim((string)($tim->keterangan ?? $tim->status_tim_sidang ?? ''))) !== '') ? ' - '.$ket : ''))) }}</option>
                                             @endforeach
-                                            @if($isTuProdiAtauAdmin)
+                                            @if($isTuProdiAtauAdmin || $isKetuaSidangTim)
                                                 @foreach($timSidang as $tim)
                                                     @if(strtolower(trim($tim->status_tim_sidang ?? '')) !== 'ketua sidang') @continue @endif
                                                     <option value="{{ $tim->id }}" {{ $tim->id_user_penilai == session('auth_user.id') ? 'selected' : '' }} data-keterangan="{{ $tim->keterangan ?? $tim->status_tim_sidang }}">{{ trim(($tim->Nama . ($tim->nip ? ' ('.$tim->nip.')' : '') . ((($ket = trim((string)($tim->keterangan ?? $tim->status_tim_sidang ?? ''))) !== '') ? ' - '.$ket : ''))) }}</option>
@@ -964,9 +964,7 @@
                             @endif
                             <span class="lock-nilai-wrap" id="lockNilaiBtnWrap" @if($isGateLockNilai) style="display:none;" @endif data-toggle="tooltip" data-placement="top" data-container="body" data-html="true" data-template='<div class="tooltip lock-nilai-tooltip" role="tooltip"><div class="tooltip-inner text-left">{0}</div></div>' tabindex="0" title="Kunci Nilai"><button type="button" id="lockNilaiBtn" class="btn btn-sm btn-success mr-2 px-2 py-0" onclick="lockNilai('{{ $tahapan }}', 'penilaianReportBody', 'statusLulusDisplay', 'lockNilaiBtn')" title="Kunci Nilai" @if($isGateLockNilai) data-lock-gate="1" style="display:none;" @endif><i class="fas fa-lock"></i> Kunci Nilai</button></span>
                             <button type="button" id="saveStatusKetuaBtn" class="btn btn-sm btn-outline-secondary px-3" style="display:none;" onclick="saveStatusLulusFrom('statusLulusDisplay')"><i class="fas fa-save mr-1"></i> Simpan Status</button>
-                            @unless($isKetuaSidangTim)
                             <button type="button" id="savePenilaianBtn" class="btn btn-primary" style="font-size: 14px;" onclick="savePenilaianTahap1()" {{ $isNilaiTerkunciUi ? 'disabled' : '' }}>Simpan</button>
-                            @endunless
                         </div>
                         @endif
                     </div>
@@ -1680,7 +1678,7 @@
                                                         @if(strtolower(trim($tim->status_tim_sidang ?? '')) === 'ketua sidang') @continue @endif
                                                         <option value="{{ $tim->id }}" data-user-id="{{ $tim->id_user_penilai }}" {{ (string)$tim->id === (string)$preselectedPenilai2 ? 'selected' : '' }} data-keterangan="{{ $tim->keterangan ?? $tim->status_tim_sidang }}">{{ trim(($tim->Nama . ((($ket = trim((string)($tim->keterangan ?? $tim->status_tim_sidang ?? ''))) !== '') ? ' - '.$ket : ''))) }}</option>
                                                     @endforeach
-                                                    @if($isTuProdiAtauAdmin)
+                                                    @if($isTuProdiAtauAdmin || $isKetuaSidangTim)
                                                         @foreach($timSidang as $tim)
                                                             @if(strtolower(trim($tim->status_tim_sidang ?? '')) !== 'ketua sidang') @continue @endif
                                                             <option value="{{ $tim->id }}" data-user-id="{{ $tim->id_user_penilai }}" {{ (string)$tim->id === (string)$preselectedPenilai2 ? 'selected' : '' }} data-keterangan="{{ $tim->keterangan ?? $tim->status_tim_sidang }}">{{ trim(($tim->Nama . ((($ket = trim((string)($tim->keterangan ?? $tim->status_tim_sidang ?? ''))) !== '') ? ' - '.$ket : ''))) }}</option>
@@ -1980,16 +1978,11 @@
                                     @if($isNilaiTerkunciUi && ! $isTuProdiAtauAdmin)
                                     <span class="badge bg-success mr-2 px-2 py-1" style="font-size: 12px;"><i class="fas fa-lock mr-1"></i> Nilai Terkunci</span>
                                     @endif
-                                    @if($isKetuaSidangTim)
-                                    <span class="lock-nilai-wrap" id="lockNilaiTahap2BtnWrap" data-toggle="tooltip" data-placement="top" data-container="body" data-html="true" data-template='<div class="tooltip lock-nilai-tooltip" role="tooltip"><div class="tooltip-inner text-left">{0}</div></div>' tabindex="0" title="Kunci Nilai"><button type="button" id="lockNilaiTahap2Btn" class="btn btn-sm btn-success mr-2 px-3" onclick="lockNilai('{{ $tahapan }}', 'penilaianTahap2Body', 'statusLulusTahap2', 'lockNilaiTahap2Btn')" {{ $isKppsGateBlocking ? 'disabled' : '' }} title="{{ $isKppsGateBlocking ? e($pesanKppsGate) : 'Kunci Nilai' }}"><i class="fas fa-lock mr-1"></i> Kunci Nilai</button></span>
-                                    @unless($isKetuaSidangTim)
-                                    <button type="button" class="btn btn-sm btn-outline-secondary px-3" onclick="saveStatusLulusTahap2()" @if($strataView === 'S2' && !$canEditS2Status) disabled title="Menunggu Approve TU Prodi dan kunci nilai oleh Ketua Sidang" @endif><i class="fas fa-save mr-1"></i> Simpan Status</button>
-                                    @endunless
-                                    @elseif($isTuProdiAtauAdmin && $strataView === 'S2')
-                                    {{-- S2 TU Prodi: Kunci Nilai muncul saat Ketua Sidang dipilih (via syncLockNilaiGate), Simpan untuk penilai lain --}}
+                                    @if(($isKetuaSidangTim && $strataView === 'S2') || ($isTuProdiAtauAdmin && $strataView === 'S2'))
+                                    {{-- S2 TU Prodi / Ketua Sidang: Kunci Nilai muncul saat Ketua Sidang dipilih (via syncLockNilaiGate), Simpan untuk penilai lain --}}
                                     <span class="lock-nilai-wrap" id="lockNilaiTahap2BtnWrap" data-toggle="tooltip" data-placement="top" data-container="body" data-html="true" data-template='<div class="tooltip lock-nilai-tooltip" role="tooltip"><div class="tooltip-inner text-left">{0}</div></div>' tabindex="0" title="Kunci Nilai"><button type="button" id="lockNilaiTahap2Btn" class="btn btn-sm btn-success mr-2 px-3" onclick="lockNilai('{{ $tahapan }}', 'penilaianTahap2Body', 'statusLulusTahap2', 'lockNilaiTahap2Btn')" {{ $isKppsGateBlocking ? 'disabled' : '' }} title="{{ $isKppsGateBlocking ? e($pesanKppsGate) : 'Kunci Nilai' }}" data-lock-gate="1" style="display:none;"><i class="fas fa-lock mr-1"></i> Kunci Nilai</button></span>
                                     <button type="button" id="savePenilaianTahap2Btn" class="btn btn-sm btn-primary px-3" onclick="savePenilaianTahap2()"><i class="fas fa-save mr-1"></i> Simpan</button>
-                                    @elseif($isTuProdiAtauAdmin)
+                                    @elseif($isTuProdiAtauAdmin || $isKetuaSidangTim)
                                     <span class="lock-nilai-wrap" id="lockNilaiTahap2BtnWrap" data-toggle="tooltip" data-placement="top" data-container="body" data-html="true" data-template='<div class="tooltip lock-nilai-tooltip" role="tooltip"><div class="tooltip-inner text-left">{0}</div></div>' tabindex="0" title="Kunci Nilai"><button type="button" id="lockNilaiTahap2Btn" class="btn btn-sm btn-success mr-2 px-3" onclick="lockNilai('{{ $tahapan }}', 'penilaianTahap2Body', 'statusLulusTahap2', 'lockNilaiTahap2Btn')" {{ $isKppsGateBlocking ? 'disabled' : '' }} title="{{ $isKppsGateBlocking ? e($pesanKppsGate) : 'Kunci Nilai' }}" @if($isGateLockNilai) data-lock-gate="1" style="display:none;" @endif><i class="fas fa-lock mr-1"></i> Kunci Nilai</button></span>
                                     <button type="button" id="saveStatusKetuaTahap2Btn" class="btn btn-sm btn-outline-secondary px-3" style="display:none;" onclick="saveStatusLulusTahap2()"><i class="fas fa-save mr-1"></i> Simpan Status</button>
                                     <button type="button" id="savePenilaianTahap2Btn" class="btn btn-sm btn-primary px-3" onclick="savePenilaianTahap2()"><i class="fas fa-save mr-1"></i> Simpan</button>
@@ -2402,7 +2395,7 @@
                                                         <option value="">Pilih Penilai</option>
                                                         @if(isset($timSidang) && $timSidang->count() > 0)
                                                             @foreach($timSidang as $tim)
-                                                                @if(!$isViewOnlyPenilai && ! $isTuProdiAtauAdmin && strtolower(trim($tim->status_tim_sidang ?? '')) === 'ketua sidang') @continue @endif
+                                                                @if(!$isKetuaSidangTim && !$isTuProdiAtauAdmin && strtolower(trim($tim->status_tim_sidang ?? '')) === 'ketua sidang') @continue @endif
                                                                 <option value="{{ $tim->id }}" {{ $isViewOnlyPenilai ? ($penilaiAwal == $tim->id ? 'selected' : '') : ($tim->id_user_penilai == $user['id'] ? 'selected' : '') }} data-keterangan="{{ $tim->keterangan ?? $tim->status_tim_sidang }}">{{ trim(($tim->Nama . ((($ket = trim((string)($tim->keterangan ?? $tim->status_tim_sidang ?? ''))) !== '') ? ' - '.$ket : ''))) }}</option>
                                                             @endforeach
                                                         @endif
@@ -2916,8 +2909,9 @@ function togglePublikasiColumns(tbodyId, noForm) {
     });
 }
 
-// Ketua Sidang: form penilaian hanya untuk melihat nilai penilai lain.
-var isViewOnlyPenilai = {{ ($isKetuaSidangTim ?? false) ? 'true' : 'false' }};
+// Ketua Sidang bisa menginput/mengedit nilai Pembimbing & Penguji (sama seperti TU Prodi).
+var isKetuaSidangLogin = {{ ($isKetuaSidangTim ?? false) ? 'true' : 'false' }};
+var isViewOnlyPenilai = false;
 var PESAN_KPPS_GATE = {!! json_encode($pesanKppsGate ?? '') !!};
 var PESAN_BELUM_DISIMPAN = 'Nilai Anda belum disimpan. Simpan terlebih dahulu sebelum mengunci nilai.';
 var PESAN_KETUA_SIDANG = 'Anda Ketua Sidang. Lihat rekap nilai seluruh penilai di atas, pilih Status Kelulusan, lalu kunci nilai.';
@@ -4246,7 +4240,7 @@ function syncPenilaiDropdowns(tim) {
     // Dropdown Penilai hanya menampilkan Ketua Sidang untuk TU Prodi/Admin
     // (memantau & update status lulus). Role lain: opsinya tidak boleh masuk,
     // sama seperti filter penolakan opsi di Blade.
-    var isKetuaSidang = !isTUPandi && String(tim.status_tim_sidang || tim.keterangan || '')
+    var isKetuaSidang = !isTUPandi && !isKetuaSidangLogin && String(tim.status_tim_sidang || tim.keterangan || '')
         .trim().toLowerCase() === 'ketua sidang';
 
     ['penilaianSelect', 'penilaiSelect', 'penilaiTahap2'].forEach(function (sid) {
@@ -4589,8 +4583,8 @@ function syncStatusKelulusanForPenilai(statusLulusId, isKetuaDipilih) {
     var p125 = prodi125FieldsForStatus(statusLulusId);
     if (isS2) return;
     var bolehEdit = isS1
-        ? ((isKetuaDipilih || isViewOnlyPenilai) && !isNilaiTerkunciUi && !isFsViewOnlyS2)
-        : (isTUPandi || ((isKetuaDipilih || isViewOnlyPenilai) && !isNilaiTerkunciUi && !isFsViewOnlyS2));
+        ? ((isKetuaDipilih || isKetuaSidangLogin) && !isNilaiTerkunciUi && !isFsViewOnlyS2)
+        : (isTUPandi || ((isKetuaDipilih || isKetuaSidangLogin) && !isNilaiTerkunciUi && !isFsViewOnlyS2));
     if (statusEl) statusEl.disabled = !bolehEdit;
     if (nilaiEl) nilaiEl.disabled = !bolehEdit;
     if (p125) {
@@ -4605,8 +4599,7 @@ function toggleLockButton(tbodyId, btnId) {
     var btn = document.getElementById(btnId);
     if (!btn) return;
     var statusLulusId = statusLulusIdForTbody(tbodyId);
-    var isKetuaDipilih = isViewOnlyPenilai
-        || isPenilaiKetuaSidang(selectPenilaiEl(btnId));
+    var isKetuaDipilih = isPenilaiKetuaSidang(selectPenilaiEl(btnId));
 
     if (isS2 && isNilaiTerkunci && !isTUPandi) {
         btn.disabled = true;
@@ -4630,7 +4623,7 @@ function toggleLockButton(tbodyId, btnId) {
     // tombol kunci hanya bergantung pada kelengkapan nilai SELURUH penilai
     // yang dihitung server (KELENGKAPAN_NILAI), bukan baris yang terlihat.
     // Sama untuk TU Prodi yang memilih Ketua Sidang di dropdown Penilai.
-    var kunciPeranKetua = isViewOnlyPenilai
+    var kunciPeranKetua = (isKetuaSidangLogin && !isLockGateActive)
         || (isLockGateActive && isPenilaiKetuaSidang(selectPenilaiEl(btnId)));
     if (kunciPeranKetua) {
         var lengkapKetua = !!(KELENGKAPAN_NILAI && KELENGKAPAN_NILAI.lengkap);
