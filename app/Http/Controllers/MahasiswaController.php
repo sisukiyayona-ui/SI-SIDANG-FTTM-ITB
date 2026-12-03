@@ -421,11 +421,15 @@ class MahasiswaController extends Controller
         $skList = collect();
         
         if (in_array($user['role'], ['TU Prodi', 'Admin', 'FS'])) {
-            // Dropdown Tim: cache 10 menit + single JOIN agar modal Form Tahapan terbuka cepat
+            // Dropdown Tim: semua Dosen aktif (lintas prodi/fakultas) + role Pembimbing/Penguji
             $users = \Illuminate\Support\Facades\Cache::remember('master.pembimbing_penguji_users', 600, function () {
                 return \App\Models\TUser::query()
-                    ->join('t_user_role', 't_user.ID', '=', 't_user_role.ID_USER')
-                    ->whereIn('t_user_role.ROLE', ['Pembimbing', 'Penguji'])
+                    ->leftJoin('t_user_role', 't_user.ID', '=', 't_user_role.ID_USER')
+                    ->where('t_user.STATUS_AKTIF', 'AKTIF')
+                    ->where(function ($q) {
+                        $q->where('t_user.STATUS_PEGAWAI', 'Dosen')
+                          ->orWhereIn('t_user_role.ROLE', ['Pembimbing', 'Penguji']);
+                    })
                     ->select('t_user.ID', 't_user.NAMA_LENGKAP', 't_user.NIP_NIM')
                     ->distinct()
                     ->orderBy('t_user.NAMA_LENGKAP')

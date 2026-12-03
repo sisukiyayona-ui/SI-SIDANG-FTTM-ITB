@@ -267,6 +267,7 @@ class UserController extends Controller
     
             $this->syncRoles($user->id, $roles);
             $this->syncUserProdi($user->id, $request->input('id_prodi', ''));
+            \Illuminate\Support\Facades\Cache::forget('master.pembimbing_penguji_users');
     
             return response()->json([
                 'success' => true,
@@ -383,6 +384,7 @@ class UserController extends Controller
             $user->update($data);
             $this->syncRoles($user->id, $roles);
             $this->syncUserProdi($user->id, $request->input('id_prodi', ''));
+            \Illuminate\Support\Facades\Cache::forget('master.pembimbing_penguji_users');
             // Notifikasi akun (Disetujui/Ditolak) tidak disimpan ke DB —
             // hanya notifikasi pengajuan sidang/approve yang tampil.
         }
@@ -555,6 +557,7 @@ class UserController extends Controller
         $user = $id === null ? null : TUser::find($id);
         if ($user) {
             $user->delete();
+            \Illuminate\Support\Facades\Cache::forget('master.pembimbing_penguji_users');
         }
         return response()->json(['success' => true]);
     }
