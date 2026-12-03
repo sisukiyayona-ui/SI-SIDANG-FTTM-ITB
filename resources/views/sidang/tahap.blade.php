@@ -831,7 +831,7 @@
                             <div class="d-flex align-items-center flex-wrap" style="gap: 10px;">
                                 <span class="font-weight-bold" style="min-width: 90px;">Status Lulus</span>
                                 @if(!in_array(session('auth_user.role'), ['FS']))
-                                <select class="form-control form-control-sm border-dark rounded-0" id="statusLulusDisplay" style="width: 150px; max-width: 100%;" {{ $isNilaiTerkunciUi ?? false ? 'disabled' : '' }}>
+                                <select class="form-control form-control-sm border-dark rounded-0" id="statusLulusDisplay" style="width: 150px; max-width: 100%;" {{ ($isNilaiTerkunciUi ?? false) || (!$isTuProdiAtauAdmin && !$isKetuaSidangTim) ? 'disabled' : '' }}>
                                 <option value="" {{ (!isset($ajuan) || !$ajuan->status_lulus) ? 'selected' : '' }}>Pilih status</option>
                                 @if($isProdi123)
                                 <option value="LULUS" {{ (isset($ajuan) && strtolower(trim((string) $ajuan->status_lulus)) === 'lulus') ? 'selected' : '' }}>LULUS</option>
@@ -849,7 +849,7 @@
                         @unless($isProdi123 || $isKetuaSidangTim)
                         <div class="d-flex align-items-center flex-wrap" id="nilaiRataRataReportWrap" style="gap: 10px;">
                             <span class="font-weight-bold" style="font-size: 13px;">Nilai Rata-rata</span>
-                            <input type="text" id="nilaiRataRataReport" class="form-control form-control-sm border-dark rounded-0 text-center font-weight-bold bg-light" style="width: 90px;" value="-" readonly>
+                            <input type="text" id="nilaiRataRataReport" class="form-control form-control-sm border-dark rounded-0 text-center font-weight-bold bg-light" style="width: 90px;" value="-" readonly {{ (!$isTuProdiAtauAdmin && !$isKetuaSidangTim) ? 'disabled' : '' }}>
                         </div>
                         @endunless
                         {{-- TU Prodi: tombol Kunci Nilai tersembunyi sampai penilai
@@ -1743,7 +1743,7 @@
                                         <div class="d-flex align-items-center flex-wrap" style="gap: 10px;">
                                             <span class="font-weight-bold" style="font-size: 13px; min-width: {{ $isProdi125 ? '135px' : '118px' }};">Status Kelulusan</span>
                                             @if(!in_array(session('auth_user.role'), ['FS']))
-                                            <select class="form-control form-control-sm border-dark rounded-0" id="statusLulusTahap2" style="width: 340px; max-width: 100%;" @if($strataView === 'S2' && !$canEditS2Status) disabled @endif>
+                                            <select class="form-control form-control-sm border-dark rounded-0" id="statusLulusTahap2" style="width: 340px; max-width: 100%;" @if(($strataView === 'S2' && !$canEditS2Status) || (!$isTuProdiAtauAdmin && !$isKetuaSidangTim)) disabled @endif>
                                         <option value="">Pilih Status</option>
                                         @if($isProdi123)
                                             <option value="LULUS" {{ strtolower(trim((string) ($strataView === 'S2' ? $statusKelulusanS2 : $statusKelulusanTahap2))) === 'lulus' ? 'selected' : '' }}>LULUS</option>
@@ -1771,7 +1771,7 @@
                                 @unless($isProdi123 || $isKetuaSidangTim)
                                 <div class="d-flex align-items-center flex-wrap" id="nilaiRataRataTahap2Wrap" style="gap: 10px;">
                                     <span class="font-weight-bold" style="font-size: 13px;">Nilai Rata-rata</span>
-                                    <input type="text" id="nilaiRataRataTahap2" class="form-control form-control-sm border-dark rounded-0 text-center font-weight-bold bg-light" style="width: 90px;" value="-" readonly>
+                                    <input type="text" id="nilaiRataRataTahap2" class="form-control form-control-sm border-dark rounded-0 text-center font-weight-bold bg-light" style="width: 90px;" value="-" readonly {{ (!$isTuProdiAtauAdmin && !$isKetuaSidangTim) ? 'disabled' : '' }}>
                                 </div>
                                 @endunless
                                 {{-- Kunci Nilai: Ketua Sidang selalu tampil; Admin
@@ -2279,7 +2279,7 @@
                                         @endif
                                         <div class="d-flex align-items-center">
                                             <span class="mr-2 font-weight-bold" style="font-size: 13px; min-width: 112px;">Status Kelulusan</span>
-                                            <select class="form-control form-control-sm border-dark rounded-0" id="statusLulusPembimbing" style="width: 150px;">
+                                            <select class="form-control form-control-sm border-dark rounded-0" id="statusLulusPembimbing" style="width: 150px;" {{ (!$isTuProdiAtauAdmin && !$isKetuaSidangTim) ? 'disabled' : '' }}>
                                             <option value="">Pilih Status</option>
                                             @if($isProdi123)
                                             <option value="LULUS" {{ strtolower(trim((string) ($ajuan->status_lulus ?? ''))) === 'lulus' ? 'selected' : '' }}>LULUS</option>
