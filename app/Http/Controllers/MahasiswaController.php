@@ -379,9 +379,7 @@ class MahasiswaController extends Controller
                 && (int) $item->id_user_penilai === (int) $user['id'];
         }) !== null;
 
-        $isKetuaSidangTim = $strataView === 'S2'
-            ? $ketuaSidangSaya
-            : ($ketuaSidangSaya || ($user['role'] ?? '') === 'Ketua Sidang');
+        $isKetuaSidangTim = ($user['role'] ?? '') === 'Ketua Sidang';
 
         $penilaianQuery = \App\Models\TPenilaian::where('id_judul', $idJudul)
             ->where('tahapan_sidang', $tahapan);
@@ -389,7 +387,7 @@ class MahasiswaController extends Controller
             $penilaianQuery->where('ID_AJUAN', $ajuan?->id);
         }
         
-        if (in_array($user['role'], ['Pembimbing', 'Penguji']) && !$ketuaSidangSaya && ($user['role'] ?? '') !== 'Ketua Sidang') {
+        if (in_array($user['role'], ['Pembimbing', 'Penguji']) && !$isKetuaSidangTim) {
             $penilaianQuery->where('id_user_penilai', $user['id']);
         }
         

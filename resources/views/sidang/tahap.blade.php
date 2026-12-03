@@ -831,7 +831,7 @@
                             <div class="d-flex align-items-center flex-wrap" style="gap: 10px;">
                                 <span class="font-weight-bold" style="min-width: 90px;">Status Lulus</span>
                                 @if(!in_array(session('auth_user.role'), ['FS']))
-                                <select class="form-control form-control-sm border-dark rounded-0" id="statusLulusDisplay" style="width: 150px; max-width: 100%;" {{ ($isNilaiTerkunciUi ?? false) || (!$isTuProdiAtauAdmin && !$isKetuaSidangTim) ? 'disabled' : '' }}>
+                                <select class="form-control form-control-sm border-dark rounded-0" id="statusLulusDisplay" style="width: 150px; max-width: 100%;" {{ ($isNilaiTerkunciUi ?? false) || !$isTuProdiAtauAdmin ? 'disabled' : '' }}>
                                 <option value="" {{ (!isset($ajuan) || !$ajuan->status_lulus) ? 'selected' : '' }}>Pilih status</option>
                                 @if($isProdi123)
                                 <option value="LULUS" {{ (isset($ajuan) && strtolower(trim((string) $ajuan->status_lulus)) === 'lulus') ? 'selected' : '' }}>LULUS</option>
@@ -1743,7 +1743,7 @@
                                         <div class="d-flex align-items-center flex-wrap" style="gap: 10px;">
                                             <span class="font-weight-bold" style="font-size: 13px; min-width: {{ $isProdi125 ? '135px' : '118px' }};">Status Kelulusan</span>
                                             @if(!in_array(session('auth_user.role'), ['FS']))
-                                            <select class="form-control form-control-sm border-dark rounded-0" id="statusLulusTahap2" style="width: 340px; max-width: 100%;" @if(($strataView === 'S2' && !$canEditS2Status) || (!$isTuProdiAtauAdmin && !$isKetuaSidangTim)) disabled @endif>
+                                            <select class="form-control form-control-sm border-dark rounded-0" id="statusLulusTahap2" style="width: 340px; max-width: 100%;" @if(($strataView === 'S2' && !$canEditS2Status) || !$isTuProdiAtauAdmin) disabled @endif>
                                         <option value="">Pilih Status</option>
                                         @if($isProdi123)
                                             <option value="LULUS" {{ strtolower(trim((string) ($strataView === 'S2' ? $statusKelulusanS2 : $statusKelulusanTahap2))) === 'lulus' ? 'selected' : '' }}>LULUS</option>
@@ -4329,20 +4329,24 @@ function syncLockNilaiGate(selectId, btnId) {
         if (sk) sk.style.display = 'none';
     });
 
-    // S2: aktifkan Status Kelulusan & Nilai Huruf saat TU Prodi memilih Ketua Sidang di dropdown
-    if (isS2 && tampil) {
-        var statusEl = document.getElementById('statusLulusTahap2');
-        if (statusEl) statusEl.disabled = false;
+    // S2 (atau Ketua Sidang): aktifkan Status Kelulusan & Nilai Huruf hanya saat Penilai terpilih = Ketua Sidang
+    if ((isS2 || isKetuaSidangLogin) && tampil) {
+        ['statusLulusTahap2', 'statusLulusDisplay'].forEach(function(id) {
+            var el = document.getElementById(id);
+            if (el) el.disabled = false;
+        });
         var nilaiEl = document.getElementById('nilaiHurufTahap2');
         if (nilaiEl) nilaiEl.disabled = false;
         ['ip125Tahap2', 'nilaiTa125Tahap2', 'nilaiUs125Tahap2'].forEach(function(id) {
             var el = document.getElementById(id);
             if (el) el.disabled = false;
         });
-    } else if (isS2 && !tampil) {
-        // Ketika bukan Ketua Sidang, kembalikan ke disabled (non-editable untuk TU Prodi S2)
-        var statusEl = document.getElementById('statusLulusTahap2');
-        if (statusEl) statusEl.disabled = true;
+    } else if ((isS2 || isKetuaSidangLogin) && !tampil) {
+        // Ketika bukan Ketua Sidang, kembalikan ke disabled
+        ['statusLulusTahap2', 'statusLulusDisplay'].forEach(function(id) {
+            var el = document.getElementById(id);
+            if (el) el.disabled = true;
+        });
         var nilaiEl = document.getElementById('nilaiHurufTahap2');
         if (nilaiEl) nilaiEl.disabled = true;
         ['ip125Tahap2', 'nilaiTa125Tahap2', 'nilaiUs125Tahap2'].forEach(function(id) {
@@ -4389,8 +4393,8 @@ function syncStatusKelulusanForPenilai(statusLulusId, isKetuaDipilih) {
     var p125 = prodi125FieldsForStatus(statusLulusId);
     if (isS2) return;
     var bolehEdit = isS1
-        ? ((isKetuaDipilih || isKetuaSidangLogin) && !isNilaiTerkunciUi && !isFsViewOnlyS2)
-        : (isTUPandi || ((isKetuaDipilih || isKetuaSidangLogin) && !isNilaiTerkunciUi && !isFsViewOnlyS2));
+        ? (isKetuaDipilih && !isNilaiTerkunciUi && !isFsViewOnlyS2)
+        : (isTUPandi || (isKetuaDipilih && !isNilaiTerkunciUi && !isFsViewOnlyS2));
     if (statusEl) statusEl.disabled = !bolehEdit;
     if (nilaiEl) nilaiEl.disabled = !bolehEdit;
     if (p125) {
