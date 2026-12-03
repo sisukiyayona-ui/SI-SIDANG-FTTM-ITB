@@ -374,7 +374,8 @@ class SidangS3Controller extends Controller
             return redirect()->back()->with('error', "Mahasiswa dengan NIM {$mhs->NIP_NIM} sudah terdaftar pada {$registeredLabel} dan tidak dapat didaftarkan di {$targetLabel}.");
         }
 
-        $prodi = \App\Models\TProdi::where('KODE_PRODI', $mhs->KODE_PRODI)->first();
+        $kodeProdiMhs = \App\Services\MasterExcelService::normalizeKodeProdiByStrata($mhs->KODE_PRODI, $mhs->STRATA ?: 'S3');
+        $prodi = \App\Models\TProdi::where('KODE_PRODI', $kodeProdiMhs)->first();
         if (!$prodi) {
             return redirect()->back()->with('error', 'Prodi mahasiswa tidak ditemukan. Periksa data prodi mahasiswa.');
         }

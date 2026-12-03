@@ -294,6 +294,30 @@ class MasterExcelService
         return null;
     }
 
+    /**
+     * Pastikan kode prodi 3 digit memakai prefix sesuai strata
+     * (S1 = 1xx, S2 = 2xx, S3 = 3xx) apabila kode prodi target ada di t_prodi.
+     */
+    public static function normalizeKodeProdiByStrata(?string $kodeProdi, ?string $strata): ?string
+    {
+        $kode = trim((string) $kodeProdi);
+        if ($kode === '') {
+            return null;
+        }
+
+        $strataVal = self::canonicalStrata((string) $strata);
+        $digit = $strataVal !== null ? (self::STRATA_DIGIT[$strataVal] ?? null) : null;
+
+        if ($digit !== null && preg_match('/^[123](\d{2})$/', $kode, $m)) {
+            $normalized = $digit . $m[1];
+            if ($normalized !== $kode && TProdi::where('kode_prodi', $normalized)->exists()) {
+                return $normalized;
+            }
+        }
+
+        return $kode;
+    }
+
     public static function validateItemRow(array $values, string $type, array $seen = [], $ignoreId = null): array
     {
         if ($type === 'penilaian') {

@@ -1325,6 +1325,7 @@
                                 ->where('ID', $ajuanIdProdi)
                                 ->value('KODE_PRODI');
                         }
+                        $ajuanKodeProdi = \App\Services\MasterExcelService::normalizeKodeProdiByStrata($ajuanKodeProdi, $strataView);
                         if ($isVotingLulus) {
                             $kppsList = \Illuminate\Support\Facades\DB::table('t_app_ajuan_sidang as app')
                                 ->leftJoin('t_user as u', 'app.ID_USER', '=', 'u.ID')
@@ -2281,7 +2282,11 @@
                                  <div>
 <input type="hidden" name="is_ajukan_fs" value="">
                                       @if(!in_array(session('auth_user.role'), ['Pembimbing', 'Penguji', 'Ketua Sidang', 'FS']) && (!isset($ajuan) || $ajuan->STATUS_AJUKAN_PRODI !== 'y'))
+                                       @if($strataView === 'S2')
                                        <button type="button" class="btn btn-sm btn-success px-3 mr-2" onclick="this.form.is_ajukan_fs.value='1'; submitJadwalTahap2(event);"><i class="fas fa-check mr-1"></i> Approve</button>
+                                       @else
+                                       <button type="button" class="btn btn-sm btn-success px-3 mr-2" onclick="this.form.is_ajukan_fs.value='1'; submitJadwalTahap2(event);"><i class="fas fa-paper-plane mr-1"></i> Ajukan ke Fakultas</button>
+                                       @endif
                                       @endif
                                       @if($strataView === 'S3' && session('auth_user.role') === 'FS' && (!isset($ajuan) || !$ajuan->STATUS_AJUKAN_KPPS))
                                        <input type="hidden" name="is_ajukan_kpps" value="">

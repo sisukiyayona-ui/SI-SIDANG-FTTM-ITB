@@ -33,6 +33,7 @@ class KppsApproveGate
 
         // Sumber kebenaran prodi mahasiswa (judul -> user), fallback ajuan.
         $kodeProdi = $kodeProdiMahasiswa;
+        $judul = null;
         if (! $kodeProdi) {
             $judul = TJudul::find($idJudul);
             $kodeProdi = $judul?->user?->KODE_PRODI;
@@ -40,6 +41,8 @@ class KppsApproveGate
         if (! $kodeProdi && $ajuan) {
             $kodeProdi = $ajuan->KODE_PRODI;
         }
+        $strata = $ajuan?->STRATA ?? $judul?->user?->STRATA ?? null;
+        $kodeProdi = MasterExcelService::normalizeKodeProdiByStrata($kodeProdi, $strata);
 
         $hasil['kode_prodi'] = $kodeProdi;
         $hasil['id_ajuan'] = $ajuan?->id;

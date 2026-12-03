@@ -142,7 +142,10 @@ class ApproveAjuanSidangController extends Controller
             ];
         })->values();
 
-        $kodeProdi = $ajuan->kode_prodi;
+        $kodeProdi = \App\Services\MasterExcelService::normalizeKodeProdiByStrata(
+            $ajuan->kode_prodi,
+            $ajuan->STRATA ?? null
+        );
         $prodiId = null;
         if ($kodeProdi) {
             $prodi = \App\Models\TProdi::where('kode_prodi', $kodeProdi)->first();

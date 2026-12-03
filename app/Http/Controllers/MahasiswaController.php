@@ -257,23 +257,6 @@ class MahasiswaController extends Controller
             $mahasiswaProdi = $judul->user->KODE_PRODI;
         }
 
-        // Get kode_prodi for persyaratan filtering.
-        // Prioritas: prodi terkini mahasiswa (t_judul -> t_user), lalu KODE_PRODI
-        // ajuan (snapshot saat ajuan dibuat — bisa berbeda bila data master user
-        // dikoreksi setelah ajuan dibuat), terakhir session user.
-        // Kandidat yang tidak ada di t_prodi dilewati supaya filter tetap valid.
-        $kodeProdi = null;
-        $prodiId = null;
-        $prodi = null;
-        foreach (array_filter([$mahasiswaProdi, $ajuan->kode_prodi ?? null, session('auth_user.kode_prodi')]) as $kandidat) {
-            $prodi = TProdi::where('kode_prodi', $kandidat)->first();
-            if ($prodi) {
-                $kodeProdi = $kandidat;
-                $prodiId = $prodi->id;
-                break;
-            }
-        }
-
         // Strata pemilik judul — sumber utama untuk filter persyaratan & tab.
         // Nilai ajuan diutamakan, lalu data mahasiswa dari t_user, terakhir session.
         $strataView = strtoupper((string) ($ajuan->STRATA ?? $ajuan->strata ?? ''));
@@ -284,6 +267,24 @@ class MahasiswaController extends Controller
             $strataView = 'S3';
         }
         $showKppsTab = ($strataView === 'S3');
+
+        // Get kode_prodi for persyaratan filtering.
+        // Prioritas: prodi terkini mahasiswa (t_judul -> t_user), lalu KODE_PRODI
+        // ajuan (snapshot saat ajuan dibuat — bisa berbeda bila data master user
+        // dikoreksi setelah ajuan dibuat), terakhir session user.
+        // Kode prodi dinormalisasi prefix-nya sesuai strata (S1=1xx, S2=2xx, S3=3xx).
+        $kodeProdi = null;
+        $prodiId = null;
+        $prodi = null;
+        foreach (array_filter([$mahasiswaProdi, $ajuan->kode_prodi ?? null, session('auth_user.kode_prodi')]) as $kandidat) {
+            $kandidatNormalized = \App\Services\MasterExcelService::normalizeKodeProdiByStrata($kandidat, $strataView);
+            $prodi = TProdi::where('kode_prodi', $kandidatNormalized)->first();
+            if ($prodi) {
+                $kodeProdi = $kandidatNormalized;
+                $prodiId = $prodi->id;
+                break;
+            }
+        }
             
         // Table t_tim_sidang (Pembimbing / Penguji)
         // Urutan tampil: Ketua Pembimbing, Pembimbing I/II, Penguji I/II/III,
@@ -472,7 +473,7 @@ class MahasiswaController extends Controller
     private function authorizeJudulWrite(?array $user, $idJudul): ?\Illuminate\Http\JsonResponse
     {
         $role = $user['role'] ?? '';
-        if (in_array($role, ['Admin', 'TU Prodi'], true)) {
+        if (in_array($role, ['Admin', 'TU Prodi', 'FS'], true)) {
             return null;
         }
         if ($role === 'Mahasiswa' && TJudul::where('id', $idJudul)->where('ID_USER_MHS', $user['id'] ?? 0)->exists()) {
@@ -633,7 +634,8 @@ class MahasiswaController extends Controller
                     : strtoupper((string) ($judulUpload?->user?->STRATA ?? session('auth_user.strata') ?? ''));
                 $prodiIdUpload = null;
                 if ($judulUpload?->user?->KODE_PRODI) {
-                    $prodiIdUpload = TProdi::where('kode_prodi', $judulUpload->user->KODE_PRODI)->value('id');
+                    $kodeProdiUpload = \App\Services\MasterExcelService::normalizeKodeProdiByStrata($judulUpload->user->KODE_PRODI, $strataUpload);
+                    $prodiIdUpload = TProdi::where('kode_prodi', $kodeProdiUpload)->value('id');
                 }
 
                 // Jika data kosong, insert semua persyaratan untuk tahapan ini terlebih dahulu agar berurutan
@@ -812,7 +814,10 @@ class MahasiswaController extends Controller
             $ajuanUpload = TAjuanSidang::where('ID_JUDUL', $idJudul)->where('TAHAPAN_SIDANG', $tahapan)->latest('id')->first();
             // Prodi terkini mahasiswa (t_judul -> t_user) diutamakan; KODE_PRODI
             // ajuan hanya snapshot saat ajuan dibuat.
-            $kodeProdiUpload = $judulUpload->user?->KODE_PRODI ?? $ajuanUpload?->KODE_PRODI;
+            $kodeProdiUpload = \App\Services\MasterExcelService::normalizeKodeProdiByStrata(
+                $judulUpload->user?->KODE_PRODI ?? $ajuanUpload?->KODE_PRODI,
+                'S2'
+            );
             $prodiIdUpload = TProdi::where('KODE_PRODI', $kodeProdiUpload)->value('id');
             $syaratIds = array_unique(array_merge(array_keys($request->input('kelengkapan', [])), array_keys($request->file('files', []))));
             $validIds = \App\Models\TSyaratSidang::where('STRATA', 'S2')
@@ -840,12 +845,15 @@ class MahasiswaController extends Controller
                 // t_judul tidak punya ID_PRODI — prodi mahasiswa diutamakan, bukan prodi operator.
                 // Kode prodi berbeda per strata (mis. Teknik Geofisika: 123 S1, 323 S3), jadi
                 // memakai prodi operator membuat ajuan tidak cocok dengan t_kpps prodi mahasiswa.
+                $strataSave = strtoupper((string) ($mahasiswa?->STRATA ?? $user['strata'] ?? ''));
                 $prodi = null;
                 if ($mahasiswa && !empty($mahasiswa->KODE_PRODI)) {
-                    $prodi = \App\Models\TProdi::where('KODE_PRODI', $mahasiswa->KODE_PRODI)->first();
+                    $kodeProdiSave = \App\Services\MasterExcelService::normalizeKodeProdiByStrata($mahasiswa->KODE_PRODI, $strataSave);
+                    $prodi = \App\Models\TProdi::where('KODE_PRODI', $kodeProdiSave)->first();
                 }
                 if (!$prodi && !empty($user['kode_prodi'])) {
-                    $prodi = \App\Models\TProdi::where('KODE_PRODI', $user['kode_prodi'])->first();
+                    $kodeProdiSave = \App\Services\MasterExcelService::normalizeKodeProdiByStrata($user['kode_prodi'], $strataSave);
+                    $prodi = \App\Models\TProdi::where('KODE_PRODI', $kodeProdiSave)->first();
                 }
 
                 if (!$prodi) {
@@ -978,8 +986,6 @@ class MahasiswaController extends Controller
                     $strataForSave = '';
                     $judulForSave = \App\Models\TJudul::find($idJudul);
                     if ($judulForSave && $judulForSave->user) {
-                        $prodiForSave = \App\Models\TProdi::where('kode_prodi', $judulForSave->user->KODE_PRODI)->first();
-                        $prodiIdForSave = $prodiForSave?->id;
                         $strataForSave = strtoupper((string) ($judulForSave->user->STRATA ?? ''));
                     }
                     // Fallback: ambil dari t_ajuan_sidang jika user.STRATA kosong
@@ -989,6 +995,11 @@ class MahasiswaController extends Controller
                     }
                     if ($strataForSave === '') {
                         $strataForSave = strtoupper((string) (session('auth_user.strata') ?? ''));
+                    }
+                    if ($judulForSave && $judulForSave->user && $judulForSave->user->KODE_PRODI) {
+                        $kodeProdiForSave = \App\Services\MasterExcelService::normalizeKodeProdiByStrata($judulForSave->user->KODE_PRODI, $strataForSave);
+                        $prodiForSave = \App\Models\TProdi::where('kode_prodi', $kodeProdiForSave)->first();
+                        $prodiIdForSave = $prodiForSave?->id;
                     }
 
                     $allSyaratQuery = \App\Models\TSyaratSidang::where('TAHAPAN_SIDANG', $tahapSyarat)
@@ -1491,7 +1502,8 @@ class MahasiswaController extends Controller
                 ], 422);
             }
 
-            $prodi = \App\Models\TProdi::where('KODE_PRODI', $mahasiswa->KODE_PRODI)->first();
+            $kodeProdiMhs = \App\Services\MasterExcelService::normalizeKodeProdiByStrata($mahasiswa->KODE_PRODI, $strata);
+            $prodi = \App\Models\TProdi::where('KODE_PRODI', $kodeProdiMhs)->first();
             if (!$prodi) {
                 return response()->json([
                     'success' => false,

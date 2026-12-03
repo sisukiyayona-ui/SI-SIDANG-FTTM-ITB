@@ -315,7 +315,8 @@ class SidangS1Controller extends Controller
             return redirect()->back()->with('error', 'Mahasiswa tidak ditemukan.');
         }
 
-        $prodi = TProdi::where('KODE_PRODI', $mhs->KODE_PRODI)->first();
+        $kodeProdiMhs = \App\Services\MasterExcelService::normalizeKodeProdiByStrata($mhs->KODE_PRODI, 'S1');
+        $prodi = TProdi::where('KODE_PRODI', $kodeProdiMhs)->first();
         if (!$prodi) {
             return redirect()->back()->with('error', 'Prodi mahasiswa tidak ditemukan. Periksa data prodi mahasiswa.');
         }
