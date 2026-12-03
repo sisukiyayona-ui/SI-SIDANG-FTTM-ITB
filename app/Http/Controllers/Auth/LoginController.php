@@ -129,6 +129,7 @@ class LoginController extends Controller
             'scope'         => 'openid profile email Calendars.ReadWrite',
             'response_mode' => 'query',
             'state'         => $state,
+            'prompt'        => 'login',
         ]);
 
         $authorizeUrl = "https://login.microsoftonline.com/{$tenantId}/oauth2/v2.0/authorize?{$params}";
@@ -219,6 +220,7 @@ class LoginController extends Controller
         if (!$userData) {
             return redirect()->route('login')->withErrors(['username' => 'Gagal login SSO.']);
         }
+        session(['sso_logged_in' => true]);
 
         $redirectUrl = ($userData['role'] ?? '') === 'Mahasiswa' ? route('mahasiswa.dashboard') : route('dashboard');
         return redirect()->intended($redirectUrl)->with('success', 'Selamat datang, ' . $userData['nama_lengkap'] . '!')->with('just_logged_in', true);
@@ -266,7 +268,17 @@ class LoginController extends Controller
 
     public function logout()
     {
+        $isSso = session()->has('sso_access_token') || session('sso_logged_in');
         $this->auth->logout();
+
+        if ($isSso && config('sso.enabled') && config('sso.provider') === 'azure_ad' && config('sso.azure.tenant_id')) {
+            $tenantId = config('sso.azure.tenant_id');
+            $postLogoutRedirectUri = config('sso.azure.logout_uri') ?: route('login');
+            $azureLogoutUrl = "https://login.microsoftonline.com/{$tenantId}/oauth2/v2.0/logout?" . http_build_query([
+                'post_logout_redirect_uri' => $postLogoutRedirectUri,
+            ]);
+            return redirect($azureLogoutUrl);
+        }
 
         return redirect()->route('login')->with('success', 'Anda telah berhasil logout.');
     }
