@@ -25,6 +25,14 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prepend(\App\Http\Middleware\SecurityHeadersMiddleware::class);
     })
     ->withExceptions(function (Exceptions $exceptions) {
+        $exceptions->render(function (\Illuminate\Session\TokenMismatchException $e, $request) {
+            if ($request->is('logout')) {
+                return redirect()->route('login')->with('success', 'Anda telah berhasil logout.');
+            }
+
+            return null;
+        });
+
         // Upload melebihi batas PHP (post_max_size) biasanya menghasilkan halaman
         // HTML 413 sehingga frontend hanya menampilkan "Server error (HTTP 413)".
         // Kembalikan JSON agar pesan batas ukuran jelas untuk request AJAX/fetch.

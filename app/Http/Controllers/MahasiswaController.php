@@ -381,7 +381,7 @@ class MahasiswaController extends Controller
 
         $isKetuaSidangTim = $strataView === 'S2'
             ? $ketuaSidangSaya
-            : ($ketuaSidangSaya || ($user['role'] ?? '') === 'Ketua Sidang') && ! $peranLainSaya;
+            : ($ketuaSidangSaya || ($user['role'] ?? '') === 'Ketua Sidang');
 
         $penilaianQuery = \App\Models\TPenilaian::where('id_judul', $idJudul)
             ->where('tahapan_sidang', $tahapan);
