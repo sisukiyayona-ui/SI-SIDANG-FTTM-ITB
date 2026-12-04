@@ -346,20 +346,20 @@ class CetakController extends Controller
         if ($nilaiValues->count() > 0) {
             $isS1Rata = strtoupper((string) ($ajuan->STRATA ?? $ajuan->strata ?? '')) === 'S1';
             if ($hasBobotDetail && $isS1Rata) {
-                $sumNilai = 0.0;
+                $sumNilaiBobot = 0.0;
                 $sumBobot = 0.0;
                 foreach ($detailRows as $r) {
                     $v = $r->NILAI ?? null;
                     $b = $r->BOBOT ?? $r->bobot ?? null;
                     if ($b !== null && is_numeric($b) && (float) $b > 0) {
                         $sumBobot += (float) $b;
-                    }
-                    if ($v !== '' && $v !== null && is_numeric($v)) {
-                        $sumNilai += (float) $v;
+                        if ($v !== '' && $v !== null && is_numeric($v)) {
+                            $sumNilaiBobot += ((float) $v) * ((float) $b);
+                        }
                     }
                 }
                 $rataNilai = $sumBobot > 0
-                    ? number_format($sumNilai / $sumBobot, 2)
+                    ? number_format($sumNilaiBobot / $sumBobot, 2)
                     : number_format($nilaiValues->sum() / max(1, $jumlahDetail), 2);
             } elseif ($hasBobotDetail) {
                 $sumBobotNilai = $detailRows->sum(function ($r) {
@@ -2904,15 +2904,16 @@ class CetakController extends Controller
                 $tp->setValue('nama_penguji_iii',    $namaTimS1S2($pengS1->get(2)));
 
                 if ($kpS1 === '122') {
+                    $tp->setValue('nama_prodi',      strtoupper((string) ($prodiS1BA?->NAMA_PRODI ?? $ajuan->NAMA_PRODI ?? '-')));
                     $tp->setValue('semester',        $ajuan->SEMESTER ?? '-');
                     $tp->setValue('tahun_akademik',  $ajuan->THN_AKADEMIK ?? '-');
                     $tp->setValue('nilai_huruf',     $indeks);
                     $tp->setValue('nilai_rata2',     $rataRataKeseluruhan);
                     for ($i = 0; $i < 3; $i++) {
                         $t = $penilaiList->get($i);
-                        $tp->setValue('nama_penilai_' . ($i + 1), $t?->NAMA ?? '-');
-                        $tp->setValue('nip_penilai_' . ($i + 1),  $t?->NIP ?? '-');
-                        $tp->setValue('status_tim_' . ($i + 1),   $t?->status_tim_sidang ?? '-');
+                        $tp->setValue('nama_penilai_' . ($i + 1), $t?->NAMA ?? '');
+                        $tp->setValue('nip_penilai_' . ($i + 1),  $t?->NIP ?? '');
+                        $tp->setValue('status_tim_' . ($i + 1),   $t?->status_tim_sidang ?? '');
                         $s1TtdMap['ttd_penilai_' . ($i + 1)] = $this->signatureBinary($t);
                         $s1TtdEmpty['ttd_penilai_' . ($i + 1)] = '';
                     }
@@ -3241,12 +3242,26 @@ class CetakController extends Controller
                     $anggota223 = $pembimbings->filter(fn($t) => $t->id !== ($pembimbingUtama223?->id))->values();
                     $ko1_223 = $anggota223->get(0);
                     $ko2_223 = $anggota223->get(1);
-                    $pengujisOnly223 = $allTimSidang->filter(fn($t) =>
-                        str_contains(strtolower($t->status_tim_sidang ?? ''), 'penguji')
-                    )->values();
                     $ketuaSidang223 = $ketuaSidang ?? $allTimSidang->first(fn($t) =>
                         strtolower(trim($t->status_tim_sidang ?? '')) === 'ketua sidang'
                     );
+                    $excludeIds223 = array_filter([
+                        $pembimbingUtama223?->id,
+                        $ko1_223?->id,
+                        $ko2_223?->id,
+                        $ketuaSidang223?->id,
+                    ]);
+                    $ketuaUid223 = $ketuaSidang223?->id_user_penilai ?? $ketuaSidang223?->ID_USER_PENILAI ?? null;
+                    $pengujisOnly223 = $allTimSidang->filter(function ($t) use ($excludeIds223, $ketuaUid223) {
+                        if (in_array($t->id, $excludeIds223, true)) {
+                            return false;
+                        }
+                        $uid = $t->id_user_penilai ?? $t->ID_USER_PENILAI ?? null;
+                        if ($ketuaUid223 && $uid && (int) $uid === (int) $ketuaUid223) {
+                            return false;
+                        }
+                        return str_contains(strtolower($t->status_tim_sidang ?? ''), 'penguji');
+                    })->values();
                     $penguji1_223 = $pengujisOnly223->get(0);
                     $penguji2_223 = $pengujisOnly223->get(1);
 
@@ -3395,10 +3410,19 @@ class CetakController extends Controller
             $publikasiBa = ['Submitt' => 't', 'Under Review' => 't', 'Publish' => 't'];
             try {
                 $rowsPub = DB::table('t_publikasi')->where('ID_AJUAN_SIDANG', $ajuan->id)->get();
+                if ($rowsPub->isEmpty() && !empty($idJudul)) {
+                    $rowsPub = DB::table('t_publikasi')->where('ID_JUDUL', $idJudul)->get();
+                }
                 foreach ($rowsPub as $rp) {
-                    $k = (string) ($rp->PUBLIKASI ?? '');
-                    if ($k !== '') {
-                        $publikasiBa[$k] = (string) ($rp->STATUS ?? 't');
+                    $k = strtolower(trim((string) ($rp->PUBLIKASI ?? '')));
+                    $st = strtolower(trim((string) ($rp->STATUS ?? 't')));
+                    if ($k === '') continue;
+                    if (str_contains($k, 'submit')) {
+                        $publikasiBa['Submitt'] = $st;
+                    } elseif (str_contains($k, 'review')) {
+                        $publikasiBa['Under Review'] = $st;
+                    } elseif (str_contains($k, 'publish')) {
+                        $publikasiBa['Publish'] = $st;
                     }
                 }
             } catch (\Throwable $e) {}
@@ -3433,6 +3457,9 @@ class CetakController extends Controller
             }
             if (!empty($s1TtdMap)) {
                 $this->fillBa221MkSignatures($docxPath, $s1TtdMap, $s1TtdEmpty ?? []);
+            }
+            if (trim((string) $kodeProdi) === '122') {
+                $this->removeEmpty122TableRows($docxPath);
             }
             if (trim((string) $kodeProdi) === '122' && in_array(strtolower(trim((string) $tahapan)), ['ta ii', 'ta 2', 'ta-2'], true)) {
                 $this->postProcessS1Ba122Ta2(
@@ -6746,6 +6773,52 @@ class CetakController extends Controller
         }
 
         return number_format(array_sum($perTimScores) / count($perTimScores), 2);
+    }
+
+    /**
+     * Hapus baris penguji yang kosong pada tabel pertama BA Prodi 122.
+     */
+    private function removeEmpty122TableRows(string $docxPath): void
+    {
+        $zip = new \ZipArchive();
+        if ($zip->open($docxPath) !== true) {
+            return;
+        }
+        $xml = $zip->getFromName('word/document.xml');
+        if ($xml === false) {
+            $zip->close();
+            return;
+        }
+
+        $dom = new \DOMDocument();
+        $dom->preserveWhiteSpace = true;
+        $dom->formatOutput = false;
+        if (!@$dom->loadXML($xml)) {
+            $zip->close();
+            return;
+        }
+        $xpath = new \DOMXPath($dom);
+        $xpath->registerNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main');
+
+        $tbl = $xpath->query('//w:tbl')->item(0);
+        if ($tbl) {
+            $rows = $xpath->query('./w:tr', $tbl);
+            $toRemove = [];
+            for ($i = 1; $i < $rows->length; $i++) {
+                $row = $rows->item($i);
+                $cell0 = $xpath->query('./w:tc', $row)->item(0);
+                $txt0 = $cell0 ? trim(preg_replace('/\s+/', ' ', $cell0->textContent)) : '';
+                if ($txt0 === '' || $txt0 === 'NIP:' || $txt0 === 'NIP: -') {
+                    $toRemove[] = $row;
+                }
+            }
+            foreach ($toRemove as $r) {
+                $tbl->removeChild($r);
+            }
+            $zip->deleteName('word/document.xml');
+            $zip->addFromString('word/document.xml', $dom->saveXML());
+        }
+        $zip->close();
     }
 
     /**

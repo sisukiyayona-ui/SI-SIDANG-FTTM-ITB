@@ -3494,6 +3494,7 @@ function updateNilaiRataRataForTbody(tbodyId) {
     var hasBobot = false;
     var sumPlain = 0;
     var sumBobot = 0;
+    var sumNilaiBobot = 0;
     var sumWeighted = 0;
 
     tbody.querySelectorAll('tr').forEach(function(row) {
@@ -3519,6 +3520,7 @@ function updateNilaiRataRataForTbody(tbodyId) {
             filledCount++;
             sumPlain += v;
             if (bobotNum > 0) {
+                sumNilaiBobot += v * bobotNum;
                 sumWeighted += (bobotNum / 100.0) * v;
             }
         }
@@ -3531,7 +3533,7 @@ function updateNilaiRataRataForTbody(tbodyId) {
 
     var isS1Ta = {{ ($strataView === 'S1' && in_array(strtoupper(trim($tahapan)), ['TA I', 'TA II'], true)) ? 'true' : 'false' }};
     var result = hasBobot
-        ? (isS1Ta ? (sumBobot > 0 ? (sumPlain / sumBobot) : (sumPlain / jmlParam)) : sumWeighted)
+        ? (isS1Ta ? (sumBobot > 0 ? (sumNilaiBobot / sumBobot) : (sumPlain / jmlParam)) : sumWeighted)
         : (sumPlain / jmlParam);
     outEl.value = result.toFixed(2).replace('.', ',');
 
