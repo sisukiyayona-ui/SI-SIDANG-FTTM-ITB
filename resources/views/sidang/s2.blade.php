@@ -113,6 +113,7 @@
                             <option value="MG5090 PROPOSAL TESIS">MG5090 PROPOSAL TESIS</option>
                             <option value="MG5095 SEMINAR KEMAJUAN I">MG5095 SEMINAR KEMAJUAN I</option>
                             <option value="MG6092 SEMINAR KEMAJUAN II">MG6092 SEMINAR KEMAJUAN II</option>
+                            <option value="MG6097 SIDANG MAGISTER">MG6097 SIDANG MAGISTER</option>
                         </select>
                         <small class="form-text text-muted mt-2">
                             Form yang dipakai: <b id="baFormInfo">-</b> <span class="text-muted">(diambil dari dropdown Form di halaman)</span>
@@ -270,6 +271,24 @@
         window.__sidangCetakMode = mode === 'form' ? 'form' : 'ba';
         var label = document.getElementById('baSidangModeLabel');
         if (label) { label.textContent = window.__sidangCetakMode === 'form' ? 'Cetak Penilaian' : 'BA Sidang'; }
+
+        var f = document.querySelector('#tahapFormContent #penilaianFormTahap2Form')
+             || document.getElementById('penilaianFormTahap2Form');
+        var tahapan = f && f.querySelector('[name="tahapan_sidang"]')
+            ? String(f.querySelector('[name="tahapan_sidang"]').value || '').trim().toLowerCase()
+            : '';
+        var isTesisII = tahapan === 'tesis ii' || tahapan === 'tesis 2';
+        var mkSelect = document.getElementById('baMkSelect');
+        if (mkSelect) {
+            var optMg6097 = mkSelect.querySelector('option[value="MG6097 SIDANG MAGISTER"]');
+            if (optMg6097) {
+                optMg6097.style.display = isTesisII ? '' : 'none';
+                optMg6097.disabled = !isTesisII;
+                if (!isTesisII && mkSelect.value === 'MG6097 SIDANG MAGISTER') {
+                    mkSelect.value = 'MG5093 STUDI MANDIRI';
+                }
+            }
+        }
 
         var current = window.__sidangCurrentForm();
         var info = document.getElementById('baFormInfo');

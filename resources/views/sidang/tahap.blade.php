@@ -251,7 +251,7 @@
         $ajuanIp = $ajuan->IP ?? $ajuan->ip ?? '';
         $ajuanNilaiHuruf = strtoupper(trim((string) ($ajuan->NILAI_HURUF ?? $ajuan->nilai_huruf ?? '')));
         $ajuanNilaiHuruf2 = strtoupper(trim((string) ($ajuan->NILAI_HURUF2 ?? $ajuan->nilai_huruf2 ?? '')));
-        $nilaiHurufOptions = ['A', 'AB', 'B', 'BC', 'C', 'CD', 'D'];
+        $nilaiHurufOptions = $isProdi125S1 ? ['A', 'AB'] : ['A', 'AB', 'B', 'BC', 'C', 'CD', 'D'];
 
         // Kolom tabel penilaian per prodi:
         //  - 123 (Geofisika): keterangan & bobot di-hide, catatan diperlebar
@@ -557,7 +557,7 @@
                                     <input type="hidden" name="urutan" value="">
                                     @if(session('auth_user.role') !== 'Pembimbing' && session('auth_user.role') !== 'Penguji' && session('auth_user.role') !== 'Ketua Sidang')
                                     <div class="form-group row align-items-center mb-2 px-1">
-                                        <label class="col-sm-4 text-danger mb-0" style="font-size: 13px; text-decoration: underline; text-decoration-color: red;">File Penelaah</label>
+                                        <label class="col-sm-4 text-danger mb-0" style="font-size: 13px; text-decoration: underline; text-decoration-color: red;">{{ in_array($strataView, ['S1', 'S2'], true) ? 'File kelengkapan penguji luar ITB' : 'File Penelaah' }}</label>
                                         <div class="col-sm-8 px-2">
                                             <input type="file" name="file_penelaah" class="form-control form-control-sm border-dark rounded-0" accept="application/pdf">
                                             <small class="text-muted d-block mt-1">tipe file upload pdf, maksimal ukuran file 2MB</small>
@@ -1119,7 +1119,7 @@
                                     <input type="hidden" name="urutan" id="urutanHidden" value="">
                                     @if(session('auth_user.role') !== 'Pembimbing' && session('auth_user.role') !== 'Penguji' && session('auth_user.role') !== 'Ketua Sidang')
                                     <div class="form-group row align-items-center mb-2 px-1">
-                                        <label class="col-sm-4 text-danger mb-0" style="font-size: 13px; text-decoration: underline; text-decoration-color: red;">File Penelaah</label>
+                                        <label class="col-sm-4 text-danger mb-0" style="font-size: 13px; text-decoration: underline; text-decoration-color: red;">{{ in_array($strataView, ['S1', 'S2'], true) ? 'File kelengkapan penguji luar ITB' : 'File Penelaah' }}</label>
                                         <div class="col-sm-8 px-2">
                                             <input type="file" name="file_penelaah" class="form-control form-control-sm border-dark rounded-0" accept="application/pdf">
                                             <small class="text-muted d-block mt-1">tipe file upload pdf, maksimal ukuran file 2MB</small>
@@ -1748,6 +1748,9 @@
                                         @if($isProdi123)
                                             <option value="LULUS" {{ strtolower(trim((string) ($strataView === 'S2' ? $statusKelulusanS2 : $statusKelulusanTahap2))) === 'lulus' ? 'selected' : '' }}>LULUS</option>
                                             <option value="TIDAK LULUS" {{ strtolower(trim((string) ($strataView === 'S2' ? $statusKelulusanS2 : $statusKelulusanTahap2))) === 'tidak lulus' ? 'selected' : '' }}>TIDAK LULUS</option>
+                                        @elseif($strataView === 'S2' && strtolower(trim($tahapan)) === 'tesis i')
+                                            <option value="LULUS" {{ in_array(strtolower(trim((string) $statusKelulusanS2)), ['lulus', 'lulus sidang magister'], true) ? 'selected' : '' }}>LULUS</option>
+                                            <option value="TIDAK LULUS" {{ in_array(strtolower(trim((string) $statusKelulusanS2)), ['tidak lulus', 'tidak lulus sidang magister'], true) ? 'selected' : '' }}>TIDAK LULUS</option>
                                         @elseif($strataView === 'S2')
                                             <option value="Lulus Sidang Magister" {{ in_array(strtolower(trim((string) $statusKelulusanS2)), ['lulus sidang magister', 'lulus'], true) ? 'selected' : '' }}>LULUS Sidang Magister</option>
                                             <option value="Tidak Lulus Sidang Magister" {{ in_array(strtolower(trim((string) $statusKelulusanS2)), ['tidak lulus sidang magister', 'tidak lulus'], true) ? 'selected' : '' }}>TIDAK LULUS Sidang Magister</option>
@@ -2565,7 +2568,7 @@
                                     <input type="hidden" name="urutan" id="urutanHidden" value="">
                                     @if(session('auth_user.role') !== 'Pembimbing' && session('auth_user.role') !== 'Penguji' && session('auth_user.role') !== 'Ketua Sidang')
                                     <div class="form-group row align-items-center mb-2 px-1">
-                                        <label class="col-sm-4 text-danger mb-0" style="font-size: 13px; text-decoration: underline; text-decoration-color: red;">File Penelaah</label>
+                                        <label class="col-sm-4 text-danger mb-0" style="font-size: 13px; text-decoration: underline; text-decoration-color: red;">{{ in_array($strataView, ['S1', 'S2'], true) ? 'File kelengkapan penguji luar ITB' : 'File Penelaah' }}</label>
                                         <div class="col-sm-8 px-2">
                                             <input type="file" name="file_penelaah" class="form-control form-control-sm border-dark rounded-0" accept="application/pdf">
                                             <small class="text-muted d-block mt-1">tipe file upload pdf, maksimal ukuran file 2MB</small>
@@ -3490,6 +3493,7 @@ function updateNilaiRataRataForTbody(tbodyId) {
     var filledCount = 0;
     var hasBobot = false;
     var sumPlain = 0;
+    var sumBobot = 0;
     var sumWeighted = 0;
 
     tbody.querySelectorAll('tr').forEach(function(row) {
@@ -3506,6 +3510,7 @@ function updateNilaiRataRataForTbody(tbodyId) {
         var bobotNum = bobotRaw !== '' && !isNaN(parseFloat(bobotRaw)) ? parseFloat(bobotRaw) : 0;
         if (bobotNum > 0) {
             hasBobot = true;
+            sumBobot += bobotNum;
         }
 
         var valRaw = String(inp.value || '').trim().replace(',', '.');
@@ -3525,8 +3530,23 @@ function updateNilaiRataRataForTbody(tbodyId) {
     }
 
     var isS1Ta = {{ ($strataView === 'S1' && in_array(strtoupper(trim($tahapan)), ['TA I', 'TA II'], true)) ? 'true' : 'false' }};
-    var result = hasBobot ? (isS1Ta ? (sumWeighted / jmlParam) : sumWeighted) : (sumPlain / jmlParam);
+    var result = hasBobot
+        ? (isS1Ta ? (sumBobot > 0 ? (sumPlain / sumBobot) : (sumPlain / jmlParam)) : sumWeighted)
+        : (sumPlain / jmlParam);
     outEl.value = result.toFixed(2).replace('.', ',');
+
+    if (isProdi125S1 && !isNaN(result)) {
+        var autoHuruf125 = result >= 79.9 ? 'A' : 'AB';
+        var p125Map = {
+            penilaianTahap2Body: ['nilaiTa125Tahap2', 'nilaiUs125Tahap2'],
+            penilaianReportBody: ['nilaiTa125Display', 'nilaiUs125Display'],
+            penilaianTableBody:  ['nilaiTa125Pembimbing', 'nilaiUs125Pembimbing']
+        };
+        (p125Map[tbodyId] || []).forEach(function(id) {
+            var selEl = document.getElementById(id);
+            if (selEl) selEl.value = autoHuruf125;
+        });
+    }
 }
 
 function updateKelengkapan(idSyarat, isChecked) {
@@ -4570,10 +4590,6 @@ async function lockNilai(tahapan, tbodyId, statusLulusId, btnId) {
         return;
     }
     if (isProdi125 && kunciSebagaiKetua) {
-        if (ip125El && !ip125Val) {
-            showToast('Isi IP sebelum ujian sidang terlebih dahulu sebelum mengunci nilai.', 'error');
-            return;
-        }
         if (ta125El && !ta125Val) {
             showToast('Pilih Nilai Tugas Akhir terlebih dahulu sebelum mengunci nilai.', 'error');
             return;
@@ -5536,9 +5552,8 @@ function cetakForm() {
         return;
     }
 
-    // Prodi 225: Tesis I pilih Mata Kuliah lewat modal; Tesis II langsung cetak tanpa popup.
-    var isTesisIIForm = String(tahapan).trim().toLowerCase() === 'tesis ii';
-    if (String(kodeProdi).trim() === '225' && !isTesisIIForm && typeof window.openBaSidangModal === 'function') {
+    // Prodi 225: Tesis I dan Tesis II pilih Mata Kuliah lewat modal.
+    if (String(kodeProdi).trim() === '225' && typeof window.openBaSidangModal === 'function') {
         window.openBaSidangModal('form');
         return;
     }
@@ -5566,8 +5581,8 @@ function cetakBeritaAcara() {
         return;
     }
 
-    // Tesis II prodi 225 langsung cetak; MK-nya ditentukan oleh tahapan sidang.
-    if (String(kodeProdi).trim() === '225' && !isTesisII && typeof window.openBaSidangModal === 'function') {
+    // Prodi 225: Tesis I dan Tesis II pilih Mata Kuliah lewat modal.
+    if (String(kodeProdi).trim() === '225' && typeof window.openBaSidangModal === 'function') {
         window.openBaSidangModal();
         return;
     }

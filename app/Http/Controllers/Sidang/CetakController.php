@@ -72,7 +72,7 @@ class CetakController extends Controller
      * 223 -> BA Tesis I 223 TG / BA Tesis 2 223 TG (Tesis II)
      * 225 atau lainnya -> BA Tesis I prodi 225
      */
-    private function getS2BeritaAcaraTemplate($kodeProdi, $tahapan = null, string $jenis = ''): string
+    private function getS2BeritaAcaraTemplate($kodeProdi, $tahapan = null, string $jenis = '', string $kodeMk = ''): string
     {
         $kp = trim((string) $kodeProdi);
         $tahapanNorm = strtolower(trim((string) $tahapan));
@@ -91,7 +91,8 @@ class CetakController extends Controller
                 ? base_path('template/S2/BA Tesis 2 223 TG TEMPLATE.docx')
                 : base_path('template/S2/BA Tesis I 223 TG TEMPLATE.docx');
         }
-        return $isTesisII
+        $useTesis2Tpl = $isTesisII && ($kp !== '225' || str_contains(strtoupper($kodeMk), 'MG6097'));
+        return $useTesis2Tpl
             ? base_path('template/S2/BA tesis 2 prodi 221,225,226 TEMPLATE.docx')
             : base_path('template/S2/BA Tesis I prodi 225 TEMPLATE.docx');
     }
@@ -103,7 +104,7 @@ class CetakController extends Controller
      * 223 -> form penilaian Tesis I 223 TG / form penilaian Tesis 2 prodi 223 TG
      * 225, 226 -> form penilaian Tesis I prodi 225 / penilaian tesis 2 prodi 221,225,226 (Tesis II)
      */
-    private function getS2FormTemplate($kodeProdi, $tahapan = null, string $jenis = ''): string
+    private function getS2FormTemplate($kodeProdi, $tahapan = null, string $jenis = '', string $kodeMk = ''): string
     {
         $kp = trim((string) $kodeProdi);
         $tahapanNorm = strtolower(trim((string) $tahapan));
@@ -114,7 +115,7 @@ class CetakController extends Controller
             return base_path('template/S2/form penilaian tesis 2 MK kode prodi 221 TEMPLATE.docx');
         }
 
-        if ($isTesisII && in_array($kp, ['221', '225', '226'], true)) {
+        if ($isTesisII && ($kp === '221' || $kp === '226' || ($kp === '225' && str_contains(strtoupper($kodeMk), 'MG6097')))) {
             return base_path('template/S2/penilaian tesis 2 prodi 221,225,226 TEMPLATE.docx');
         } elseif ($kp === '221') {
             return base_path('template/S2/form penilaian prodi 221 TEMPLATE.docx');
@@ -141,9 +142,7 @@ class CetakController extends Controller
         $isTa2 = in_array($tahapanNorm, ['ta ii', 'ta 2', 'ta-2'], true);
 
         if ($kp === '122') {
-            return $isTa2
-                ? base_path('template/S1/BA Sidang TA 2 prodi 122 TEMPLATE.docx')
-                : base_path('template/S1/BA TA 1  prodi 122 TEMPLATE.docx');
+            return base_path('template/S1/BA TA 1  prodi 122 TEMPLATE.docx');
         } elseif ($kp === '123') {
             return $isTa2
                 ? base_path('template/S1/BA Sidang TA 2 prodi 123 TEMPLATE.docx')
@@ -345,7 +344,24 @@ class CetakController extends Controller
             return $b !== null && is_numeric($b) && (float) $b > 0;
         });
         if ($nilaiValues->count() > 0) {
-            if ($hasBobotDetail) {
+            $isS1Rata = strtoupper((string) ($ajuan->STRATA ?? $ajuan->strata ?? '')) === 'S1';
+            if ($hasBobotDetail && $isS1Rata) {
+                $sumNilai = 0.0;
+                $sumBobot = 0.0;
+                foreach ($detailRows as $r) {
+                    $v = $r->NILAI ?? null;
+                    $b = $r->BOBOT ?? $r->bobot ?? null;
+                    if ($b !== null && is_numeric($b) && (float) $b > 0) {
+                        $sumBobot += (float) $b;
+                    }
+                    if ($v !== '' && $v !== null && is_numeric($v)) {
+                        $sumNilai += (float) $v;
+                    }
+                }
+                $rataNilai = $sumBobot > 0
+                    ? number_format($sumNilai / $sumBobot, 2)
+                    : number_format($nilaiValues->sum() / max(1, $jumlahDetail), 2);
+            } elseif ($hasBobotDetail) {
                 $sumBobotNilai = $detailRows->sum(function ($r) {
                     $v = $r->NILAI ?? null;
                     $b = $r->BOBOT ?? $r->bobot ?? null;
@@ -457,12 +473,13 @@ class CetakController extends Controller
         $isForm125Publikasi = $isS1Form && trim((string) $kodeProdi) === '125'
             && (str_contains($jenisCetak, 'publikasi') || str_contains(strtolower((string) $noForm), 'publikasi'));
 
+        $kodeMkFormParam = trim((string) $request->input('kode_mk', ''));
         if ($isS1Form) {
             $templatePath = $this->getS1FormTemplate($kodeProdi, (string) $jenisCetak, (string) ($noForm ?? ''));
         } elseif ($isS2Prodi222) {
-            $templatePath = $this->getS2FormTemplate($kodeProdi, $tahapan, $jenisCetak);
+            $templatePath = $this->getS2FormTemplate($kodeProdi, $tahapan, $jenisCetak, $kodeMkFormParam);
         } elseif ($isS2 && !$isSk && !$isSidangDoktor && !$isTextForm) {
-            $templatePath = $this->getS2FormTemplate($kodeProdi, $tahapan, $jenisCetak);
+            $templatePath = $this->getS2FormTemplate($kodeProdi, $tahapan, $jenisCetak, $kodeMkFormParam);
         } elseif ($isS2TextForm) {
             // Semua S2 (termasuk 223) memakai Lembar Saran Perbaikan (form penilaian catatan).
             $templatePath = base_path('template/S2/form penilaian catatan TEMPLATE.docx');
@@ -816,8 +833,10 @@ class CetakController extends Controller
 
         $tp->saveAs($docxPath);
 
-        // Prodi 225 Tesis I: header form penilaian memakai judul MK saja (tanpa "PROPOSAL TESIS").
-        if ($isS2 && trim((string) $kodeProdi) === '225' && strtolower(trim($tahapan)) !== 'tesis ii') {
+        // Prodi 225: Tesis I (atau Tesis II selain MG6097) memakai header judul MK saja.
+        $kodeMkReqForm = trim((string) $request->input('kode_mk', ''));
+        $is225Tesis2Mg6097 = strtolower(trim($tahapan)) === 'tesis ii' && str_contains(strtoupper($kodeMkReqForm), 'MG6097');
+        if ($isS2 && trim((string) $kodeProdi) === '225' && !$is225Tesis2Mg6097) {
             $this->postProcessForm225Header($docxPath, (string) ($kodeMk ?? ''));
         }
 
@@ -2699,17 +2718,21 @@ class CetakController extends Controller
         $isS2 = strtoupper((string) ($ajuan->STRATA ?? '')) === 'S2';
         $isS2Prodi222 = $isS2 && trim((string) $kodeProdi) === '222';
         $isS2Prodi223 = $isS2 && trim((string) $kodeProdi) === '223';
+        $isTesis2 = strtolower(trim($tahapan)) === 'tesis ii';
         // 221 Tesis II dengan pilihan "Mata Kuliah": template BA MK khusus.
         $isBa221Mk = $isS2 && trim((string) $kodeProdi) === '221'
             && strtolower(trim($tahapan)) === 'tesis ii'
             && $jenisCetak === 'mata_kuliah';
-        // 225/226 Tesis II: template BA tesis 2 prodi 221,225,226.
-        $isBa225Tesis2 = $isS2 && in_array(trim((string) $kodeProdi), ['225', '226'], true)
-            && strtolower(trim($tahapan)) === 'tesis ii';
+        // 225/226 Tesis II: template BA tesis 2 prodi 221,225,226 (khusus 225 hanya untuk MG6097 SIDANG MAGISTER).
+        $kodeMkBaParam = trim((string) $request->input('kode_mk', ''));
+        $isBa225Tesis2 = $isS2 && strtolower(trim($tahapan)) === 'tesis ii' && (
+            trim((string) $kodeProdi) === '226'
+            || (trim((string) $kodeProdi) === '225' && str_contains(strtoupper($kodeMkBaParam), 'MG6097'))
+        );
         if ($isS1Ba) {
             $templatePath = $this->getS1BeritaAcaraTemplate($kodeProdi, $tahapan);
         } elseif ($isS2) {
-            $templatePath = $this->getS2BeritaAcaraTemplate($kodeProdi, $tahapan, $jenisCetak);
+            $templatePath = $this->getS2BeritaAcaraTemplate($kodeProdi, $tahapan, $jenisCetak, $kodeMkBaParam);
         } else {
             $templatePath = base_path('template/pROPOSAL/BA proposal TEMPLATE.docx');
         }
@@ -2880,7 +2903,7 @@ class CetakController extends Controller
                 $tp->setValue('nama_penguji_ii',     $namaTimS1S2($pengS1->get(1)));
                 $tp->setValue('nama_penguji_iii',    $namaTimS1S2($pengS1->get(2)));
 
-                if ($kpS1 === '122' && !$isTa2S1) {
+                if ($kpS1 === '122') {
                     $tp->setValue('semester',        $ajuan->SEMESTER ?? '-');
                     $tp->setValue('tahun_akademik',  $ajuan->THN_AKADEMIK ?? '-');
                     $tp->setValue('nilai_huruf',     $indeks);
@@ -2897,31 +2920,16 @@ class CetakController extends Controller
                     $s1TtdMap['ttd_kaprodi_1']    = $ttdKaprodi122;
                     $s1TtdMap['ttd_pembimbing_i'] = $this->signatureBinary($p1S1);
                     $s1TtdMap['ttd_kaprodi_2']    = $ttdKaprodi122;
-                } elseif ($kpS1 === '122' && $isTa2S1) {
-                    $slots122 = [$p1S1, $p2S1, $p3S1, $ketuaSidang, $pengS1->get(0), $pengS1->get(1)];
-                    foreach ($slots122 as $idx => $slotTim) {
-                        $bin = $this->signatureBinary($slotTim);
-                        $k1 = 'ttd_' . ($idx + 1);
-                        $k2 = 'dh_ttd_' . ($idx + 1);
-                        $s1TtdMap[$k1] = $bin;
-                        $s1TtdMap[$k2] = $bin;
-                        $s1TtdEmpty[$k1] = '';
-                        $s1TtdEmpty[$k2] = '';
-                    }
-                    $ttdKetua122 = $this->signatureBinary($ketuaSidang ?? $p1S1);
-                    $s1TtdMap['ttd_ketua_ba'] = $ttdKetua122;
-                    $s1TtdMap['dh_ttd_ketua'] = $ttdKetua122;
                 } elseif ($kpS1 === '123' && !$isTa2S1) {
                     $huruf123 = TPenilaian::where('ID_JUDUL', $idJudul)
                         ->where('TAHAPAN_SIDANG', $tahapan)
                         ->whereNotNull('NILAI_HURUF')
                         ->whereRaw("TRIM(COALESCE(NILAI_HURUF, '')) <> ''")
                         ->value('NILAI_HURUF') ?? $indeks;
-                    $predikatMap = ['A' => 'Sangat Memuaskan', 'AB' => 'Memuaskan', 'B' => 'Memuaskan', 'BC' => 'Cukup', 'C' => 'Cukup', 'D' => 'Tidak Lulus'];
                     $tp->setValue('nilai_huruf', $huruf123);
-                    $tp->setValue('predikat', $predikatMap[strtoupper(trim((string) $huruf123))] ?? '-');
+                    $tp->setValue('predikat', '');
                     $tp->setValue('nama_pembimbing_ttd', $p1S1?->NAMA ?? '-');
-                    for ($i = 0; $i < 3; $i++) {
+                    for ($i = 0; $i < 4; $i++) {
                         $t = $penilaiList->get($i);
                         $tp->setValue('nama_penilai_' . ($i + 1), $t?->NAMA ?? '-');
                         $tp->setValue('status_tim_' . ($i + 1),   $t?->status_tim_sidang ?? '-');
@@ -3118,8 +3126,9 @@ class CetakController extends Controller
                 $statusLulusBA = strtoupper(trim((string) ($ajuan->STATUS_LULUS ?? '')));
                 $tp->setValue('nilai rata2',   $rataRataKeseluruhan);
                 $tp->setValue('nilai huruf',   $indeks);
-                $tp->setValue('predikat',      $indeks);
+                $tp->setValue('predikat',      ($isS2Prodi223 && !$isTesis2) ? '' : $indeks);
                 $tp->setValue('status lulus',  $statusLulusBA);
+                $tp->setValue('status_lulus',  $statusLulusBA ?: '-');
 
                 // Catatan perbaikan diambil dari t_penilaian baris "Catatan Perbaikan"
                 // (STATUS_CATATAN point = y), yang isinya ada di kolom CATATAN.
@@ -3242,11 +3251,20 @@ class CetakController extends Controller
                     $penguji2_223 = $pengujisOnly223->get(1);
 
                     $tp->setValue('nama_pembimbing_i',   $pembimbingUtama223?->NAMA ?? '-');
-                    $tp->setValue('nama_pembimbing_ii',  $ko1_223?->NAMA ?? ($p2?->NAMA ?? '-'));
+                    $tp->setValue('nama_pembimbing_ii',  $ko1_223?->NAMA ?? '-');
                     $tp->setValue('nama_pembimbing_iii', $ko2_223?->NAMA ?? '-');
-                    $tp->setValue('nama_ketua_sidang',   $ketuaSidang223?->NAMA ?? ($ketuaPenguji?->NAMA ?? '-'));
-                    $tp->setValue('nama_penguji_i',      $penguji1_223?->NAMA ?? ($penguji1?->NAMA ?? '-'));
+                    $tp->setValue('nama_ketua_sidang',   $ketuaSidang223?->NAMA ?? '-');
+                    $tp->setValue('nama_penguji_i',      $penguji1_223?->NAMA ?? '-');
                     $tp->setValue('nama_penguji_ii',     $penguji2_223?->NAMA ?? '-');
+
+                    if (!$isTesis2) {
+                        $penilai223Tesis1 = $allTimSidang->values();
+                        for ($i = 0; $i < 4; $i++) {
+                            $t223 = $penilai223Tesis1->get($i);
+                            $tp->setValue('nama_penilai_' . ($i + 1), $t223?->NAMA ?? '-');
+                            $tp->setValue('status_tim_' . ($i + 1),   $t223?->status_tim_sidang ?? '-');
+                        }
+                    }
                 }
 
                 // Prodi 222 (Teknik Perminyakan): BA tabel 4 penilai + Form Pengeluaran Nilai
@@ -3273,9 +3291,8 @@ class CetakController extends Controller
 
         $tp->saveAs($docxPath);
 
-        // Prodi 225 Tesis I: header "FORM #..." dan "BERITA ACARA ..." mengikuti
-        // pilihan MK & Form di modal BA Sidang.
-        if ($isS2 && trim((string) $kodeProdi) === '225' && strtolower(trim($tahapan)) !== 'tesis ii') {
+        // Prodi 225 Tesis I (atau Tesis II selain MG6097): header "FORM #..." dan "BERITA ACARA ..." mengikuti pilihan MK & Form di modal.
+        if ($isS2 && trim((string) $kodeProdi) === '225' && !$isBa225Tesis2) {
             $this->postProcessBa225Header(
                 $docxPath,
                 $kodeMkPilih !== '' ? $kodeMkPilih : $kodeMkBA,
@@ -3355,7 +3372,7 @@ class CetakController extends Controller
             'nilai_akhir_rata2'        => $rataRataKeseluruhan,
             'nip_penilai'              => $ketuaPembimbing?->NIP ?? '-',
             'nama_penilai'             => $ketuaPembimbing?->NAMA ?? '-',
-            'predikat'                 => $indeks,
+            'predikat'                 => ($isS2Prodi223 && !$isTesis2) ? '' : $indeks,
             'nilai_akhir_indeks'       => $indeks,
             'catatan_pembimbing_i'     => $catatanPembimbing[0] ?? '-',
             'catatan_pembimbing_ii'    => $catatanPembimbing[1] ?? '-',
@@ -3473,18 +3490,15 @@ class CetakController extends Controller
                     $ttdKetuaSidang,
                 ]);
             } else {
-                // BA Tesis I 223: 3 slot di tabel "Penguji" + 1 slot di blok
+                // BA Tesis I 223: 4 slot di tabel tim penilai + 1 slot di blok
                 // tanda tangan "Pembimbing," (nama_penilai = ketua pembimbing).
-                // Jumlah slot disesuaikan otomatis dengan isi template.
-                $this->embedAllSkSignaturesAvailable($docxPath, [
-                    $ttdPembimbingUtama, $ttdKo1, $ttdKo2,     // 1-3: Pembimbing 1, 2, 3
-                    $ttdPembimbingUtama,                       // 4: Pembimbing (footer)
-                    $ttdKetuaSidang,
-                    $this->signatureBinary($penguji1_223),
-                    $this->signatureBinary($penguji2_223),
-                    $ttdKaprodi,
-                    $ttdKetuaSidang,
-                ]);
+                $penilai223Tesis1 = $allTimSidang->values();
+                $sigs223Tesis1 = [];
+                for ($i = 0; $i < 4; $i++) {
+                    $sigs223Tesis1[] = $this->signatureBinary($penilai223Tesis1->get($i));
+                }
+                $sigs223Tesis1[] = $ttdPembimbingUtama;
+                $this->embedAllSkSignaturesAvailable($docxPath, $sigs223Tesis1);
             }
         } elseif ($isBa225Tesis2) {
             // BA Tesis II 225/226: 4 slot ${signature} pada tabel Tim Penilai (+ Ketua Sidang & Kaprodi jika ada di template)
@@ -6367,15 +6381,36 @@ class CetakController extends Controller
         $cb = fn(bool $on) => $on ? '☑ ' : '☐ ';
 
         // --- Status publikasi (Submitt / Under review / Publish) ---
-        if (str_contains($xml, 'Status publikasi :')) {
-            $sub = $cb(strtolower(trim((string) ($publikasi['Submitt'] ?? 't'))) === 'y');
-            $und = $cb(strtolower(trim((string) ($publikasi['Under Review'] ?? 't'))) === 'y');
-            $pub = $cb(strtolower(trim((string) ($publikasi['Publish'] ?? 't'))) === 'y');
-            $xml = preg_replace(
-                '/>Status publikasi :\s+Submitt\s+Under review\s+Publish</u',
-                '>Status publikasi :        ' . $sub . 'Submitt                 ' . $und . 'Under review                 ' . $pub . 'Publish<',
-                $xml
-            );
+        // Gunakan DOMDocument agar tetap cocok meski teks terpecah antar <w:t> run.
+        $subOn = strtolower(trim((string) ($publikasi['Submitt'] ?? $publikasi['Submit'] ?? 't'))) === 'y';
+        $undOn = strtolower(trim((string) ($publikasi['Under Review'] ?? $publikasi['Under review'] ?? 't'))) === 'y';
+        $pubOn = strtolower(trim((string) ($publikasi['Publish'] ?? 't'))) === 'y';
+        if (str_contains($xml, 'Status publikasi')) {
+            $domPub = new \DOMDocument();
+            $domPub->preserveWhiteSpace = true;
+            $domPub->formatOutput = false;
+            if (@$domPub->loadXML($xml)) {
+                $xpPub = new \DOMXPath($domPub);
+                $xpPub->registerNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main');
+                foreach ($xpPub->query('//w:p') as $pPub) {
+                    $fullPub = $pPub->textContent;
+                    if (stripos($fullPub, 'Status publikasi') === false) {
+                        continue;
+                    }
+                    $tNodes = $xpPub->query('.//w:t', $pPub);
+                    foreach ($tNodes as $tNode) {
+                        $val = $tNode->nodeValue;
+                        $val = preg_replace('/[☐☑]\s*(Submitt?)\b/iu', '$1', $val);
+                        $val = preg_replace('/[☐☑]\s*(Under\s+review)\b/iu', '$1', $val);
+                        $val = preg_replace('/[☐☑]\s*(Publish)\b/iu', '$1', $val);
+                        $val = preg_replace('/\b(Submitt?)\b/iu', $cb($subOn) . '$1', $val, 1);
+                        $val = preg_replace('/\b(Under\s+review)\b/iu', $cb($undOn) . '$1', $val, 1);
+                        $val = preg_replace('/\b(Publish)\b/iu', $cb($pubOn) . '$1', $val, 1);
+                        $tNode->nodeValue = $val;
+                    }
+                }
+                $xml = $domPub->saveXML();
+            }
         }
 
         // --- Opsi kelulusan: label teks terpecah antar <w:r> (LULUS / TIDAK LULUS Sidang Magister) ---
@@ -6633,12 +6668,16 @@ class CetakController extends Controller
             $t = $allTimSidang->get($i);
             $tp->setValue('nama_tim_' . ($i + 1),   $t?->NAMA ?? '-');
             $tp->setValue('status_tim_' . ($i + 1), $t?->status_tim_sidang ?? '-');
-            $dhTtdMap['ttd_tim_' . ($i + 1)] = $this->signatureBinary($t);
+            $dhTtdMap['ttd_tim_' . ($i + 1)] = $isS1 ? null : $this->signatureBinary($t);
             $dhTtdEmpty['ttd_tim_' . ($i + 1)] = '';
         }
-        $ttdKetuaDh = $this->signatureBinary($ketuaSidang ?? $ketuaPembimbing);
+        $ttdKetuaDh = $isS1 ? null : $this->signatureBinary($ketuaSidang ?? $ketuaPembimbing);
         $dhTtdMap['ttd_ketua_sidang'] = $ttdKetuaDh;
         $dhTtdMap['signature']        = $ttdKetuaDh;
+        if ($isS1) {
+            $dhTtdEmpty['ttd_ketua_sidang'] = '';
+            $dhTtdEmpty['signature']        = '';
+        }
 
         $filename = 'Daftar_Hadir_' . str_replace(' ', '_', $tahapan) . '_' . $idJudul . '_' . time() . '.docx';
         $docxPath = storage_path('app/uploads/' . $filename);
