@@ -29,12 +29,12 @@ class MahasiswaController extends Controller
         // dihitung, jadi query S1/S2 tidak ikut menghitung tahapan S3.
         $stagesByStrata = [
             'S1' => [
-                ['key' => 'tahap1', 'tahapan' => 'TA I',  'label' => 'TA I'],
-                ['key' => 'tahap2', 'tahapan' => 'TA II', 'label' => 'TA II'],
+                ['key' => 'tahap1', 'tahapan' => 'TA I',  'label' => 'TA I (Proposal)'],
+                ['key' => 'tahap2', 'tahapan' => 'TA II', 'label' => 'TA II (Sidang TA)'],
             ],
             'S2' => [
-                ['key' => 'tesis1', 'tahapan' => 'Tesis I',  'label' => 'Tesis I'],
-                ['key' => 'tesis2', 'tahapan' => 'Tesis II', 'label' => 'Tesis II'],
+                ['key' => 'tesis1', 'tahapan' => 'Tesis I',  'label' => 'Tesis I (Proposal)'],
+                ['key' => 'tesis2', 'tahapan' => 'Tesis II', 'label' => 'Tesis II (Sidang Magister)'],
             ],
             'S3' => S3Tahapan::stages($isPer43),
         ];

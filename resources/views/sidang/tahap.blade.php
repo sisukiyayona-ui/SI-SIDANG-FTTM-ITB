@@ -846,7 +846,7 @@
                             @endif
                             </div>
                         </div>
-                        @unless($isProdi123 || $isKetuaSidangTim)
+                        @unless($isProdi123)
                         <div class="d-flex align-items-center flex-wrap" id="nilaiRataRataReportWrap" style="gap: 10px;">
                             <span class="font-weight-bold" style="font-size: 13px;">Nilai Rata-rata</span>
                             <input type="text" id="nilaiRataRataReport" class="form-control form-control-sm border-dark rounded-0 text-center font-weight-bold bg-light" style="width: 90px;" value="-" readonly {{ (!$isTuProdiAtauAdmin && !$isKetuaSidangTim) ? 'disabled' : '' }}>
@@ -1768,7 +1768,7 @@
                                         </div>
                                     </div>
                                 </div>
-                                @unless($isProdi123 || $isKetuaSidangTim)
+                                @unless($isProdi123)
                                 <div class="d-flex align-items-center flex-wrap" id="nilaiRataRataTahap2Wrap" style="gap: 10px;">
                                     <span class="font-weight-bold" style="font-size: 13px;">Nilai Rata-rata</span>
                                     <input type="text" id="nilaiRataRataTahap2" class="form-control form-control-sm border-dark rounded-0 text-center font-weight-bold bg-light" style="width: 90px;" value="-" readonly {{ (!$isTuProdiAtauAdmin && !$isKetuaSidangTim) ? 'disabled' : '' }}>

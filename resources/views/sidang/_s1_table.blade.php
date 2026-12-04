@@ -62,8 +62,8 @@ if (!function_exists('s1StatusOptions')) {
             <th class="align-middle">Nama</th>
             <th class="align-middle">Judul</th>
             <th class="align-middle">Prodi</th>
-            <th class="align-middle">TA I</th>
-            <th class="align-middle">TA II</th>
+            <th class="align-middle">TA I (Proposal)</th>
+            <th class="align-middle">TA II (Sidang TA)</th>
         </tr>
         <tr class="tracking-filter-row">
             <th></th>
