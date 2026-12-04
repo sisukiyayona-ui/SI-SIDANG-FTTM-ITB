@@ -489,6 +489,13 @@ class PenilaianController extends Controller
                 ], 403);
             }
 
+            if (! $isPengelola && \App\Services\PenilaianSelesai::terkunci($ajuan)) {
+                return response()->json([
+                    'success' => false,
+                    'error' => 'Nilai sudah dikunci. Hubungi TU Prodi untuk membukanya kembali.',
+                ], 403);
+            }
+
             // 1. Tentukan peran penilai yang mengunci. Hak kunci nilai milik
             //    Ketua Sidang (dulu Ketua Pembimbing).
             $timSidang = $idTimSidang ? TTimSidang::find($idTimSidang) : null;

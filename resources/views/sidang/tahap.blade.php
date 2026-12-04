@@ -865,7 +865,7 @@
                             @if($isNilaiTerkunci)
                             <span class="badge bg-success mr-2 px-2 py-1" style="font-size: 12px;"><i class="fas fa-lock mr-1"></i> Nilai Terkunci</span>
                             @endif
-                            <span class="lock-nilai-wrap" id="lockNilaiBtnWrap" @if($isGateLockNilai) style="display:none;" @endif data-toggle="tooltip" data-placement="top" data-container="body" data-html="true" data-template='<div class="tooltip lock-nilai-tooltip" role="tooltip"><div class="tooltip-inner text-left">{0}</div></div>' tabindex="0" title="Kunci Nilai"><button type="button" id="lockNilaiBtn" class="btn btn-sm btn-success mr-2 px-2 py-0" onclick="lockNilai('{{ $tahapan }}', 'penilaianReportBody', 'statusLulusDisplay', 'lockNilaiBtn')" title="Kunci Nilai" @if($isGateLockNilai) data-lock-gate="1" style="display:none;" @endif><i class="fas fa-lock"></i> Kunci Nilai</button></span>
+                            <span class="lock-nilai-wrap" id="lockNilaiBtnWrap" @if($isGateLockNilai) style="display:none;" @endif data-toggle="tooltip" data-placement="top" data-container="body" data-html="true" data-template='<div class="tooltip lock-nilai-tooltip" role="tooltip"><div class="tooltip-inner text-left">{0}</div></div>' tabindex="0" title="Kunci Nilai"><button type="button" id="lockNilaiBtn" class="btn btn-sm btn-success mr-2 px-2 py-0" onclick="lockNilai('{{ $tahapan }}', 'penilaianReportBody', 'statusLulusDisplay', 'lockNilaiBtn')" title="Kunci Nilai" {{ $isNilaiTerkunciUi ? 'disabled' : '' }} @if($isGateLockNilai) data-lock-gate="1" style="display:none;" @endif><i class="fas fa-lock"></i> Kunci Nilai</button></span>
                             <button type="button" id="saveStatusKetuaBtn" class="btn btn-sm btn-outline-secondary px-3" style="display:none;" onclick="saveStatusLulusFrom('statusLulusDisplay')"><i class="fas fa-save mr-1"></i> Simpan Status</button>
                             <button type="button" id="savePenilaianBtn" class="btn btn-primary" style="font-size: 14px;" onclick="savePenilaianTahap1()" {{ $isNilaiTerkunciUi ? 'disabled' : '' }}>Simpan</button>
                         </div>
@@ -1789,12 +1789,12 @@
                                     @endif
                                     @if(($isKetuaSidangTim && $strataView === 'S2') || ($isTuProdiAtauAdmin && $strataView === 'S2'))
                                     {{-- S2 TU Prodi / Ketua Sidang: Kunci Nilai muncul saat Ketua Sidang dipilih (via syncLockNilaiGate), Simpan untuk penilai lain --}}
-                                    <span class="lock-nilai-wrap" id="lockNilaiTahap2BtnWrap" data-toggle="tooltip" data-placement="top" data-container="body" data-html="true" data-template='<div class="tooltip lock-nilai-tooltip" role="tooltip"><div class="tooltip-inner text-left">{0}</div></div>' tabindex="0" title="Kunci Nilai"><button type="button" id="lockNilaiTahap2Btn" class="btn btn-sm btn-success mr-2 px-3" onclick="lockNilai('{{ $tahapan }}', 'penilaianTahap2Body', 'statusLulusTahap2', 'lockNilaiTahap2Btn')" {{ $isKppsGateBlocking ? 'disabled' : '' }} title="{{ $isKppsGateBlocking ? e($pesanKppsGate) : 'Kunci Nilai' }}" data-lock-gate="1" style="display:none;"><i class="fas fa-lock mr-1"></i> Kunci Nilai</button></span>
-                                    <button type="button" id="savePenilaianTahap2Btn" class="btn btn-sm btn-primary px-3" onclick="savePenilaianTahap2()"><i class="fas fa-save mr-1"></i> Simpan</button>
+                                    <span class="lock-nilai-wrap" id="lockNilaiTahap2BtnWrap" data-toggle="tooltip" data-placement="top" data-container="body" data-html="true" data-template='<div class="tooltip lock-nilai-tooltip" role="tooltip"><div class="tooltip-inner text-left">{0}</div></div>' tabindex="0" title="Kunci Nilai"><button type="button" id="lockNilaiTahap2Btn" class="btn btn-sm btn-success mr-2 px-3" onclick="lockNilai('{{ $tahapan }}', 'penilaianTahap2Body', 'statusLulusTahap2', 'lockNilaiTahap2Btn')" {{ ($isKppsGateBlocking || $isNilaiTerkunciUi) ? 'disabled' : '' }} title="{{ $isKppsGateBlocking ? e($pesanKppsGate) : 'Kunci Nilai' }}" data-lock-gate="1" style="display:none;"><i class="fas fa-lock mr-1"></i> Kunci Nilai</button></span>
+                                    <button type="button" id="savePenilaianTahap2Btn" class="btn btn-sm btn-primary px-3" onclick="savePenilaianTahap2()" {{ $isNilaiTerkunciUi ? 'disabled' : '' }}><i class="fas fa-save mr-1"></i> Simpan</button>
                                     @elseif($isTuProdiAtauAdmin || $isKetuaSidangTim)
-                                    <span class="lock-nilai-wrap" id="lockNilaiTahap2BtnWrap" data-toggle="tooltip" data-placement="top" data-container="body" data-html="true" data-template='<div class="tooltip lock-nilai-tooltip" role="tooltip"><div class="tooltip-inner text-left">{0}</div></div>' tabindex="0" title="Kunci Nilai"><button type="button" id="lockNilaiTahap2Btn" class="btn btn-sm btn-success mr-2 px-3" onclick="lockNilai('{{ $tahapan }}', 'penilaianTahap2Body', 'statusLulusTahap2', 'lockNilaiTahap2Btn')" {{ $isKppsGateBlocking ? 'disabled' : '' }} title="{{ $isKppsGateBlocking ? e($pesanKppsGate) : 'Kunci Nilai' }}" @if($isGateLockNilai) data-lock-gate="1" style="display:none;" @endif><i class="fas fa-lock mr-1"></i> Kunci Nilai</button></span>
+                                    <span class="lock-nilai-wrap" id="lockNilaiTahap2BtnWrap" data-toggle="tooltip" data-placement="top" data-container="body" data-html="true" data-template='<div class="tooltip lock-nilai-tooltip" role="tooltip"><div class="tooltip-inner text-left">{0}</div></div>' tabindex="0" title="Kunci Nilai"><button type="button" id="lockNilaiTahap2Btn" class="btn btn-sm btn-success mr-2 px-3" onclick="lockNilai('{{ $tahapan }}', 'penilaianTahap2Body', 'statusLulusTahap2', 'lockNilaiTahap2Btn')" {{ ($isKppsGateBlocking || $isNilaiTerkunciUi) ? 'disabled' : '' }} title="{{ $isKppsGateBlocking ? e($pesanKppsGate) : 'Kunci Nilai' }}" @if($isGateLockNilai) data-lock-gate="1" style="display:none;" @endif><i class="fas fa-lock mr-1"></i> Kunci Nilai</button></span>
                                     <button type="button" id="saveStatusKetuaTahap2Btn" class="btn btn-sm btn-outline-secondary px-3" style="display:none;" onclick="saveStatusLulusTahap2()"><i class="fas fa-save mr-1"></i> Simpan Status</button>
-                                    <button type="button" id="savePenilaianTahap2Btn" class="btn btn-sm btn-primary px-3" onclick="savePenilaianTahap2()"><i class="fas fa-save mr-1"></i> Simpan</button>
+                                    <button type="button" id="savePenilaianTahap2Btn" class="btn btn-sm btn-primary px-3" onclick="savePenilaianTahap2()" {{ $isNilaiTerkunciUi ? 'disabled' : '' }}><i class="fas fa-save mr-1"></i> Simpan</button>
                                     @else
                                     <button type="button" id="savePenilaianTahap2Btn" class="btn btn-sm btn-primary px-3" onclick="savePenilaianTahap2()" @if($isNilaiTerkunciUi || $isKppsGateBlocking) disabled @endif @if($isKppsGateBlocking) title="{{ $pesanKppsGate }}" @endif><i class="fas fa-save mr-1"></i> Simpan</button>
                                     @endif
@@ -4349,8 +4349,9 @@ function syncLockNilaiGate(selectId, btnId) {
         if (sk) sk.style.display = 'none';
     });
 
-    // S2 (atau Ketua Sidang): aktifkan Status Kelulusan & Nilai Huruf hanya saat Penilai terpilih = Ketua Sidang
-    if ((isS2 || isKetuaSidangLogin) && tampil) {
+    // S2 (atau Ketua Sidang): aktifkan Status Kelulusan & Nilai Huruf hanya saat Penilai terpilih = Ketua Sidang dan nilai belum terkunci
+    var bolehBukaStatus = tampil && !isNilaiTerkunciUi;
+    if ((isS2 || isKetuaSidangLogin) && bolehBukaStatus) {
         ['statusLulusTahap2', 'statusLulusDisplay'].forEach(function(id) {
             var el = document.getElementById(id);
             if (el) el.disabled = false;
@@ -4361,7 +4362,7 @@ function syncLockNilaiGate(selectId, btnId) {
             var el = document.getElementById(id);
             if (el) el.disabled = false;
         });
-    } else if ((isS2 || isKetuaSidangLogin) && !tampil) {
+    } else if ((isS2 || isKetuaSidangLogin) && !bolehBukaStatus) {
         // Ketika bukan Ketua Sidang, kembalikan ke disabled
         ['statusLulusTahap2', 'statusLulusDisplay'].forEach(function(id) {
             var el = document.getElementById(id);
@@ -4431,6 +4432,13 @@ function toggleLockButton(tbodyId, btnId) {
     var statusLulusId = statusLulusIdForTbody(tbodyId);
     var isKetuaDipilih = isPenilaiKetuaSidang(selectPenilaiEl(btnId));
 
+    if (isNilaiTerkunciUi) {
+        btn.disabled = true;
+        setLockNilaiTooltip(btnId, 'Nilai sudah dikunci.');
+        syncStatusKelulusanForPenilai(statusLulusId, false);
+        return;
+    }
+
     if (isS2 && isNilaiTerkunci && !isTUPandi) {
         btn.disabled = true;
         setLockNilaiTooltip(btnId, 'Nilai sudah dikunci oleh Ketua Sidang.');
@@ -4456,7 +4464,7 @@ function toggleLockButton(tbodyId, btnId) {
     var kunciPeranKetua = (isKetuaSidangLogin && !isLockGateActive)
         || (isLockGateActive && isPenilaiKetuaSidang(selectPenilaiEl(btnId)));
     if (kunciPeranKetua) {
-        var lengkapKetua = !!(KELENGKAPAN_NILAI && KELENGKAPAN_NILAI.lengkap);
+        var lengkapKetua = isTUPandi || !!(KELENGKAPAN_NILAI && KELENGKAPAN_NILAI.lengkap);
         btn.disabled = !lengkapKetua;
         // Status Kelulusan HARUS aktif saat penilai = Ketua Sidang
         syncStatusKelulusanForPenilai(statusLulusId, true);
