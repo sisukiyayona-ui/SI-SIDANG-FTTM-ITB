@@ -100,7 +100,16 @@ class PenilaianController extends Controller
         $nilaiRule = \App\Services\NilaiSidang::rule($kodeProdi);
         $nilaiNumericMsg = \App\Services\NilaiSidang::message($kodeProdi);
 
-        $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
+        $inputData = $request->all();
+        if (\App\Services\NilaiSidang::mode($kodeProdi) === \App\Services\NilaiSidang::MODE_121 && isset($inputData['penilaian']) && is_array($inputData['penilaian'])) {
+            foreach ($inputData['penilaian'] as $k => $row) {
+                if (isset($row['nilai']) && trim((string) $row['nilai']) !== '') {
+                    $inputData['penilaian'][$k]['nilai'] = (string) (float) str_replace(',', '.', trim((string) $row['nilai']));
+                }
+            }
+        }
+
+        $validator = \Illuminate\Support\Facades\Validator::make($inputData, [
             'id_judul' => 'required',
             'tahapan_sidang' => 'required',
             'id_tim_sidang' => 'required',
@@ -113,6 +122,7 @@ class PenilaianController extends Controller
             'penilaian.*.nilai.min' => $nilaiNumericMsg,
             'penilaian.*.nilai.max' => $nilaiNumericMsg,
             'penilaian.*.nilai.numeric' => $nilaiNumericMsg,
+            'penilaian.*.nilai.in' => $nilaiNumericMsg,
             'penilaian.*.nilai.in' => $nilaiNumericMsg,
         ], [
             'id_judul' => 'ID Judul',

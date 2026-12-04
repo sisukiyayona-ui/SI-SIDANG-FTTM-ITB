@@ -164,7 +164,9 @@ class CetakController extends Controller
     {
         $kp = trim((string) $kodeProdi);
 
-        if ($kp === '122') {
+        if ($kp === '121') {
+            return base_path('template/S1/Lembar Penilaian TA tambang 121 TEMPLATE.docx');
+        } elseif ($kp === '122') {
             return base_path('template/S1/Lembar Penilai an TA1 TA 2 prodi 122 TEMPLATE.docx');
         } elseif ($kp === '123') {
             return base_path('template/S1/penilaian TA I dan II prodi 123 TG TEMPLATE.docx');
@@ -398,7 +400,7 @@ class CetakController extends Controller
         $isSidangDoktor = preg_match('/^tahap\s+iv$/', $tNormal) === 1 || $tNormal === 'sidang doktor';
         $isS1 = strtoupper((string) ($ajuan->STRATA ?? '')) === 'S1';
         $isS2 = strtoupper((string) ($ajuan->STRATA ?? '')) === 'S2';
-        $isS1Form = $isS1 && !$isSk && !$isSidangDoktor && in_array(trim((string) $kodeProdi), ['122', '123', '125'], true);
+        $isS1Form = $isS1 && !$isSk && !$isSidangDoktor && in_array(trim((string) $kodeProdi), ['121', '122', '123', '125'], true);
 
         // Kode MK dari Data Master Mata Kuliah Prodi (t_mk_prodi):
         // dicocokkan dengan prodi mahasiswa + tahapan yang dicetak (SK/S2).
@@ -659,7 +661,61 @@ class CetakController extends Controller
                 $tp->setValue('ruang_sidang',      $ajuan->ruang_sidang ?? '-');
                 $tp->setValue('status_tim_sidang', $statusTimS1);
 
-                if ($kpS1 === '122') {
+                if ($kpS1 === '121') {
+                    $tp->setValue('alamat_prodi', $prodiS1?->ALAMAT ?? '-');
+                    $tp->setValue('tlp_prodi',    $prodiS1?->TLP ?? '-');
+                    $tp->setValue('fax_prodi',    $prodiS1?->FAX ?? $prodiS1?->fax ?? '-');
+                    $tp->setValue('email_prodi',  $prodiS1?->EMAIL ?? '-');
+                    $tp->setValue('web_prodi',    $prodiS1?->WEB ?? $prodiS1?->web ?? '-');
+
+                    $avgTim121 = function ($timRow) use ($idJudul, $tahapan): ?float {
+                        if (!$timRow) {
+                            return null;
+                        }
+                        $vals = TPenilaian::where('ID_JUDUL', $idJudul)
+                            ->where('TAHAPAN_SIDANG', $tahapan)
+                            ->where('ID_TIM_SIDANG', $timRow->id)
+                            ->pluck('NILAI')
+                            ->filter(fn($v) => $v !== null && $v !== '' && is_numeric($v))
+                            ->map(fn($v) => (float) $v);
+                        return $vals->isNotEmpty() ? ($vals->sum() / $vals->count()) : null;
+                    };
+
+                    $pemb121 = $ketuaPembimbing ?? $allTimSidang->first(fn($t) => str_contains(strtolower($t->status_tim_sidang ?? ''), 'pembimbing'));
+                    $pengujis121 = $allTimSidang->filter(fn($t) => str_contains(strtolower($t->status_tim_sidang ?? ''), 'penguji'))->values();
+
+                    $nilaiSkripsi121 = $avgTim121($pemb121);
+                    $tp->setValue('nilai_skripsi', $nilaiSkripsi121 !== null ? number_format($nilaiSkripsi121, 2, ',', '.') : '-');
+
+                    $pengujiVals121 = [];
+                    for ($i = 0; $i < 3; $i++) {
+                        $valPeng = $avgTim121($pengujis121->get($i));
+                        $tp->setValue('nilai_penguji_' . ($i + 1), $valPeng !== null ? number_format($valPeng, 2, ',', '.') : '-');
+                        if ($valPeng !== null) {
+                            $pengujiVals121[] = $valPeng;
+                        }
+                    }
+
+                    $rataSidang121 = !empty($pengujiVals121) ? (array_sum($pengujiVals121) / count($pengujiVals121)) : null;
+                    $huruf121 = '-';
+                    if ($rataSidang121 !== null) {
+                        if ($rataSidang121 >= 3.75) {
+                            $huruf121 = 'A';
+                        } elseif ($rataSidang121 >= 3.25) {
+                            $huruf121 = 'AB';
+                        } elseif ($rataSidang121 >= 2.75) {
+                            $huruf121 = 'B';
+                        } elseif ($rataSidang121 >= 2.25) {
+                            $huruf121 = 'BC';
+                        } elseif ($rataSidang121 >= 1.75) {
+                            $huruf121 = 'C';
+                        } else {
+                            $huruf121 = 'D';
+                        }
+                    }
+                    $tp->setValue('nilai_rata2_sidang', $rataSidang121 !== null ? number_format($rataSidang121, 2, ',', '.') : '-');
+                    $tp->setValue('huruf_rata2', $huruf121);
+                } elseif ($kpS1 === '122') {
                     $textRows122 = [];
                     $nilaiRows122 = [];
                     foreach ($penilaianRows as $r) {
@@ -878,7 +934,7 @@ class CetakController extends Controller
         // Sisipkan tanda tangan penilai (base64 dari t_user.SIGNATURE).
         // S1 Prodi 125 Publikasi sudah memakai 2 slot khusus ($pub125Signatures),
         // sedangkan Lembar Penilaian Skripsi/Sidang Prodi 125 memang tidak memiliki tanda tangan.
-        $isS1Prodi125Form = $isS1Form && trim((string) $kodeProdi) === '125';
+        $isS1Prodi125Form = $isS1Form && in_array(trim((string) $kodeProdi), ['121', '125'], true);
         if (!$isForm125Publikasi && !$isS1Prodi125Form) {
             $this->embedSignature($docxPath, $timSidangRecord?->id_user_penilai, $penilaiNip, $penilaiNama, $isS2 ? 90 : 110, $isS2 ? 40 : 55);
             // Bila penilai tidak punya tanda tangan tersimpan, buang sisa ${signature}

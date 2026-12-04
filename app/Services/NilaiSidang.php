@@ -12,9 +12,17 @@ namespace App\Services;
 class NilaiSidang
 {
     public const HURUF = ['A', 'AB', 'B', 'BC', 'C', 'D'];
+    public const SKALA_121 = [
+        '4'   => '4',
+        '3.5' => '3,5',
+        '3'   => '3',
+        '2.5' => '2,5',
+        '2'   => '2',
+    ];
 
     public const MODE_HURUF = 'huruf';
     public const MODE_100 = '100';
+    public const MODE_121 = 'skala_121';
     public const MODE_5 = '5';
 
     public static function mode($kodeProdi): string
@@ -23,6 +31,10 @@ class NilaiSidang
 
         if ($kode === '123') {
             return self::MODE_HURUF;
+        }
+
+        if ($kode === '121') {
+            return self::MODE_121;
         }
 
         if ($kode === '124' || $kode === '125') {
@@ -40,7 +52,14 @@ class NilaiSidang
     /** Batas atas nilai numerik. */
     public static function max($kodeProdi): int
     {
-        return self::mode($kodeProdi) === self::MODE_100 ? 100 : 5;
+        $mode = self::mode($kodeProdi);
+        if ($mode === self::MODE_100) {
+            return 100;
+        }
+        if ($mode === self::MODE_121) {
+            return 4;
+        }
+        return 5;
     }
 
     /** Aturan validasi untuk satu sel nilai. */
@@ -50,6 +69,10 @@ class NilaiSidang
             return ($required ? 'required' : 'nullable') . '|in:' . implode(',', self::HURUF);
         }
 
+        if (self::mode($kodeProdi) === self::MODE_121) {
+            return ($required ? 'required' : 'nullable') . '|in:' . implode(',', array_keys(self::SKALA_121));
+        }
+
         return ($required ? 'required' : 'nullable') . '|numeric|min:1|max:' . self::max($kodeProdi);
     }
 
@@ -57,6 +80,10 @@ class NilaiSidang
     {
         if (self::isHuruf($kodeProdi)) {
             return 'Nilai huruf harus salah satu: A, AB, B, BC, C, D.';
+        }
+
+        if (self::mode($kodeProdi) === self::MODE_121) {
+            return 'Nilai harus salah satu: 4, 3,5, 3, 2,5, 2.';
         }
 
         return 'Nilai harus berupa angka antara 1 dan ' . self::max($kodeProdi) . '.';
@@ -86,6 +113,10 @@ class NilaiSidang
 
         if (! is_numeric($value)) {
             return false;
+        }
+
+        if (self::mode($kodeProdi) === self::MODE_121) {
+            return in_array((string) (float) str_replace(',', '.', $value), array_keys(self::SKALA_121), true);
         }
 
         return (float) $value >= 1 && (float) $value <= self::max($kodeProdi);

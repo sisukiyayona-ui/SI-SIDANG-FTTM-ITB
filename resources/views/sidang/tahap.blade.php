@@ -246,6 +246,7 @@
         $nilaiMode = \App\Services\NilaiSidang::mode($kodeProdi);
         $isProdi123 = $nilaiMode === \App\Services\NilaiSidang::MODE_HURUF; // nilai huruf + status per baris
         $isProdi124 = $nilaiMode === \App\Services\NilaiSidang::MODE_100;   // nilai 1 - 100
+        $isProdi121 = $nilaiMode === \App\Services\NilaiSidang::MODE_121 && strtoupper(trim((string) $strataView)) === 'S1' && in_array(strtoupper(trim((string) $tahapan)), ['TA I', 'TA II'], true);
         $isProdi125 = trim((string) $kodeProdi) === '125';
         $isProdi125S1 = $isProdi125 && strtoupper(trim((string) $strataView)) === 'S1';
         $ajuanIp = $ajuan->IP ?? $ajuan->ip ?? '';
@@ -728,6 +729,13 @@
                                                         <option value="{{ $huruf }}">{{ $huruf }}</option>
                                                         @endforeach
                                                     </select>
+                                                    @elseif($isProdi121)
+                                                    <select class="form-control form-control-sm nilai-input" style="width: 80px; margin: auto;">
+                                                        <option value="">Pilih</option>
+                                                        @foreach(\App\Services\NilaiSidang::SKALA_121 as $optVal => $optLabel)
+                                                        <option value="{{ $optVal }}">{{ $optLabel }}</option>
+                                                        @endforeach
+                                                    </select>
                                                     @else
                                                     <input type="text" inputmode="decimal" class="form-control form-control-sm nilai-input" style="width: 80px; margin: auto;" value="" min="1" max="{{ $isProdi124 ? 100 : 5 }}">
                                                     @endif
@@ -764,6 +772,14 @@
                                                             <option value="">Pilih</option>
                                                             @foreach(\App\Services\NilaiSidang::HURUF as $huruf)
                                                             <option value="{{ $huruf }}" {{ $existingHuruf === $huruf ? 'selected' : '' }}>{{ $huruf }}</option>
+                                                            @endforeach
+                                                        </select>
+                                                        @elseif($isProdi121)
+                                                        @php $existing121 = $existing->Nilai === null ? '' : (string) (float) str_replace(',', '.', (string) $existing->Nilai); @endphp
+                                                        <select class="form-control form-control-sm nilai-input" style="width: 80px; margin: auto;">
+                                                            <option value="">Pilih</option>
+                                                            @foreach(\App\Services\NilaiSidang::SKALA_121 as $optVal => $optLabel)
+                                                            <option value="{{ $optVal }}" {{ $existing121 === $optVal ? 'selected' : '' }}>{{ $optLabel }}</option>
                                                             @endforeach
                                                         </select>
                                                         @else
@@ -1512,10 +1528,14 @@
                                     @if(strtolower($tahapan) === 'tesis ii')
                                     <button type="button" id="publikasiBtn" class="btn btn-sm btn-outline-primary" onclick="openPublikasiForm()" {{ !$isTuProdiAtauAdmin ? 'disabled' : '' }} title="{{ !$isTuProdiAtauAdmin ? 'Hanya TU Prodi/Admin yang dapat mengisi' : 'Input Status Publikasi' }}"><i class="fas fa-file-alt mr-1"></i> Publikasi</button>
                                     <button type="button" class="btn btn-sm btn-outline-primary ml-1" onclick="cetakForm()"><i class="fas fa-print mr-1"></i> Cetak Penilaian</button>
+                                    @if(trim((string) ($kodeProdi ?? '')) !== '121')
                                     <button type="button" class="btn btn-sm btn-outline-primary ml-1" onclick="cetakBeritaAcara()"><i class="fas fa-file-signature mr-1"></i> BA Sidang</button>
+                                    @endif
                                     @else
                                     <button type="button" class="btn btn-sm btn-outline-primary" onclick="cetakForm()"><i class="fas fa-print mr-1"></i> Cetak Penilaian</button>
+                                    @if(trim((string) ($kodeProdi ?? '')) !== '121')
                                     <button type="button" class="btn btn-sm btn-outline-primary ml-1" onclick="cetakBeritaAcara()"><i class="fas fa-file-signature mr-1"></i> BA Sidang</button>
+                                    @endif
                                     @endif
                                     @if(strtolower($tahapan) === 'tahap iv')
                                     <button type="button" id="akademikBtn" class="btn btn-sm btn-outline-primary ml-1" onclick="openAkademikForm()" {{ session('auth_user.role') !== 'TU Prodi' ? 'disabled' : '' }} title="{{ session('auth_user.role') !== 'TU Prodi' ? 'Hanya TU Prodi yang dapat mengisi' : '' }}"><i class="fas fa-graduation-cap mr-1"></i> Capaian Akademik</button>
@@ -1599,6 +1619,13 @@
                                                         </select>
                                                     @elseif($isProdi124)
                                                         <input type="number" inputmode="decimal" class="form-control form-control-sm nilai-input" style="width: 80px; margin: auto;" name="penilaian[{{ $rowNum }}][nilai]" value="" min="1" max="100" {{ $isS2ScoreReadOnly || $isS2PenilaianBlocked || $isNilaiTerkunciUi ? 'disabled' : '' }}>
+                                                    @elseif($isProdi121)
+                                                        <select name="penilaian[{{ $rowNum }}][nilai]" class="form-control form-control-sm nilai-input" style="width: 80px; margin: auto;" {{ $isS2ScoreReadOnly || $isS2PenilaianBlocked || $isNilaiTerkunciUi ? 'disabled' : '' }}>
+                                                            <option value="">Pilih</option>
+                                                            @foreach(\App\Services\NilaiSidang::SKALA_121 as $optVal => $optLabel)
+                                                                <option value="{{ $optVal }}">{{ $optLabel }}</option>
+                                                            @endforeach
+                                                        </select>
                                                     @else
                                                         <input type="text" inputmode="decimal" class="form-control form-control-sm nilai-input" style="width: 80px; margin: auto;" name="penilaian[{{ $rowNum }}][nilai]" value="" min="1" max="5" {{ $isS2ScoreReadOnly || $isS2PenilaianBlocked || $isNilaiTerkunciUi ? 'disabled' : '' }}>
                                                     @endif
@@ -1648,6 +1675,14 @@
                                                         </select>
                                                     @elseif($isProdi124)
                                                         <input type="number" inputmode="decimal" class="form-control form-control-sm nilai-input" style="width: 80px; margin: auto;" name="penilaian[{{ $rowNum }}][nilai]" value="{{ $existing->Nilai === null ? '' : (float) $existing->Nilai }}" min="1" max="100" {{ $isS2ScoreReadOnly || $isS2PenilaianBlocked || $isNilaiTerkunciUi ? 'disabled' : '' }}>
+                                                    @elseif($isProdi121)
+                                                        @php $existing121 = $existing->Nilai === null ? '' : (string) (float) str_replace(',', '.', (string) $existing->Nilai); @endphp
+                                                        <select name="penilaian[{{ $rowNum }}][nilai]" class="form-control form-control-sm nilai-input" style="width: 80px; margin: auto;" {{ $isS2ScoreReadOnly || $isS2PenilaianBlocked || $isNilaiTerkunciUi ? 'disabled' : '' }}>
+                                                            <option value="">Pilih</option>
+                                                            @foreach(\App\Services\NilaiSidang::SKALA_121 as $optVal => $optLabel)
+                                                                <option value="{{ $optVal }}" {{ $existing121 === $optVal ? 'selected' : '' }}>{{ $optLabel }}</option>
+                                                            @endforeach
+                                                        </select>
                                                     @else
                                                         <input type="text" inputmode="decimal" class="form-control form-control-sm nilai-input" style="width: 80px; margin: auto;" name="penilaian[{{ $rowNum }}][nilai]" value="{{ str_replace('.', ',', (string) $existing->Nilai) }}" min="1" max="5" {{ $isS2ScoreReadOnly || $isS2PenilaianBlocked || $isNilaiTerkunciUi ? 'disabled' : '' }}>
                                                     @endif
@@ -2339,6 +2374,14 @@
                                                             <option value="{{ $huruf }}" {{ $existingHuruf === $huruf ? 'selected' : '' }}>{{ $huruf }}</option>
                                                             @endforeach
                                                         </select>
+                                                        @elseif($isProdi121)
+                                                        @php $existing121 = $nilai->Nilai === null ? '' : (string) (float) str_replace(',', '.', (string) $nilai->Nilai); @endphp
+                                                        <select name="penilaian[{{ $idx }}][nilai]" class="form-control form-control-sm nilai-input" style="width: 70px; margin: auto;" {{ $isS2ScoreReadOnly || $isS2PenilaianBlocked || $isNilaiTerkunciUi ? 'disabled' : '' }}>
+                                                            <option value="">Pilih</option>
+                                                            @foreach(\App\Services\NilaiSidang::SKALA_121 as $optVal => $optLabel)
+                                                            <option value="{{ $optVal }}" {{ $existing121 === $optVal ? 'selected' : '' }}>{{ $optLabel }}</option>
+                                                            @endforeach
+                                                        </select>
                                                         @else
                                                         <input type="text" inputmode="decimal" name="penilaian[{{ $idx }}][nilai]" value="{{ $nilai->Nilai === null ? '' : str_replace('.', ',', (string) $nilai->Nilai) }}" class="form-control form-control-sm nilai-input" min="1" max="{{ $isProdi124 ? 100 : 5 }}" style="width: 60px; margin: auto;" {{ $isS2ScoreReadOnly || $isS2PenilaianBlocked || $isNilaiTerkunciUi ? 'disabled' : '' }}>
                                                         @endif
@@ -2380,6 +2423,13 @@
                                                             <option value="">Pilih</option>
                                                             @foreach(\App\Services\NilaiSidang::HURUF as $huruf)
                                                             <option value="{{ $huruf }}">{{ $huruf }}</option>
+                                                            @endforeach
+                                                        </select>
+                                                        @elseif($isProdi121)
+                                                        <select name="penilaian[{{ $idx }}][nilai]" class="form-control form-control-sm nilai-input" style="width: 70px; margin: auto;" {{ $isS2ScoreReadOnly || $isS2PenilaianBlocked || $isNilaiTerkunciUi ? 'disabled' : '' }}>
+                                                            <option value="">Pilih</option>
+                                                            @foreach(\App\Services\NilaiSidang::SKALA_121 as $optVal => $optLabel)
+                                                            <option value="{{ $optVal }}">{{ $optLabel }}</option>
                                                             @endforeach
                                                         </select>
                                                         @else
@@ -2440,7 +2490,9 @@
                                     </div>
                                     <div class="d-flex align-items-center">
                                         <button type="button" class="btn btn-sm btn-outline-secondary px-2 mr-2"><i class="fas fa-search mr-1"></i> Cari</button>
+                                        @if(trim((string) ($kodeProdi ?? '')) !== '121')
                                         <button type="button" onclick="cetakBeritaAcara()" class="btn btn-sm btn-outline-primary px-2"><i class="fas fa-file-signature mr-1"></i> BA Sidang</button>
+                                        @endif
                                     </div>
                                 </div>
                                 
@@ -2694,6 +2746,7 @@ var isS2 = @json($strataView === 'S2');
 var isS2ScoreReadOnly = @json($isS2ScoreReadOnly);
 var kodeProdi = @json($kodeProdi ?? null);
 var isProdi123 = {{ ($isProdi123 ?? false) ? 'true' : 'false' }};
+var isProdi121 = {{ ($isProdi121 ?? false) ? 'true' : 'false' }};
 var isProdi124 = {{ ($isProdi124 ?? false) ? 'true' : 'false' }};
 var isProdi125 = {{ ($isProdi125 ?? false) ? 'true' : 'false' }};
 var isProdi125S1 = {{ ($isProdi125S1 ?? false) ? 'true' : 'false' }};
@@ -3504,7 +3557,7 @@ function updateNilaiRataRataForTbody(tbodyId) {
         if (sc === 'y') return;
 
         var inp = row.querySelector('.nilai-input');
-        if (!inp || inp.tagName === 'SELECT') return;
+        if (!inp || (inp.tagName === 'SELECT' && !isProdi121)) return;
 
         jmlParam++;
         var bobotRaw = String(row.getAttribute('data-bobot') || '').trim().replace(',', '.');
