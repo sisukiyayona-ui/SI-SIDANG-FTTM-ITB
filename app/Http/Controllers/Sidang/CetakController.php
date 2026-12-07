@@ -668,23 +668,57 @@ class CetakController extends Controller
                     $tp->setValue('email_prodi',  $prodiS1?->EMAIL ?? '-');
                     $tp->setValue('web_prodi',    $prodiS1?->WEB ?? $prodiS1?->web ?? '-');
 
-                    $avgTim121 = function ($timRow) use ($idJudul, $tahapan): ?float {
+                    $nilaiByTim121 = function ($timRow, string $mode = 'sidang') use ($idJudul, $tahapan): ?float {
                         if (!$timRow) {
                             return null;
                         }
-                        $vals = TPenilaian::where('ID_JUDUL', $idJudul)
+                        $rowsTim = TPenilaian::where('ID_JUDUL', $idJudul)
                             ->where('TAHAPAN_SIDANG', $tahapan)
                             ->where('ID_TIM_SIDANG', $timRow->id)
-                            ->pluck('NILAI')
+                            ->get(['NAMA_PENILAIAN', 'NILAI']);
+
+                        $filtered = $rowsTim->filter(function ($r) use ($mode) {
+                            $nama = strtolower(trim((string) ($r->NAMA_PENILAIAN ?? '')));
+                            $isSkripsi = str_contains($nama, 'nilai skripsi');
+                            return $mode === 'skripsi' ? $isSkripsi : !$isSkripsi;
+                        });
+
+                        if ($filtered->isEmpty() && $mode === 'skripsi') {
+                            $filtered = $rowsTim;
+                        }
+
+                        $vals = $filtered->pluck('NILAI')
                             ->filter(fn($v) => $v !== null && $v !== '' && is_numeric($v))
                             ->map(fn($v) => (float) $v);
                         return $vals->isNotEmpty() ? ($vals->sum() / $vals->count()) : null;
                     };
 
-                    $pemb121 = $ketuaPembimbing ?? $allTimSidang->first(fn($t) => str_contains(strtolower($t->status_tim_sidang ?? ''), 'pembimbing'));
-                    $pengujis121 = $allTimSidang->filter(fn($t) => str_contains(strtolower($t->status_tim_sidang ?? ''), 'penguji'))->values();
+                    $isPembimbingSatu121 = function ($t): bool {
+                        $st = strtolower(trim((string) ($t->status_tim_sidang ?? $t->keterangan ?? '')));
+                        return (bool) preg_match('/\bpembimbing\s*(i|1)\b/', $st)
+                            && !(bool) preg_match('/\bpembimbing\s*(ii|2|iii|3)\b/', $st);
+                    };
 
-                    $nilaiSkripsi121 = $avgTim121($pemb121);
+                    $pemb121 = $allTimSidang->first($isPembimbingSatu121)
+                        ?? $ketuaPembimbing
+                        ?? $allTimSidang->first(fn($t) => str_contains(strtolower($t->status_tim_sidang ?? ''), 'pembimbing'));
+
+                    // Kolom 1..3 diisi seluruh penilai selain Ketua Sidang (Pembimbing I di posisi 1,
+                    // diikuti Pembimbing II / lainnya lalu Penguji I, II, III).
+                    $penilaiLain121 = $allTimSidang->filter(function ($t) use ($pemb121) {
+                        if ($pemb121 && (int) $t->id === (int) $pemb121->id) {
+                            return false;
+                        }
+                        $st = strtolower(trim((string) ($t->status_tim_sidang ?? $t->keterangan ?? '')));
+                        if ($st === 'ketua sidang') {
+                            return false;
+                        }
+                        return str_contains($st, 'pembimbing') || str_contains($st, 'penguji');
+                    })->values();
+
+                    $pengujis121 = collect($pemb121 ? [$pemb121] : [])->concat($penilaiLain121)->values();
+
+                    $nilaiSkripsi121 = $nilaiByTim121($pemb121, 'skripsi');
                     $tp->setValue('nilai_skripsi', $nilaiSkripsi121 !== null ? number_format($nilaiSkripsi121, 2, ',', '.') : '-');
 
                     $points121 = TPointPenilaian::where('KODE_PRODI', '121')
@@ -710,7 +744,7 @@ class CetakController extends Controller
                     $pengujiVals121 = [];
                     $pengujiByIdx121 = [];
                     for ($i = 0; $i < 3; $i++) {
-                        $valPeng = $avgTim121($pengujis121->get($i));
+                        $valPeng = $nilaiByTim121($pengujis121->get($i), 'sidang');
                         $pengujiByIdx121[$i] = $valPeng;
                         $tp->setValue('nilai_penguji_' . ($i + 1), $valPeng !== null ? number_format($valPeng, 2, ',', '.') : '-');
                         if ($valPeng !== null) {
