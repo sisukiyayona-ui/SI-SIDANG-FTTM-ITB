@@ -658,7 +658,7 @@
                                                     @elseif($isProdi124)
                                                         <input type="number" inputmode="decimal" class="form-control form-control-sm nilai-input" style="width: 80px; margin: auto;" name="penilaian[{{ $rowNum }}][nilai]" value="" min="1" max="100" {{ $isS2ScoreReadOnly || $isS2PenilaianBlocked || $isNilaiTerkunciUi ? 'disabled' : '' }}>
                                                     @elseif($isProdi121 || $isProdi226)
-                                                        <select name="penilaian[{{ $rowNum }}][nilai]" class="form-control form-control-sm nilai-input" style="width: 80px; margin: auto;" {{ $isS2ScoreReadOnly || $isS2PenilaianBlocked || $isNilaiTerkunciUi ? 'disabled' : '' }}>
+                                                        <select name="penilaian[{{ $rowNum }}][nilai]" class="form-control form-control-sm nilai-input" style="width: 100px; min-width: 95px; margin: auto;" {{ $isS2ScoreReadOnly || $isS2PenilaianBlocked || $isNilaiTerkunciUi ? 'disabled' : '' }}>
                                                             <option value="">Pilih</option>
                                                             @foreach(\App\Services\NilaiSidang::SKALA_121 as $optVal => $optLabel)
                                                                 <option value="{{ $optVal }}">{{ $optLabel }}</option>
@@ -715,7 +715,7 @@
                                                         <input type="number" inputmode="decimal" class="form-control form-control-sm nilai-input" style="width: 80px; margin: auto;" name="penilaian[{{ $rowNum }}][nilai]" value="{{ $existing->Nilai === null ? '' : (float) $existing->Nilai }}" min="1" max="100" {{ $isS2ScoreReadOnly || $isS2PenilaianBlocked || $isNilaiTerkunciUi ? 'disabled' : '' }}>
                                                     @elseif($isProdi121 || $isProdi226)
                                                         @php $existing121 = $existing->Nilai === null ? '' : (string) (float) str_replace(',', '.', (string) $existing->Nilai); @endphp
-                                                        <select name="penilaian[{{ $rowNum }}][nilai]" class="form-control form-control-sm nilai-input" style="width: 80px; margin: auto;" {{ $isS2ScoreReadOnly || $isS2PenilaianBlocked || $isNilaiTerkunciUi ? 'disabled' : '' }}>
+                                                        <select name="penilaian[{{ $rowNum }}][nilai]" class="form-control form-control-sm nilai-input" style="width: 100px; min-width: 95px; margin: auto;" {{ $isS2ScoreReadOnly || $isS2PenilaianBlocked || $isNilaiTerkunciUi ? 'disabled' : '' }}>
                                                             <option value="">Pilih</option>
                                                             @foreach(\App\Services\NilaiSidang::SKALA_121 as $optVal => $optLabel)
                                                                 <option value="{{ $optVal }}" {{ (string) $existing121 === (string) $optVal ? 'selected' : '' }}>{{ $optLabel }}</option>
@@ -1414,7 +1414,7 @@
                                                         </select>
                                                         @elseif($isProdi121 || $isProdi226)
                                                         @php $existing121 = $nilai->Nilai === null ? '' : (string) (float) str_replace(',', '.', (string) $nilai->Nilai); @endphp
-                                                        <select name="penilaian[{{ $idx }}][nilai]" class="form-control form-control-sm nilai-input" style="width: 70px; margin: auto;" {{ $isS2ScoreReadOnly || $isS2PenilaianBlocked || $isNilaiTerkunciUi ? 'disabled' : '' }}>
+                                                        <select name="penilaian[{{ $idx }}][nilai]" class="form-control form-control-sm nilai-input" style="width: 100px; min-width: 95px; margin: auto;" {{ $isS2ScoreReadOnly || $isS2PenilaianBlocked || $isNilaiTerkunciUi ? 'disabled' : '' }}>
                                                             <option value="">Pilih</option>
                                                             @foreach(\App\Services\NilaiSidang::SKALA_121 as $optVal => $optLabel)
                                                             <option value="{{ $optVal }}" {{ (string) $existing121 === (string) $optVal ? 'selected' : '' }}>{{ $optLabel }}</option>
@@ -1464,7 +1464,7 @@
                                                             @endforeach
                                                         </select>
                                                         @elseif($isProdi121 || $isProdi226)
-                                                        <select name="penilaian[{{ $idx }}][nilai]" class="form-control form-control-sm nilai-input" style="width: 70px; margin: auto;" {{ $isS2ScoreReadOnly || $isS2PenilaianBlocked || $isNilaiTerkunciUi ? 'disabled' : '' }}>
+                                                        <select name="penilaian[{{ $idx }}][nilai]" class="form-control form-control-sm nilai-input" style="width: 100px; min-width: 95px; margin: auto;" {{ $isS2ScoreReadOnly || $isS2PenilaianBlocked || $isNilaiTerkunciUi ? 'disabled' : '' }}>
                                                             <option value="">Pilih</option>
                                                             @foreach(\App\Services\NilaiSidang::SKALA_121 as $optVal => $optLabel)
                                                             <option value="{{ $optVal }}">{{ $optLabel }}</option>
