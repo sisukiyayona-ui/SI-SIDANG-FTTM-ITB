@@ -1,8 +1,3 @@
-            border-left-color: #ef4444;
-            color: #fecaca;
-        }
-    </style>
-
     <!-- Modal Tambah No SK -->
     <div class="modal fade" id="skModal" tabindex="-1" role="dialog" aria-labelledby="skModalLabel" aria-hidden="true">
         <div class="modal-dialog" role="document">

@@ -281,6 +281,10 @@ if (!function_exists('getAjuanDisplayStatus')) { function getAjuanDisplayStatus(
         html.dark-mode .tahap-container .warning-file-upload {
             background-color: #450a0a;
             border-color: #7f1d1d;
+            border-left-color: #ef4444;
+            color: #fecaca;
+        }
+    </style>
 <style>
 #penilaianTableBody tr.penilaian-data-row { display: none; }
 #penilaianReportBody tr.penilaian-data-row { display: none; }
