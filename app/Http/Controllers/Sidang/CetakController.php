@@ -687,9 +687,31 @@ class CetakController extends Controller
                     $nilaiSkripsi121 = $avgTim121($pemb121);
                     $tp->setValue('nilai_skripsi', $nilaiSkripsi121 !== null ? number_format($nilaiSkripsi121, 2, ',', '.') : '-');
 
+                    $points121 = TPointPenilaian::where('KODE_PRODI', '121')
+                        ->where('TAHAPAN_SIDANG', $tahapan)
+                        ->whereIn('status_aktif', ['AKTIF', 'aktif', 'Aktif', 'y', 'Y', 't'])
+                        ->orderBy('id')
+                        ->get();
+                    $tp->setValue('param_1', $points121->get(0)?->penilaian ?? 'Nilai Skripsi');
+                    $tp->setValue('param_2', $points121->get(1)?->penilaian ?? 'Nilai Sidang Sarjana');
+
+                    $toHuruf121 = function (?float $val): string {
+                        if ($val === null) {
+                            return '-';
+                        }
+                        if ($val >= 3.75) return 'A';
+                        if ($val >= 3.25) return 'AB';
+                        if ($val >= 2.75) return 'B';
+                        if ($val >= 2.25) return 'BC';
+                        if ($val >= 1.75) return 'C';
+                        return 'D';
+                    };
+
                     $pengujiVals121 = [];
+                    $pengujiByIdx121 = [];
                     for ($i = 0; $i < 3; $i++) {
                         $valPeng = $avgTim121($pengujis121->get($i));
+                        $pengujiByIdx121[$i] = $valPeng;
                         $tp->setValue('nilai_penguji_' . ($i + 1), $valPeng !== null ? number_format($valPeng, 2, ',', '.') : '-');
                         if ($valPeng !== null) {
                             $pengujiVals121[] = $valPeng;
@@ -697,24 +719,10 @@ class CetakController extends Controller
                     }
 
                     $rataSidang121 = !empty($pengujiVals121) ? (array_sum($pengujiVals121) / count($pengujiVals121)) : null;
-                    $huruf121 = '-';
-                    if ($rataSidang121 !== null) {
-                        if ($rataSidang121 >= 3.75) {
-                            $huruf121 = 'A';
-                        } elseif ($rataSidang121 >= 3.25) {
-                            $huruf121 = 'AB';
-                        } elseif ($rataSidang121 >= 2.75) {
-                            $huruf121 = 'B';
-                        } elseif ($rataSidang121 >= 2.25) {
-                            $huruf121 = 'BC';
-                        } elseif ($rataSidang121 >= 1.75) {
-                            $huruf121 = 'C';
-                        } else {
-                            $huruf121 = 'D';
-                        }
-                    }
                     $tp->setValue('nilai_rata2_sidang', $rataSidang121 !== null ? number_format($rataSidang121, 2, ',', '.') : '-');
-                    $tp->setValue('huruf_rata2', $huruf121);
+                    $tp->setValue('huruf_rata2',        $toHuruf121($rataSidang121));
+                    $tp->setValue('huruf_penguji_2',    $toHuruf121($pengujiByIdx121[1] ?? null));
+                    $tp->setValue('huruf_penguji_3',    $toHuruf121($pengujiByIdx121[2] ?? null));
                 } elseif ($kpS1 === '122') {
                     $textRows122 = [];
                     $nilaiRows122 = [];

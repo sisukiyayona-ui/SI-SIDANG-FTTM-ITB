@@ -227,9 +227,9 @@
         // Pembimbing/Penguji bisa input nilai kapan saja; TU Prodi approve hanya untuk sidang.
         $isS2PenilaianBlocked = false;
 
-        // S2: FS hanya view-only — field jadwal readonly, input nilai disabled,
+        // S1 & S2: FS hanya view-only — field jadwal readonly, input nilai disabled,
         // tanpa tombol simpan/approve.
-        $isFsViewOnlyS2 = $strataView === 'S2' && session('auth_user.role') === 'FS';
+        $isFsViewOnlyS2 = in_array($strataView, ['S1', 'S2'], true) && session('auth_user.role') === 'FS';
         $isS2ScoreReadOnly = $strataView === 'S2' && $isFsViewOnlyS2;
         $canEditS2Status = !$isS2PenilaianBlocked && (($isKetuaSidangTim && !$isNilaiTerkunci) || ($isTuProdiAtauAdmin && $isNilaiTerkunci));
         $statusKelulusanS2 = $ajuan->STATUS_LULUS ?? '';
@@ -2119,7 +2119,7 @@
                                  <div>
 <input type="hidden" name="is_ajukan_fs" value="">
                                       @if(!in_array(session('auth_user.role'), ['Pembimbing', 'Penguji', 'Ketua Sidang', 'FS']) && (!isset($ajuan) || $ajuan->STATUS_AJUKAN_PRODI !== 'y'))
-                                       @if($strataView === 'S2')
+                                       @if(in_array($strataView, ['S1', 'S2'], true))
                                        <button type="button" class="btn btn-sm btn-success px-3 mr-2" onclick="this.form.is_ajukan_fs.value='1'; submitJadwalTahap2(event);"><i class="fas fa-check mr-1"></i> Approve</button>
                                        @else
                                        <button type="button" class="btn btn-sm btn-success px-3 mr-2" onclick="this.form.is_ajukan_fs.value='1'; submitJadwalTahap2(event);"><i class="fas fa-paper-plane mr-1"></i> Ajukan ke Fakultas</button>

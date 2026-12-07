@@ -1616,7 +1616,7 @@ class MahasiswaController extends Controller
         $ajuan->save();
 
         if ($request->is_ajukan_fs) {
-            $msg = strtoupper((string) $ajuan->STRATA) === 'S2'
+            $msg = in_array(strtoupper((string) $ajuan->STRATA), ['S1', 'S2'], true)
                 ? 'Jadwal sidang berhasil di-approve. Status: Terjadwal.'
                 : 'Berhasil diajukan ke FS';
             return response()->json(['success' => true, 'message' => $msg]);
