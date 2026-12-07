@@ -90,6 +90,8 @@ class CetakController extends Controller
             return $isTesisII
                 ? base_path('template/S2/BA Tesis 2 223 TG TEMPLATE.docx')
                 : base_path('template/S2/BA Tesis I 223 TG TEMPLATE.docx');
+        } elseif ($kp === '226') {
+            return base_path('template/S2/BERITA ACARA SIDANG tesis 1 dan 2 kode prodi 226 TEMPLATE.docx');
         }
         $useTesis2Tpl = $isTesisII && ($kp !== '225' || str_contains(strtoupper($kodeMk), 'MG6097'));
         return $useTesis2Tpl
@@ -115,7 +117,11 @@ class CetakController extends Controller
             return base_path('template/S2/form penilaian tesis 2 MK kode prodi 221 TEMPLATE.docx');
         }
 
-        if ($isTesisII && ($kp === '221' || $kp === '226' || ($kp === '225' && str_contains(strtoupper($kodeMk), 'MG6097')))) {
+        if ($kp === '226') {
+            return base_path('template/S2/form penilaian Tesis 1 dan Tesis 2 prodi 226 TEMPLATE.docx');
+        }
+
+        if ($isTesisII && ($kp === '221' || ($kp === '225' && str_contains(strtoupper($kodeMk), 'MG6097')))) {
             return base_path('template/S2/penilaian tesis 2 prodi 221,225,226 TEMPLATE.docx');
         } elseif ($kp === '221') {
             return base_path('template/S2/form penilaian prodi 221 TEMPLATE.docx');
@@ -588,6 +594,18 @@ class CetakController extends Controller
                 $tp->setValue('website_prodi',   $prodiS2?->WEB ?? '-');
                 $tp->setValue('nama_prodi',      $prodiS2?->NAMA_PRODI ?? $ajuan->NAMA_PRODI ?? '-');
                 $tp->setValue('NAMA PRODI',      $prodiS2?->NAMA_PRODI ?? $ajuan->NAMA_PRODI ?? '-');
+                $tp->setValue('nip',             $penilaiNip);
+
+                if (trim((string) $kodeProdi) === '226') {
+                    $catatanList226 = [];
+                    foreach ($penilaianRows as $r226) {
+                        $cTxt226 = trim((string) ($r226->CATATAN ?? $r226->catatan ?? ''));
+                        if ($cTxt226 !== '' && strtolower($cTxt226) !== 'terlampir') {
+                            $catatanList226[] = $cTxt226;
+                        }
+                    }
+                    $tp->setValue('catatan_perbaikan', !empty($catatanList226) ? implode("\n", array_unique($catatanList226)) : '-');
+                }
             }
 
             if ($isSk) {
@@ -971,6 +989,14 @@ class CetakController extends Controller
             // S1 Prodi 122/123/125 sudah diisi melalui token spesifik prodi di atas.
         } else {
             $this->fillPenilaianRows($docxPath, $penilaianRows->values()->toArray(), $rataNilai, $tanggal);
+            if ($isS2 && trim((string) $kodeProdi) === '226') {
+                // Bersihkan sisa baris template (1.1..1.13) yang tidak terisi parameter
+                $this->replaceInDocx($docxPath, [
+                    'nama_penilaian' => '',
+                    'keterangan'     => '',
+                    'nilai'          => '',
+                ]);
+            }
         }
 
         // Sisipkan tanda tangan penilai (base64 dari t_user.SIGNATURE).
@@ -2816,17 +2842,17 @@ class CetakController extends Controller
         $isS2 = strtoupper((string) ($ajuan->STRATA ?? '')) === 'S2';
         $isS2Prodi222 = $isS2 && trim((string) $kodeProdi) === '222';
         $isS2Prodi223 = $isS2 && trim((string) $kodeProdi) === '223';
+        $isS2Prodi226 = $isS2 && trim((string) $kodeProdi) === '226';
         $isTesis2 = strtolower(trim($tahapan)) === 'tesis ii';
         // 221 Tesis II dengan pilihan "Mata Kuliah": template BA MK khusus.
         $isBa221Mk = $isS2 && trim((string) $kodeProdi) === '221'
             && strtolower(trim($tahapan)) === 'tesis ii'
             && $jenisCetak === 'mata_kuliah';
-        // 225/226 Tesis II: template BA tesis 2 prodi 221,225,226 (khusus 225 hanya untuk MG6097 SIDANG MAGISTER).
+        // 225 Tesis II: template BA tesis 2 prodi 221,225,226 (hanya untuk MG6097 SIDANG MAGISTER).
         $kodeMkBaParam = trim((string) $request->input('kode_mk', ''));
-        $isBa225Tesis2 = $isS2 && strtolower(trim($tahapan)) === 'tesis ii' && (
-            trim((string) $kodeProdi) === '226'
-            || (trim((string) $kodeProdi) === '225' && str_contains(strtoupper($kodeMkBaParam), 'MG6097'))
-        );
+        $isBa225Tesis2 = $isS2 && strtolower(trim($tahapan)) === 'tesis ii'
+            && trim((string) $kodeProdi) === '225'
+            && str_contains(strtoupper($kodeMkBaParam), 'MG6097');
         if ($isS1Ba) {
             $templatePath = $this->getS1BeritaAcaraTemplate($kodeProdi, $tahapan);
         } elseif ($isS2) {
@@ -3312,7 +3338,7 @@ class CetakController extends Controller
                 $ketuaPenguji = $ketuaSidang ?? $pengujis->get(0);
                 $penguji1 = $pengujis->first(fn($t) => $t->id !== ($ketuaPenguji?->id)) ?? $pengujis->get(0);
 
-                if ($isBa221Mk || $isBa225Tesis2) {
+                if ($isBa221Mk || $isBa225Tesis2 || $isS2Prodi226) {
                     $pengujisBa221 = $allTimSidang->filter(fn($t) =>
                         str_contains(strtolower((string) $t->status_tim_sidang ?? ''), 'penguji')
                     )->values();
@@ -3329,9 +3355,58 @@ class CetakController extends Controller
                 $tp->setValue('nama_penguji_i',     $penguji1?->NAMA ?? '-');
                 $tp->setValue('nip_penguji_i',      $penguji1?->NIP ?? '-');
 
-                if ($isBa221Mk || $isBa225Tesis2) {
+                if ($isBa221Mk || $isBa225Tesis2 || $isS2Prodi226) {
                     $tp->setValue('nama_penguji_ii', $penguji2?->NAMA ?? '-');
                     $tp->setValue('nip_penguji_ii',  $penguji2?->NIP ?? '-');
+                }
+
+                $ba226Signatures = [];
+                if ($isS2Prodi226) {
+                    $namaProdi226 = trim((string) ($prodiBA?->NAMA_PRODI ?? $ajuan->NAMA_PRODI ?? '-'));
+                    $tahun226 = $ajuan->TGL_SIDANG
+                        ? \Carbon\Carbon::parse($ajuan->TGL_SIDANG)->format('Y')
+                        : date('Y');
+                    $tp->setValue('NAMA_PRODI',        strtoupper($namaProdi226));
+                    $tp->setValue('nama_prodi',        $namaProdi226);
+                    $tp->setValue('semester',          $ajuan->SEMESTER ?? '-');
+                    $tp->setValue('tahun_akademik',    $ajuan->THN_AKADEMIK ?? '-');
+                    $tp->setValue('tahun',             $tahun226);
+                    $tp->setValue('alamat',            $prodiBA?->ALAMAT ?? '-');
+                    $tp->setValue('tlp',               $prodiBA?->TLP ?? '-');
+                    $tp->setValue('fax',               $prodiBA?->FAX ?? '-');
+                    $tp->setValue('email',             $prodiBA?->EMAIL ?? '-');
+                    $tp->setValue('nama_ketua_sidang', $ketuaSidang?->NAMA ?? ($ketuaPenguji?->NAMA ?? '-'));
+                    $tp->setValue('nilai_rata2',       $rataRataKeseluruhan);
+
+                    $catatanKetua226 = '';
+                    if ($ketuaSidang) {
+                        $catRowsKetua226 = TPenilaian::where('ID_JUDUL', $idJudul)
+                            ->where('TAHAPAN_SIDANG', $tahapan)
+                            ->where('ID_TIM_SIDANG', $ketuaSidang->id)
+                            ->whereNotNull('CATATAN')
+                            ->whereRaw("TRIM(COALESCE(CATATAN, '')) <> ''")
+                            ->pluck('CATATAN')
+                            ->map(fn($v) => trim((string) $v))
+                            ->filter()
+                            ->values()
+                            ->all();
+                        $catatanKetua226 = implode('; ', array_unique($catRowsKetua226));
+                    }
+                    if ($catatanKetua226 === '') {
+                        $allCat226 = array_filter($catatanPembimbing, fn($v) => $v !== '' && $v !== '-');
+                        $catatanKetua226 = !empty($allCat226) ? implode('; ', $allCat226) : '-';
+                    }
+                    $tp->setValue('catatan_ketua_sidang', $catatanKetua226);
+
+                    $ba226Signatures = [
+                        'ttd_ketua_sidang'  => $this->signatureBinary($ketuaSidang ?? $ketuaPenguji),
+                        'ttd_pembimbing_i'  => $this->signatureBinary($p1),
+                        'ttd_pembimbing_ii' => $this->signatureBinary($p2),
+                        'ttd_penguji_i'     => $this->signatureBinary($penguji1),
+                        'ttd_penguji_ii'    => $this->signatureBinary($penguji2),
+                        'ttd_pembimbing_1'  => $this->signatureBinary($p1),
+                        'ttd_pembimbing_2'  => $this->signatureBinary($p2),
+                    ];
                 }
 
                 // BA Tesis I/II 223 TG: 6 baris tim penilai (Pembimbing, Ko-Pem 1, Ko-Pem 2, Ketua Sidang, Penguji 1, Penguji 2)
@@ -3635,6 +3710,10 @@ class CetakController extends Controller
                 $this->signatureBinary($ketuaSidang ?? null),
                 $this->signatureBinaryOfUser($kaprodiBA?->id),
             ]);
+        } elseif ($isS2Prodi226) {
+            if (!empty($ba226Signatures)) {
+                $this->fillBa221MkSignatures($docxPath, $ba226Signatures);
+            }
         } elseif ($isS2 && ! $isBa221Mk) {
             // BA S2 221 & 225: tanda tangan penilai disisipkan sebelum baris
             // titik-titik, sedangkan slot kaprodi mengikuti ${signature} template.

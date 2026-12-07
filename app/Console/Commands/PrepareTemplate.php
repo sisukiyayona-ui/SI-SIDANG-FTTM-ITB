@@ -965,6 +965,65 @@ class PrepareTemplate extends Command
                     ['search' => '(nilai)', 'tokens' => ['${nilai_1}', '${nilai_2}', '${nilai_3}', '${nilai_4}', '${nilai_5}']],
                 ],
             ],
+            [
+                // Form Penilaian Tesis I & II prodi 226 (Magister Teknik Geotermal)
+                'src' => base_path('template/S2/form penilaian Tesis 1 dan Tesis 2 prodi 226.docx'),
+                'dst' => base_path('template/S2/form penilaian Tesis 1 dan Tesis 2 prodi 226 TEMPLATE.docx'),
+                'replacements' => [
+                    '(nama mhs)' => '${nama_mhs}',
+                    '(nim)' => '${nim}',
+                    '(judul)' => '${judul}',
+                    '(parameter penilaian)' => '${nama_penilaian}',
+                    '(keterangan)' => '${keterangan}',
+                    '(nilai)' => '${nilai}',
+                    '(catatan)' => '${catatan_perbaikan}',
+                    '(tgl sidang)' => '${tgl_sidang}',
+                    '(status tim sidang)' => '${status_tim_sidang}',
+                    '(ttd)' => '${signature}',
+                    '(nama penilai)' => '${nama_penilai}',
+                    '(nip)' => '${nip}',
+                ],
+            ],
+            [
+                // Berita Acara Sidang Tesis I & II prodi 226 (3 halaman: BA + 2 Form Pengeluaran Nilai)
+                'src' => base_path('template/S2/BERITA ACARA SIDANG tesis 1 dan 2 kode prodi 226.docx'),
+                'dst' => base_path('template/S2/BERITA ACARA SIDANG tesis 1 dan 2 kode prodi 226 TEMPLATE.docx'),
+                'replacements' => [
+                    '(NAMA PRODI)' => '${NAMA_PRODI}',
+                    '(nama prodi)' => '${nama_prodi}',
+                    '(semester)' => '${semester}',
+                    '(SEMESTER)' => '${semester}',
+                    '(tahun akademik)' => '${tahun_akademik}',
+                    '(TAHUN AKADEMIK)' => '${tahun_akademik}',
+                    '(TAHUNAKADEMIK)' => '${tahun_akademik}',
+                    '(TAHUN)' => '${tahun}',
+                    '(nama mhs)' => '${nama_mhs}',
+                    '(NAMA MHS)' => '${nama_mhs}',
+                    '(nim)' => '${nim}',
+                    '(NIM)' => '${nim}',
+                    '(tgl sidang)' => '${tgl_sidang}',
+                    '(judul)' => '${judul}',
+                    '(nama ketua sidang)' => '${nama_ketua_sidang}',
+                    '(nama pembimbing I)' => '${nama_pembimbing_i}',
+                    '(NAMA PEMBIMBING I)' => '${nama_pembimbing_i}',
+                    '(nama pembimbing II)' => '${nama_pembimbing_ii}',
+                    '(nama penguji I)' => '${nama_penguji_i}',
+                    '(nama penguji II)' => '${nama_penguji_ii}',
+                    '(nilai rata2)' => '${nilai_rata2}',
+                    '(STATUS LULUS)' => '${status_lulus}',
+                    '(catatan ketua sidang)' => '${catatan_ketua_sidang}',
+                    '(nama kaprodi)' => '${nama_kaprodi}',
+                    '(nip)' => '${nip_kaprodi}',
+                    '(alamat)' => '${alamat}',
+                    '(tlp)' => '${tlp}',
+                    '(fax)' => '${fax}',
+                    '(email)' => '${email}',
+                    'NILAI HURUF DARI NILAI RATA2' => '${nilai_huruf}',
+                    '(ttd pembimbing 1)' => '${ttd_pembimbing_1}',
+                    '(ttd pembimbing 2)' => '${ttd_pembimbing_2}',
+                ],
+                'prepareBa226Signatures' => true,
+            ],
 
             // ================================================================
             // TEMPLATE S1 (Sarjana: Prodi 122, 123, 125, dan Daftar Hadir)
@@ -1514,6 +1573,10 @@ class PrepareTemplate extends Command
 
             if (!empty($template['centerPublikasi125CekCells'])) {
                 $xml = $this->centerPublikasi125CekCells($xml);
+            }
+
+            if (!empty($template['prepareBa226Signatures'])) {
+                $xml = $this->prepareBa226Signatures($xml);
             }
 
             // Proses juga file header dan footer jika memuat placeholder (alamat, tlp, email, dsb)
@@ -2612,6 +2675,58 @@ class PrepareTemplate extends Command
                 $pPr->appendChild($jc);
             }
             $jc->setAttributeNS($wNs, 'w:val', 'center');
+        }
+
+        return $dom->saveXML() ?: $xml;
+    }
+
+    /**
+     * BA Tesis I & II Prodi 226: 5 slot (ttd) di halaman 1 berada di text box
+     * (masing-masing punya <mc:Choice> dan <mc:Fallback>). Ganti per blok
+     * secara berurutan menjadi ${ttd_ketua_sidang}, ${ttd_pembimbing_i},
+     * ${ttd_pembimbing_ii}, ${ttd_penguji_i}, ${ttd_penguji_ii}.
+     */
+    private function prepareBa226Signatures(string $xml): string
+    {
+        $dom = new \DOMDocument();
+        $dom->preserveWhiteSpace = true;
+        $dom->formatOutput = false;
+        if (!@$dom->loadXML($xml)) {
+            return $xml;
+        }
+        $xp = new \DOMXPath($dom);
+        $xp->registerNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main');
+        $xp->registerNamespace('mc', 'http://schemas.openxmlformats.org/markup-compatibility/2006');
+
+        $tokens = [
+            '${ttd_ketua_sidang}',
+            '${ttd_pembimbing_i}',
+            '${ttd_pembimbing_ii}',
+            '${ttd_penguji_i}',
+            '${ttd_penguji_ii}',
+        ];
+        $idx = 0;
+
+        foreach ($xp->query('//mc:AlternateContent') as $ac) {
+            if ($idx >= count($tokens)) {
+                break;
+            }
+            $hasTtd = false;
+            foreach ($xp->query('.//w:t', $ac) as $tNode) {
+                if (str_contains($tNode->textContent, '(ttd)')) {
+                    $hasTtd = true;
+                    break;
+                }
+            }
+            if (!$hasTtd) {
+                continue;
+            }
+            $token = $tokens[$idx++];
+            foreach ($xp->query('.//w:t', $ac) as $tNode) {
+                if (str_contains($tNode->textContent, '(ttd)')) {
+                    $tNode->nodeValue = str_replace('(ttd)', $token, $tNode->textContent);
+                }
+            }
         }
 
         return $dom->saveXML() ?: $xml;
