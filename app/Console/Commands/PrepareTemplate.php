@@ -14,8 +14,8 @@ class PrepareTemplate extends Command
         $filter = $this->argument('template');
         $templates = [
             [
-                'src' => base_path('template/pROPOSAL/Form. 302.3 Penilaian Proposal Penelitian Disertasi rev Aditya.docx'),
-                'dst' => base_path('template/pROPOSAL/Form. 302.3 Penilaian Proposal Penelitian Disertasi rev Aditya TEMPLATE.docx'),
+                'src' => base_path('template/original/S3/Proposal/Penilaian/Form. 302.3 Penilaian Proposal Penelitian Disertasi rev Aditya.docx'),
+                'dst' => base_path('template/web/S3/Proposal/Penilaian/Form. 302.3 Penilaian Proposal Penelitian Disertasi rev Aditya TEMPLATE.docx'),
                 'replacements' => [
                     'Pengaruh Alterasi Hidrotermal terhadap Sifat Magnetik dari Sedimen Permukaan Danau: Studi Kasus Danau Batur Bali.' => '${judul}',
                     'Ulvienin Harlianti' => '${nama_mhs}',
@@ -32,8 +32,8 @@ class PrepareTemplate extends Command
                 ]
             ],
             [
-                'src' => base_path('template/pROPOSAL/BA proposal.docx'),
-                'dst' => base_path('template/pROPOSAL/BA proposal TEMPLATE.docx'),
+                'src' => base_path('template/original/S3/Proposal/BA/BA proposal.docx'),
+                'dst' => base_path('template/web/S3/Proposal/BA/BA proposal TEMPLATE.docx'),
                 'replacements' => [
                     '$(judul)' => '${judul}',
                     '$(nama mhs)' => '${nama_mhs}',
@@ -53,8 +53,8 @@ class PrepareTemplate extends Command
                 ]
             ],
             [
-                'src' => base_path('template/pROPOSAL/cetak form penilaian proposal tipe nilai.docx'),
-                'dst' => base_path('template/pROPOSAL/cetak form penilaian proposal tipe nilai TEMPLATE.docx'),
+                'src' => base_path('template/original/S3/Proposal/Penilaian/cetak form penilaian proposal tipe nilai.docx'),
+                'dst' => base_path('template/web/S3/Proposal/Penilaian/cetak form penilaian proposal tipe nilai TEMPLATE.docx'),
                 'replacements' => [
                     '$(nama judul)' => '${nama_judul}',
                     '$(nama mhs)' => '${nama_mhs}',
@@ -79,8 +79,8 @@ class PrepareTemplate extends Command
                 ]
             ],
             [
-                'src' => base_path('template/cetak form penilain tipe text.docx'),
-                'dst' => base_path('template/cetak form penilain tipe text TEMPLATE.docx'),
+                'src' => base_path('template/original/Umum/Penilaian/cetak form penilain tipe text.docx'),
+                'dst' => base_path('template/web/Umum/Penilaian/cetak form penilain tipe text TEMPLATE.docx'),
                 'replacements' => [
                     '(No form)' => '${no_form}',
                     '(judul)' => '${judul}',
@@ -102,8 +102,8 @@ class PrepareTemplate extends Command
                 ]
             ],
             [
-                'src' => base_path('template/SIDANG/BA sidang akhir.docx'),
-                'dst' => base_path('template/SIDANG/BA sidang akhir TEMPLATE.docx'),
+                'src' => base_path('template/original/S3/Sidang-Akhir/BA/BA sidang akhir.docx'),
+                'dst' => base_path('template/web/S3/Sidang-Akhir/BA/BA sidang akhir TEMPLATE.docx'),
                 'replacements' => [
                     '$(nama mhs)' => '${nama_mhs}',
                     '$(nim)' => '${nim}',
@@ -135,8 +135,8 @@ class PrepareTemplate extends Command
                 'baSidangLulusBox'           => true,
             ],
             [
-                'src' => base_path('template/SIDANG/form penilaian sidang akhir.docx'),
-                'dst' => base_path('template/SIDANG/form penilaian sidang akhir TEMPLATE.docx'),
+                'src' => base_path('template/original/S3/Sidang-Akhir/Penilaian/form penilaian sidang akhir.docx'),
+                'dst' => base_path('template/web/S3/Sidang-Akhir/Penilaian/form penilaian sidang akhir TEMPLATE.docx'),
                 'replacements' => [
                     '(no form)' => '${no_form}',
                     '(judul)' => '${judul}',
@@ -162,8 +162,8 @@ class PrepareTemplate extends Command
                 // Source .docx adalah konversi 1:1 dari "PED KETUA SIDANG.doc" memakai
                 // Save As Word (bukan rebuild), jadi layout/font/tabel asli tidak berubah.
                 // Yang diganti hanya token data "(...)" milik template aslinya.
-                'src' => base_path('template/SIDANG/PED KETUA SIDANG.docx'),
-                'dst' => base_path('template/SIDANG/PED KETUA SIDANG TEMPLATE.docx'),
+                'src' => base_path('template/original/S3/Sidang-Akhir/Pedoman/PED KETUA SIDANG.docx'),
+                'dst' => base_path('template/web/S3/Sidang-Akhir/Pedoman/PED KETUA SIDANG TEMPLATE.docx'),
                 'replacements' => [
                     '(nama mhs)' => '${nama_mhs}',
                     '(judul)' => '${judul}',
@@ -184,8 +184,8 @@ class PrepareTemplate extends Command
                 'asalInstansiSlots' => true,
             ],
             [
-                'src' => base_path('template/SK-1/BA Penilaian SK I sd SK III.docx'),
-                'dst' => base_path('template/SK-1/BA Penilaian SK I sd SK III TEMPLATE.docx'),
+                'src' => base_path('template/original/S3/SK-1/BA/BA Penilaian SK I sd SK III.docx'),
+                'dst' => base_path('template/web/S3/SK-1/BA/BA Penilaian SK I sd SK III TEMPLATE.docx'),
                 'replacements' => [
                     '$(tgl sidang)' => '${tgl_sidang}',
                     '$(waktu)' => '${waktu}',
@@ -204,8 +204,8 @@ class PrepareTemplate extends Command
                 'replaceSignatureDots' => true,
             ],
             [
-                'src' => base_path('template/SK-1/form penilaian sk I sd sk III.docx'),
-                'dst' => base_path('template/SK-1/form penilaian sk I sd sk III TEMPLATE.docx'),
+                'src' => base_path('template/original/S3/SK-1/Penilaian/form penilaian sk I sd sk III.docx'),
+                'dst' => base_path('template/web/S3/SK-1/Penilaian/form penilaian sk I sd sk III TEMPLATE.docx'),
                 'replacements' => [
                     '$(judul)' => '${judul}',
                     '$(nama mhs)' => '${nama_mhs}',
@@ -232,8 +232,8 @@ class PrepareTemplate extends Command
                 ]
             ],
             [
-                'src' => base_path('template/SK-4/ba SK IV.docx'),
-                'dst' => base_path('template/SK-4/ba SK IV TEMPLATE.docx'),
+                'src' => base_path('template/original/S3/SK-4/BA/ba SK IV.docx'),
+                'dst' => base_path('template/web/S3/SK-4/BA/ba SK IV TEMPLATE.docx'),
                 'replacements' => [
                     '$(judul)' => '${judul}',
                     '$(nama mhs)' => '${nama_mhs}',
@@ -259,9 +259,73 @@ class PrepareTemplate extends Command
                 'fixSk4PengujiRows'     => true,
                 'expandNilaiRata2Slots'  => true,
             ],
+            // === S3 PER 43 2026: Ujian Konfirmasi ===
             [
-                'src' => base_path('template/surat Kesediaan Tim Penelaah Proposal.docx'),
-                'dst' => base_path('template/surat Kesediaan Tim Penelaah Proposal TEMPLATE.docx'),
+                'src' => base_path('template/original/S3/PER-43/Ujian-Konfirmasi/BA/BA konfirmasi.docx'),
+                'dst' => base_path('template/web/S3/PER-43/Ujian-Konfirmasi/BA/BA konfirmasi TEMPLATE.docx'),
+                'replacements' => [
+                    '(judul)'                 => '${judul}',
+                    '(nama mhs)'              => '${nama_mhs}',
+                    '(NIM)'                   => '${nim}',
+                    '(nama fakultas)'         => '${nama_fakultas}',
+                    '(nama prodi)'            => '${nama_prodi}',
+                    '(nama ketua pembimbing)' => '${nama_ketua_pembimbing}',
+                    '(nama pembimbing I)'     => '${nama_pembimbing_i}',
+                    '(nama pembimbing II)'    => '${nama_pembimbing_ii}',
+                    '(LULUS/TIDAK LULUS)'     => '${status_lulus_row}',
+                    '(tgl sidang)'            => '${tgl_sidang}',
+                    '(NIP)'                   => '${nip_ketua_pembimbing}',
+                ],
+            ],
+            [
+                'src' => base_path('template/original/S3/PER-43/Ujian-Konfirmasi/Penilaian/FORM penelaahan ujian konfirmasi.docx'),
+                'dst' => base_path('template/web/S3/PER-43/Ujian-Konfirmasi/Penilaian/FORM penelaahan ujian konfirmasi TEMPLATE.docx'),
+                'replacements' => [
+                    '(NO FORM)'                        => '${no_form}',
+                    '(judul)'                          => '${judul}',
+                    '(nama mhs)'                       => '${nama_mhs}',
+                    '(nim)'                            => '${nim}',
+                    '(nama fakultas)'                  => '${nama_fakultas}',
+                    '(nama prodi)'                     => '${nama_prodi}',
+                    '(nama ketua pembimbing)'          => '${nama_ketua_pembimbing}',
+                    '(nama pembimbing I)'              => '${nama_pembimbing_i}',
+                    '(nama pembimbing II)'             => '${nama_pembimbing_ii}',
+                    '(parameter penilaian)'            => '${nama_penilaian}',
+                    '(catatan)'                        => '${catatan}',
+                    '(status lulus dari t penilaian)'  => '${status_lulus}',
+                    '(tgl sidang)'                     => '${tgl_sidang}',
+                    '(ttd)'                            => '${signature}',
+                    '(nama penilai)'                   => '${nama_penilai}',
+                    '(nip)'                            => '${nip_penilai}',
+                ],
+            ],
+            [
+                'src' => base_path('template/original/S3/PER-43/Ujian-Konfirmasi/Penilaian/FORM penilaian ujian konfirmasi.docx'),
+                'dst' => base_path('template/web/S3/PER-43/Ujian-Konfirmasi/Penilaian/FORM penilaian ujian konfirmasi TEMPLATE.docx'),
+                'replacements' => [
+                    '(NO FORM)'                                                        => '${no_form}',
+                    '(nama judul)'                                                     => '${judul}',
+                    '(nama mhs)'                                                       => '${nama_mhs}',
+                    '(nim)'                                                            => '${nim}',
+                    '(nama fakultas)'                                                  => '${nama_fakultas}',
+                    '(nama prodi)'                                                     => '${nama_prodi}',
+                    '(nama ketua pembimbing)'                                          => '${nama_ketua_pembimbing}',
+                    '(nama pembimbing I)'                                              => '${nama_pembimbing_i}',
+                    '(nama pembimbing II)'                                             => '${nama_pembimbing_ii}',
+                    '(disi LULUS jika nilai per parameter min3,selain itu TIDAK LULUS)' => '${status_lulus_konfirmasi}',
+                    '(Nama penilaian)'                                                 => '${nama_penilaian}',
+                    '(Keterangan)'                                                     => '${keterangan}',
+                    '(catatan)'                                                        => '${catatan}',
+                    '(nilai)'                                                          => '${nilai}',
+                    'Tanggal penilaian:'                                               => 'Tanggal penilaian: ${tgl_sidang}',
+                    'Nama Penilai'                                                     => '${nama_penilai}',
+                    'Tanda Tangan'                                                     => '${signature}',
+                    'NIP nip'                                                          => 'NIP ${nip_penilai}',
+                ],
+            ],
+            [
+                'src' => base_path('template/original/Umum/Surat/surat Kesediaan Tim Penelaah Proposal.docx'),
+                'dst' => base_path('template/web/Umum/Surat/surat Kesediaan Tim Penelaah Proposal TEMPLATE.docx'),
                 'replacements' => [
                     // Nomor surat penelaah dari database (T_AJUAN_SIDANG.NO_SURAT_PENELAAH)
                     '2397/IT1.C05.1/DA.05/2023 ini ambil dari no surat penelaah' => '${no_surat_penelaah}',
@@ -285,8 +349,8 @@ class PrepareTemplate extends Command
                 ]
             ],
             [
-                'src' => base_path('template/UNDANGAN SIDANG.docx'),
-                'dst' => base_path('template/UNDANGAN SIDANG TEMPLATE.docx'),
+                'src' => base_path('template/original/Umum/Undangan/UNDANGAN SIDANG.docx'),
+                'dst' => base_path('template/web/Umum/Undangan/UNDANGAN SIDANG TEMPLATE.docx'),
                 'replacements' => [
                     '$(no undnagan)' => '${no_undnagan}',
                     '$(Tgl Undangan)' => '${tgl_undangan}',
@@ -310,8 +374,8 @@ class PrepareTemplate extends Command
                 // Undangan Sidang Tesis S2 (undangan.docx)
                 // Template surat undangan untuk Sidang Tesis I & Tesis II program Magister (S2).
                 // Placeholder mengikuti marker yang ada di template asli: (no surat undangan), dsb.
-                'src' => base_path('template/undangan.docx'),
-                'dst' => base_path('template/undangan TEMPLATE.docx'),
+                'src' => base_path('template/original/Umum/Undangan/undangan.docx'),
+                'dst' => base_path('template/web/Umum/Undangan/undangan TEMPLATE.docx'),
                 'replacements' => [
                     // Nomor & tanggal surat undangan
                     '(no surat undangan)'  => '${no_surat_undangan}',
@@ -363,8 +427,8 @@ class PrepareTemplate extends Command
             [
                 // BERITA ACARA PENILAIAN SIDANG MAGISTER (Form. 208.2) — S2 Tesis I prodi 223 (Teknik Geofisika)
                 // Diselaraskan dengan BA Penilaian SK I sd SK III: baris tim penilai berisi nama per peran dan kolom tanda tangan.
-                'src' => base_path('template/S2/BA Tesis I 223 TG.docx'),
-                'dst' => base_path('template/S2/BA Tesis I 223 TG TEMPLATE.docx'),
+                'src' => base_path('template/original/S2/BA/BA Tesis I 223 TG.docx'),
+                'dst' => base_path('template/web/S2/BA/BA Tesis I 223 TG TEMPLATE.docx'),
                 'replacements' => [
                     // Kop prodi / identitas
                     '(alamat)' => '${alamat_prodi}',
@@ -421,8 +485,8 @@ class PrepareTemplate extends Command
             ],
             [
                 // Form Penilaian Sidang Magister S2 â€” form penilaian tabel komponen
-                'src' => base_path('template/S2/form penilaian Tesis I 223 TG.docx'),
-                'dst' => base_path('template/S2/form penilaian Tesis I 223 TG TEMPLATE.docx'),
+                'src' => base_path('template/original/S2/Penilaian/form penilaian Tesis I 223 TG.docx'),
+                'dst' => base_path('template/web/S2/Penilaian/form penilaian Tesis I 223 TG TEMPLATE.docx'),
                 'replacements' => [
                     '(no form)' => '${no_form}',
                     '(judul)' => '${judul}',
@@ -440,8 +504,8 @@ class PrepareTemplate extends Command
             ],
             [
                 // BA Tesis I prodi 225 â€” Berita Acara S2 prodi 225
-                'src' => base_path('template/S2/BA Tesis I prodi 225.docx'),
-                'dst' => base_path('template/S2/BA Tesis I prodi 225 TEMPLATE.docx'),
+                'src' => base_path('template/original/S2/BA/BA Tesis I prodi 225.docx'),
+                'dst' => base_path('template/web/S2/BA/BA Tesis I prodi 225 TEMPLATE.docx'),
                 'replacements' => [
                     // Header dinamis: nomor form & judul MK diambil dari pilihan di modal BA Sidang.
                     // Harus diproses SEBELUM '(kode mk)' agar tidak terpotong.
@@ -474,8 +538,8 @@ class PrepareTemplate extends Command
             ],
             [
                 // Daftar Hadir Sidang Magister S2
-                'src' => base_path('template/S2/daftar hadir.docx'),
-                'dst' => base_path('template/S2/daftar hadir TEMPLATE.docx'),
+                'src' => base_path('template/original/S2/Daftar-Hadir/daftar hadir.docx'),
+                'dst' => base_path('template/web/S2/Daftar-Hadir/daftar hadir TEMPLATE.docx'),
                 'replacements' => [
                     '(nama prodi)' => '${nama_prodi}',
                     '(alamat)' => '${alamat_prodi}',
@@ -492,8 +556,8 @@ class PrepareTemplate extends Command
             ],
             [
                 // Form Penilaian Text S2 223 (Lembar Saran Perbaikan Tesis)
-                'src' => base_path('template/S2/form penilaian  text 223.docx'),
-                'dst' => base_path('template/S2/form penilaian  text 223 TEMPLATE.docx'),
+                'src' => base_path('template/original/S2/Penilaian/form penilaian  text 223.docx'),
+                'dst' => base_path('template/web/S2/Penilaian/form penilaian  text 223 TEMPLATE.docx'),
                 'replacements' => [
                     '(nama mhs)' => '${nama_mhs}',
                     '(nim)' => '${nim}',
@@ -505,8 +569,8 @@ class PrepareTemplate extends Command
             ],
             [
                 // Form Penilaian Tesis I prodi 225 â€” S2 (form penilaian per penilai)
-                'src' => base_path('template/S2/form penilaian Tesis I prodi 225.docx'),
-                'dst' => base_path('template/S2/form penilaian Tesis I prodi 225 TEMPLATE.docx'),
+                'src' => base_path('template/original/S2/Penilaian/form penilaian Tesis I prodi 225.docx'),
+                'dst' => base_path('template/web/S2/Penilaian/form penilaian Tesis I prodi 225 TEMPLATE.docx'),
                 'replacements' => [
                     '(alamat)' => '${alamat_prodi}',
                     '(tlp)' => '${tlp_prodi}',
@@ -547,8 +611,8 @@ class PrepareTemplate extends Command
                 // Lembar Penguji gabungan: 3 kriteria teks (saran perbaikan) + 7 kriteria nilai.
                 // Baris teks (t_point_penilaian.STATUS_CATATAN='y') diisi ke ${nama_penilaian_text}
                 // dan ${catatan}; baris nilai ke ${nama_penilaian} dan ${nilai}.
-                'src' => base_path('template/S2/Penilaian Sidang Tesis I dan II prodi 222.docx'),
-                'dst' => base_path('template/S2/Penilaian Sidang Tesis I dan II prodi 222 TEMPLATE.docx'),
+                'src' => base_path('template/original/S2/Penilaian/Penilaian Sidang Tesis I dan II prodi 222.docx'),
+                'dst' => base_path('template/web/S2/Penilaian/Penilaian Sidang Tesis I dan II prodi 222 TEMPLATE.docx'),
                 'replacements' => [
                     // Identitas mahasiswa & penilai
                     '(nama mhs)'    => '${nama_mhs}',
@@ -584,8 +648,8 @@ class PrepareTemplate extends Command
                 // Berita Acara Sidang Magister prodi 222 (Teknik Perminyakan) â€” S2.
                 // Memuat BA (tabel 4 penilai: Pembimbing 1/2, Ketua Penguji, Penguji â€”
                 // tiap baris punya NIP & tanda tangan sendiri) + Form Pengeluaran Nilai.
-                'src' => base_path('template/S2/Berita Acara Sidang prodi 222.docx'),
-                'dst' => base_path('template/S2/Berita Acara Sidang prodi 222 TEMPLATE.docx'),
+                'src' => base_path('template/original/S2/BA/Berita Acara Sidang prodi 222.docx'),
+                'dst' => base_path('template/web/S2/BA/Berita Acara Sidang prodi 222 TEMPLATE.docx'),
                 'replacements' => [
                     // Kop & periode
                     '(semester)'            => '${semester}',
@@ -631,8 +695,8 @@ class PrepareTemplate extends Command
                 // BA Tesis I prodi 221 â€” sumber asli .doc (Word 97-2003).
                 // Konversi dulu "BA Tesis I prodi 221.doc" -> .docx (Word: Save As .docx),
                 // karena ZipArchive hanya bisa membaca .docx.
-                'src' => base_path('template/S2/BA Tesis I prodi 221.docx'),
-                'dst' => base_path('template/S2/BA Tesis I prodi 221 TEMPLATE.docx'),
+                'src' => base_path('template/original/S2/BA/BA Tesis I prodi 221.docx'),
+                'dst' => base_path('template/web/S2/BA/BA Tesis I prodi 221 TEMPLATE.docx'),
                 'optionalSource' => true,
                 'replacements' => [
                     '(kode mk)' => '${kode_mk}',
@@ -662,8 +726,8 @@ class PrepareTemplate extends Command
                 // BA Penilaian Tesis 2 — MK kode prodi 221 (Magister Rekayasa Pertambangan).
                 // Berita Acara Ujian Sidang Magister dengan tabel 4 penilai, NA & Indeks,
                 // serta blok tanda tangan Ketua Sidang dan Ketua Program Studi.
-                'src' => base_path('template/S2/BA penilaian tesis 2 MK kode prodi 221.docx'),
-                'dst' => base_path('template/S2/BA penilaian tesis 2 MK kode prodi 221 TEMPLATE.docx'),
+                'src' => base_path('template/original/S2/BA/BA penilaian tesis 2 MK kode prodi 221.docx'),
+                'dst' => base_path('template/web/S2/BA/BA penilaian tesis 2 MK kode prodi 221 TEMPLATE.docx'),
                 'replacements' => [
                     '(alamat)' => '${alamat_prodi}',
                     '(tlp)'    => '${tlp_prodi}',
@@ -703,8 +767,8 @@ class PrepareTemplate extends Command
             [
                 // Form Penilaian Tesis 2 — MK kode prodi 221 (Magister Rekayasa Pertambangan).
                 // 10 detail penilaian per penilai + skor rata-rata & tanda tangan penilai.
-                'src' => base_path('template/S2/form penilaian tesis 2 MK kode prodi 221.docx'),
-                'dst' => base_path('template/S2/form penilaian tesis 2 MK kode prodi 221 TEMPLATE.docx'),
+                'src' => base_path('template/original/S2/Penilaian/form penilaian tesis 2 MK kode prodi 221.docx'),
+                'dst' => base_path('template/web/S2/Penilaian/form penilaian tesis 2 MK kode prodi 221 TEMPLATE.docx'),
                 'replacements' => [
                     '(no form)'            => '${no_form}',
                     '(judul)'              => '${judul}',
@@ -736,8 +800,8 @@ class PrepareTemplate extends Command
             [
                 // Lembar Saran Perbaikan (form penilaian catatan) â€” sumber asli .doc.
                 // Konversi dulu ke .docx sebelum menjalankan command.
-                'src' => base_path('template/S2/form penilaian catatan.docx'),
-                'dst' => base_path('template/S2/form penilaian catatan TEMPLATE.docx'),
+                'src' => base_path('template/original/S2/Penilaian/form penilaian catatan.docx'),
+                'dst' => base_path('template/web/S2/Penilaian/form penilaian catatan TEMPLATE.docx'),
                 'optionalSource' => true,
                 'replacements' => [
                     '(no form)' => '${no_form}',
@@ -758,8 +822,8 @@ class PrepareTemplate extends Command
             ],
             [
                 // Form Penilaian Prodi 221 â€” S2
-                'src' => base_path('template/S2/form penilaian prodi 221.docx'),
-                'dst' => base_path('template/S2/form penilaian prodi 221 TEMPLATE.docx'),
+                'src' => base_path('template/original/S2/Penilaian/form penilaian prodi 221.docx'),
+                'dst' => base_path('template/web/S2/Penilaian/form penilaian prodi 221 TEMPLATE.docx'),
                 'replacements' => [
                     '(STATUS TIM SIDANG)'   => '${status_tim_sidang}',
                     'STATUS TIM SIDANG'     => '${status_tim_sidang}',
@@ -791,8 +855,8 @@ class PrepareTemplate extends Command
             [
                 // BA Tesis 2 223 TG â€” Berita Acara Penilaian Tesis II Magister prodi 223 (Teknik Geofisika)
                 // Diselaraskan dengan BA Penilaian SK I sd SK III: baris tim penilai berisi nama per peran dan kolom tanda tangan.
-                'src' => base_path('template/S2/BA Tesis 2 223 TG.docx'),
-                'dst' => base_path('template/S2/BA Tesis 2 223 TG TEMPLATE.docx'),
+                'src' => base_path('template/original/S2/BA/BA Tesis 2 223 TG.docx'),
+                'dst' => base_path('template/web/S2/BA/BA Tesis 2 223 TG TEMPLATE.docx'),
                 'replacements' => [
                     // Identitas mahasiswa
                     '( nama mhs )' => '${nama_mhs}',
@@ -846,8 +910,8 @@ class PrepareTemplate extends Command
             [
                 // BA Tesis 2 prodi 221,225,226 â€” Berita Acara Penilaian Tesis II Magister prodi 221,225,226
                 // Placeholder TANPA spasi di dalam kurung
-                'src' => base_path('template/S2/BA tesis 2 prodi 221,225,226.docx'),
-                'dst' => base_path('template/S2/BA tesis 2 prodi 221,225,226 TEMPLATE.docx'),
+                'src' => base_path('template/original/S2/BA/BA tesis 2 prodi 221,225,226.docx'),
+                'dst' => base_path('template/web/S2/BA/BA tesis 2 prodi 221,225,226 TEMPLATE.docx'),
                 'replacements' => [
                     'FORM#208.2' => 'FORM #${no_form}',
                     'Dari Form#208.1' => 'Dari Form #${no_form}',
@@ -900,8 +964,8 @@ class PrepareTemplate extends Command
                 // Form Penilaian Tesis 2 prodi 223 TG â€” Lembar Penilaian Tesis II Magister prodi 223
                 // Placeholder DENGAN spasi di dalam kurung
                 // JANGAN taruh "( nilai )" dan "(nilai)" di replacements utama, biarkan sequenceReplacements yg handle
-                'src' => base_path('template/S2/form penilaian Tesis 2 prodi 223 TG.docx'),
-                'dst' => base_path('template/S2/form penilaian Tesis 2 prodi 223 TG TEMPLATE.docx'),
+                'src' => base_path('template/original/S2/Penilaian/form penilaian Tesis 2 prodi 223 TG.docx'),
+                'dst' => base_path('template/web/S2/Penilaian/form penilaian Tesis 2 prodi 223 TG TEMPLATE.docx'),
                 'replacements' => [
                     '( no form )' => '${no_form}',
                     '( kode mk )' => '${kode_mk}',
@@ -932,8 +996,8 @@ class PrepareTemplate extends Command
                 // Form Penilaian Tesis 2 prodi 221,225,226 â€” Lembar Penilaian Tesis II Magister prodi 221,225,226
                 // Placeholder CAMPURAN (beberapa dengan spasi, beberapa tanpa)
                 // JANGAN taruh "( nilai )" dan "(nilai)" di replacements utama
-                'src' => base_path('template/S2/penilaian tesis 2 prodi 221,225,226.docx'),
-                'dst' => base_path('template/S2/penilaian tesis 2 prodi 221,225,226 TEMPLATE.docx'),
+                'src' => base_path('template/original/S2/Penilaian/penilaian tesis 2 prodi 221,225,226.docx'),
+                'dst' => base_path('template/web/S2/Penilaian/penilaian tesis 2 prodi 221,225,226 TEMPLATE.docx'),
                 'replacements' => [
                     '(no form)' => '${no_form}',
                     '(kode mk)' => '${kode_mk}',
@@ -967,8 +1031,8 @@ class PrepareTemplate extends Command
             ],
             [
                 // Form Penilaian Tesis I & II prodi 226 (Magister Teknik Geotermal)
-                'src' => base_path('template/S2/form penilaian Tesis 1 dan Tesis 2 prodi 226.docx'),
-                'dst' => base_path('template/S2/form penilaian Tesis 1 dan Tesis 2 prodi 226 TEMPLATE.docx'),
+                'src' => base_path('template/original/S2/Penilaian/form penilaian Tesis 1 dan Tesis 2 prodi 226.docx'),
+                'dst' => base_path('template/web/S2/Penilaian/form penilaian Tesis 1 dan Tesis 2 prodi 226 TEMPLATE.docx'),
                 'replacements' => [
                     '(nama mhs)' => '${nama_mhs}',
                     '(nim)' => '${nim}',
@@ -986,8 +1050,8 @@ class PrepareTemplate extends Command
             ],
             [
                 // Berita Acara Sidang Tesis I & II prodi 226 (3 halaman: BA + 2 Form Pengeluaran Nilai)
-                'src' => base_path('template/S2/BERITA ACARA SIDANG tesis 1 dan 2 kode prodi 226.docx'),
-                'dst' => base_path('template/S2/BERITA ACARA SIDANG tesis 1 dan 2 kode prodi 226 TEMPLATE.docx'),
+                'src' => base_path('template/original/S2/BA/BERITA ACARA SIDANG tesis 1 dan 2 kode prodi 226.docx'),
+                'dst' => base_path('template/web/S2/BA/BERITA ACARA SIDANG tesis 1 dan 2 kode prodi 226 TEMPLATE.docx'),
                 'replacements' => [
                     '(NAMA PRODI)' => '${NAMA_PRODI}',
                     '(nama prodi)' => '${nama_prodi}',
@@ -1030,8 +1094,8 @@ class PrepareTemplate extends Command
             // ================================================================
             [
                 // Daftar Hadir Sidang S1 (umum)
-                'src' => base_path('template/S1/daftar hadir.docx'),
-                'dst' => base_path('template/S1/daftar hadir TEMPLATE.docx'),
+                'src' => base_path('template/original/S1/Daftar-Hadir/daftar hadir.docx'),
+                'dst' => base_path('template/web/S1/Daftar-Hadir/daftar hadir TEMPLATE.docx'),
                 'replacements' => [
                     '(NAMA TAHAPAN)' => '${nama_tahapan}',
                     '(NAMA PRODI)' => '${nama_prodi}',
@@ -1059,8 +1123,8 @@ class PrepareTemplate extends Command
             ],
             [
                 // Form Penilaian TA I & TA II Prodi 122 (Teknik Perminyakan) — S1
-                'src' => base_path('template/S1/Lembar Penilai an TA1 TA 2 prodi 122.docx'),
-                'dst' => base_path('template/S1/Lembar Penilai an TA1 TA 2 prodi 122 TEMPLATE.docx'),
+                'src' => base_path('template/original/S1/Penilaian/Lembar Penilai an TA1 TA 2 prodi 122.docx'),
+                'dst' => base_path('template/web/S1/Penilaian/Lembar Penilai an TA1 TA 2 prodi 122 TEMPLATE.docx'),
                 'replacements' => [
                     '(NAMA PRODI)' => '${nama_prodi}',
                     '(nama mhs)' => '${nama_mhs}',
@@ -1104,8 +1168,8 @@ class PrepareTemplate extends Command
             ],
             [
                 // Form Penilaian Skripsi/Sidang Prodi 125 (Teknik Metalurgi) — S1
-                'src' => base_path('template/S1/Lembar Penilaian Skripsi prodi 125 Metalurgi.docx'),
-                'dst' => base_path('template/S1/Lembar Penilaian Skripsi prodi 125 Metalurgi TEMPLATE.docx'),
+                'src' => base_path('template/original/S1/Penilaian/Lembar Penilaian Skripsi prodi 125 Metalurgi.docx'),
+                'dst' => base_path('template/web/S1/Penilaian/Lembar Penilaian Skripsi prodi 125 Metalurgi TEMPLATE.docx'),
                 'replacements' => [
                     '(NAMA PRODI)' => '${nama_prodi}',
                     '(SKRIPSI/SIDANG sesuai pilihan report)' => '${jenis_penilaian}',
@@ -1136,8 +1200,8 @@ class PrepareTemplate extends Command
                 // Form Penilaian Publikasi TA 2 Prodi 125 (Teknik Metalurgi) — S1.
                 // 6 kriteria makalah dengan kolom "Cek Makalah", plus catatan dan
                 // dua blok tanda tangan (Ketua Program Studi & Penilai).
-                'src' => base_path('template/S1/Form Penilaian Publikasi TA 2 prodi 125.docx'),
-                'dst' => base_path('template/S1/Form Penilaian Publikasi TA 2 prodi 125 TEMPLATE.docx'),
+                'src' => base_path('template/original/S1/Penilaian/Form Penilaian Publikasi TA 2 prodi 125.docx'),
+                'dst' => base_path('template/web/S1/Penilaian/Form Penilaian Publikasi TA 2 prodi 125 TEMPLATE.docx'),
                 'replacements' => [
                     '(nama mhs)'     => '${nama_mhs}',
                     '(nim)'          => '${nim}',
@@ -1166,8 +1230,8 @@ class PrepareTemplate extends Command
             ],
             [
                 // Form Penilaian TA I & II Prodi 123 (Teknik Geofisika) — S1
-                'src' => base_path('template/S1/penilaian TA I dan II prodi 123 TG.docx'),
-                'dst' => base_path('template/S1/penilaian TA I dan II prodi 123 TG TEMPLATE.docx'),
+                'src' => base_path('template/original/S1/Penilaian/penilaian TA I dan II prodi 123 TG.docx'),
+                'dst' => base_path('template/web/S1/Penilaian/penilaian TA I dan II prodi 123 TG TEMPLATE.docx'),
                 'replacements' => [
                     '(jika TA I diisi 1,TA II diisi 2)' => '${tahap_angka}',
                     '(nama mhs)' => '${nama_mhs}',
@@ -1190,8 +1254,8 @@ class PrepareTemplate extends Command
             ],
             [
                 // BA TA 1 Prodi 122 (Teknik Perminyakan) — S1
-                'src' => base_path('template/S1/BA TA 1  prodi 122.docx'),
-                'dst' => base_path('template/S1/BA TA 1  prodi 122 TEMPLATE.docx'),
+                'src' => base_path('template/original/S1/BA/BA TA 1  prodi 122.docx'),
+                'dst' => base_path('template/web/S1/BA/BA TA 1  prodi 122 TEMPLATE.docx'),
                 'replacements' => [
                     '(NAMA PRODI)' => '${nama_prodi}',
                     '(nama prodi)' => '${nama_prodi}',
@@ -1224,8 +1288,8 @@ class PrepareTemplate extends Command
             ],
             [
                 // BA Sidang TA 2 Prodi 122 (Teknik Perminyakan) — S1
-                'src' => base_path('template/S1/BA Sidang TA 2 prodi 122.docx'),
-                'dst' => base_path('template/S1/BA Sidang TA 2 prodi 122 TEMPLATE.docx'),
+                'src' => base_path('template/original/S1/BA/BA Sidang TA 2 prodi 122.docx'),
+                'dst' => base_path('template/web/S1/BA/BA Sidang TA 2 prodi 122 TEMPLATE.docx'),
                 'replacements' => [
                     '…………………….' => '${hari_sidang}',
                     '……………….' => '${nama_mhs}',
@@ -1243,8 +1307,8 @@ class PrepareTemplate extends Command
             ],
             [
                 // BA TA-1 Prodi 123 (Teknik Geofisika) — S1
-                'src' => base_path('template/S1/BA TA-1 prodi 123.docx'),
-                'dst' => base_path('template/S1/BA TA-1 prodi 123 TEMPLATE.docx'),
+                'src' => base_path('template/original/S1/BA/BA TA-1 prodi 123.docx'),
+                'dst' => base_path('template/web/S1/BA/BA TA-1 prodi 123 TEMPLATE.docx'),
                 'replacements' => [
                     '(NAMA PRODI)' => '${nama_prodi}',
                     '(nama prodi)' => '${nama_prodi}',
@@ -1301,8 +1365,8 @@ class PrepareTemplate extends Command
             ],
             [
                 // BA Sidang TA 2 Prodi 123 (Teknik Geofisika) — S1
-                'src' => base_path('template/S1/BA Sidang TA 2 prodi 123.docx'),
-                'dst' => base_path('template/S1/BA Sidang TA 2 prodi 123 TEMPLATE.docx'),
+                'src' => base_path('template/original/S1/BA/BA Sidang TA 2 prodi 123.docx'),
+                'dst' => base_path('template/web/S1/BA/BA Sidang TA 2 prodi 123 TEMPLATE.docx'),
                 'replacements' => [
                     '(NAMA PRODI)' => '${nama_prodi}',
                     '(nama prodi)' => '${nama_prodi}',
@@ -1373,8 +1437,8 @@ class PrepareTemplate extends Command
             ],
             [
                 // BA TA 1 & TA 2 Prodi 125 (Teknik Metalurgi) — S1
-                'src' => base_path('template/S1/BA TA 1 TA 2 prodi 125 MG.docx'),
-                'dst' => base_path('template/S1/BA TA 1 TA 2 prodi 125 MG TEMPLATE.docx'),
+                'src' => base_path('template/original/S1/BA/BA TA 1 TA 2 prodi 125 MG.docx'),
+                'dst' => base_path('template/web/S1/BA/BA TA 1 TA 2 prodi 125 MG TEMPLATE.docx'),
                 'replacements' => [
                     '(nama mhs)' => '${nama_mhs}',
                     '(nim)' => '${nim}',
@@ -1697,8 +1761,8 @@ class PrepareTemplate extends Command
      */
     private function prepareUndanganKemajuan(): void
     {
-        $src = base_path('template/undangan seminar kemajuan.docx');
-        $dst = base_path('template/undangan seminar kemajuan TEMPLATE.docx');
+        $src = base_path('template/original/Umum/Undangan/undangan seminar kemajuan.docx');
+        $dst = base_path('template/web/Umum/Undangan/undangan seminar kemajuan TEMPLATE.docx');
 
         if (!file_exists($src)) {
             $this->error('Source template not found: ' . $src);

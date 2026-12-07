@@ -33,7 +33,7 @@ class NilaiSidang
             return self::MODE_HURUF;
         }
 
-        if ($kode === '121') {
+        if ($kode === '121' || $kode === '226') {
             return self::MODE_121;
         }
 

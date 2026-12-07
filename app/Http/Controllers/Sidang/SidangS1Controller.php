@@ -396,4 +396,20 @@ class SidangS1Controller extends Controller
             'TGL_UPDATE'          => now(),
         ]);
     }
+
+    public function showTahap($tahapan)
+    {
+        $user = session('auth_user');
+        $tahapan = explode('?', $tahapan)[0];
+        $idJudul = (int) (request('id_judul') ?? session('active_judul_id'));
+        if (!$idJudul) {
+            return response()->json(['error' => 'ID Judul diperlukan.'], 400);
+        }
+
+        $context = app(\App\Services\Tahap\TahapContextService::class)->build($tahapan, $idJudul, $user, 'S1');
+
+        return request()->ajax()
+            ? view($context['viewName'], $context['viewData'])->render()
+            : view($context['viewName'], $context['viewData']);
+    }
 }

@@ -347,7 +347,7 @@
         title.textContent = getTahapLabelJS(tahapan);
         if (window.AppLoader) window.AppLoader.show('Memuat form tahapan...');
 
-        fetch(`/sidang/tahap/${encodeURIComponent(tahapan)}?id_judul=${idJudul}&_=${new Date().getTime()}`, {
+        fetch(`/sidang/s2/tahap/${encodeURIComponent(tahapan)}?id_judul=${idJudul}&_=${new Date().getTime()}`, {
             headers: { 'X-Requested-With': 'XMLHttpRequest' }
         })
         .then(response => response.text())

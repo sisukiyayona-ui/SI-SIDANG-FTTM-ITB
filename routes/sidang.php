@@ -43,6 +43,7 @@ Route::prefix('sidang')->name('sidang.')->middleware(['auth.dummy'])->group(func
         Route::delete('jadwal/{id}', [\App\Http\Controllers\MahasiswaController::class, 'deleteJadwal'])->name('jadwal-sidang.delete');
         
         Route::get('s1', [SidangS1Controller::class, 'index'])->name('s1');
+        Route::get('s1/tahap/{tahapan}', [SidangS1Controller::class, 'showTahap'])->name('s1.tahap');
         Route::get('s1/{id}', [SidangS1Controller::class, 'show'])->name('s1.show');
         Route::put('s1/{id}', [SidangS1Controller::class, 'update'])->name('s1.update');
         Route::post('s1/judul', [SidangS1Controller::class, 'storeJudul'])->name('s1.store-judul');
@@ -50,6 +51,7 @@ Route::prefix('sidang')->name('sidang.')->middleware(['auth.dummy'])->group(func
         Route::post('s1/{idJudul}/ubah-judul', [SidangS1Controller::class, 'storeUbahJudul'])->name('s1.store-ubah-judul');
         
         Route::get('s2', [SidangS2Controller::class, 'index'])->name('s2');
+        Route::get('s2/tahap/{tahapan}', [SidangS2Controller::class, 'showTahap'])->name('s2.tahap');
         Route::get('s2/{id}', [SidangS2Controller::class, 'show'])->name('s2.show');
         Route::put('s2/{id}', [SidangS2Controller::class, 'update'])->name('s2.update');
         Route::post('s2/judul', [SidangS2Controller::class, 'storeJudul'])->name('s2.store-judul');
@@ -64,6 +66,7 @@ Route::prefix('sidang')->name('sidang.')->middleware(['auth.dummy'])->group(func
         Route::get('cetak-ped-ketua-sidang/{idJudul}/{tahapan}', [CetakController::class, 'cetakPedomanKetuaSidang'])->name('cetak-ped-ketua-sidang');
 
         Route::get('s3', [SidangS3Controller::class, 'index'])->name('s3');
+        Route::get('s3/tahap/{tahapan}', [SidangS3Controller::class, 'showTahap'])->name('s3.tahap');
         Route::get('s3/{id}', [SidangS3Controller::class, 'show'])->name('s3.show');
         Route::put('s3/{id}', [SidangS3Controller::class, 'update'])->name('s3.update');
         Route::get('s3/{idJudul}/ubah-judul', [SidangS3Controller::class, 'ubahJudul'])->name('s3.ubah-judul');

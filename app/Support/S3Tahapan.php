@@ -93,11 +93,7 @@ class S3Tahapan
 
     public static function label(?string $tahapan): string
     {
-        $raw = trim((string) $tahapan);
-        if ($raw === '') {
-            return '-';
-        }
-        return self::LABELS[strtolower($raw)] ?? $raw;
+        return TahapanHelper::label($tahapan);
     }
 
     public static function initialTahapan(bool $isPer43): string

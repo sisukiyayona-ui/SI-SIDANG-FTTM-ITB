@@ -81,22 +81,22 @@ class CetakController extends Controller
         if ($kp === '221') {
             // Tesis II prodi 221: pilihan "Mata Kuliah" memakai BA MK khusus.
             if ($isTesisII && strtolower(trim($jenis)) === 'mata_kuliah') {
-                return base_path('template/S2/BA penilaian tesis 2 MK kode prodi 221 TEMPLATE.docx');
+                return base_path('template/web/S2/BA/BA penilaian tesis 2 MK kode prodi 221 TEMPLATE.docx');
             }
-            return base_path('template/S2/BA Tesis I prodi 221 TEMPLATE.docx');
+            return base_path('template/web/S2/BA/BA Tesis I prodi 221 TEMPLATE.docx');
         } elseif ($kp === '222') {
-            return base_path('template/S2/Berita Acara Sidang prodi 222 TEMPLATE.docx');
+            return base_path('template/web/S2/BA/Berita Acara Sidang prodi 222 TEMPLATE.docx');
         } elseif ($kp === '223') {
             return $isTesisII
-                ? base_path('template/S2/BA Tesis 2 223 TG TEMPLATE.docx')
-                : base_path('template/S2/BA Tesis I 223 TG TEMPLATE.docx');
+                ? base_path('template/web/S2/BA/BA Tesis 2 223 TG TEMPLATE.docx')
+                : base_path('template/web/S2/BA/BA Tesis I 223 TG TEMPLATE.docx');
         } elseif ($kp === '226') {
-            return base_path('template/S2/BERITA ACARA SIDANG tesis 1 dan 2 kode prodi 226 TEMPLATE.docx');
+            return base_path('template/web/S2/BA/BERITA ACARA SIDANG tesis 1 dan 2 kode prodi 226 TEMPLATE.docx');
         }
         $useTesis2Tpl = $isTesisII && ($kp !== '225' || str_contains(strtoupper($kodeMk), 'MG6097'));
         return $useTesis2Tpl
-            ? base_path('template/S2/BA tesis 2 prodi 221,225,226 TEMPLATE.docx')
-            : base_path('template/S2/BA Tesis I prodi 225 TEMPLATE.docx');
+            ? base_path('template/web/S2/BA/BA tesis 2 prodi 221,225,226 TEMPLATE.docx')
+            : base_path('template/web/S2/BA/BA Tesis I prodi 225 TEMPLATE.docx');
     }
 
     /**
@@ -114,25 +114,25 @@ class CetakController extends Controller
 
         // Tesis II prodi 221: pilihan "Mata Kuliah" memakai form penilaian MK khusus.
         if ($kp === '221' && $isTesisII && strtolower(trim($jenis)) === 'mata_kuliah') {
-            return base_path('template/S2/form penilaian tesis 2 MK kode prodi 221 TEMPLATE.docx');
+            return base_path('template/web/S2/Penilaian/form penilaian tesis 2 MK kode prodi 221 TEMPLATE.docx');
         }
 
         if ($kp === '226') {
-            return base_path('template/S2/form penilaian Tesis 1 dan Tesis 2 prodi 226 TEMPLATE.docx');
+            return base_path('template/web/S2/Penilaian/form penilaian Tesis 1 dan Tesis 2 prodi 226 TEMPLATE.docx');
         }
 
         if ($isTesisII && ($kp === '221' || ($kp === '225' && str_contains(strtoupper($kodeMk), 'MG6097')))) {
-            return base_path('template/S2/penilaian tesis 2 prodi 221,225,226 TEMPLATE.docx');
+            return base_path('template/web/S2/Penilaian/penilaian tesis 2 prodi 221,225,226 TEMPLATE.docx');
         } elseif ($kp === '221') {
-            return base_path('template/S2/form penilaian prodi 221 TEMPLATE.docx');
+            return base_path('template/web/S2/Penilaian/form penilaian prodi 221 TEMPLATE.docx');
         } elseif ($kp === '222') {
-            return base_path('template/S2/Penilaian Sidang Tesis I dan II prodi 222 TEMPLATE.docx');
+            return base_path('template/web/S2/Penilaian/Penilaian Sidang Tesis I dan II prodi 222 TEMPLATE.docx');
         } elseif ($kp === '223') {
             return $isTesisII
-                ? base_path('template/S2/form penilaian Tesis 2 prodi 223 TG TEMPLATE.docx')
-                : base_path('template/S2/form penilaian Tesis I 223 TG TEMPLATE.docx');
+                ? base_path('template/web/S2/Penilaian/form penilaian Tesis 2 prodi 223 TG TEMPLATE.docx')
+                : base_path('template/web/S2/Penilaian/form penilaian Tesis I 223 TG TEMPLATE.docx');
         }
-        return base_path('template/S2/form penilaian Tesis I prodi 225 TEMPLATE.docx');
+        return base_path('template/web/S2/Penilaian/form penilaian Tesis I prodi 225 TEMPLATE.docx');
     }
 
     /**
@@ -148,16 +148,16 @@ class CetakController extends Controller
         $isTa2 = in_array($tahapanNorm, ['ta ii', 'ta 2', 'ta-2'], true);
 
         if ($kp === '122') {
-            return base_path('template/S1/BA TA 1  prodi 122 TEMPLATE.docx');
+            return base_path('template/web/S1/BA/BA TA 1  prodi 122 TEMPLATE.docx');
         } elseif ($kp === '123') {
             return $isTa2
-                ? base_path('template/S1/BA Sidang TA 2 prodi 123 TEMPLATE.docx')
-                : base_path('template/S1/BA TA-1 prodi 123 TEMPLATE.docx');
+                ? base_path('template/web/S1/BA/BA Sidang TA 2 prodi 123 TEMPLATE.docx')
+                : base_path('template/web/S1/BA/BA TA-1 prodi 123 TEMPLATE.docx');
         } elseif ($kp === '125') {
-            return base_path('template/S1/BA TA 1 TA 2 prodi 125 MG TEMPLATE.docx');
+            return base_path('template/web/S1/BA/BA TA 1 TA 2 prodi 125 MG TEMPLATE.docx');
         }
 
-        return base_path('template/pROPOSAL/BA proposal TEMPLATE.docx');
+        return base_path('template/web/S3/Proposal/BA/BA proposal TEMPLATE.docx');
     }
 
     /**
@@ -171,19 +171,19 @@ class CetakController extends Controller
         $kp = trim((string) $kodeProdi);
 
         if ($kp === '121') {
-            return base_path('template/S1/Lembar Penilaian TA tambang 121 TEMPLATE.docx');
+            return base_path('template/web/S1/Penilaian/Lembar Penilaian TA tambang 121 TEMPLATE.docx');
         } elseif ($kp === '122') {
-            return base_path('template/S1/Lembar Penilai an TA1 TA 2 prodi 122 TEMPLATE.docx');
+            return base_path('template/web/S1/Penilaian/Lembar Penilai an TA1 TA 2 prodi 122 TEMPLATE.docx');
         } elseif ($kp === '123') {
-            return base_path('template/S1/penilaian TA I dan II prodi 123 TG TEMPLATE.docx');
+            return base_path('template/web/S1/Penilaian/penilaian TA I dan II prodi 123 TG TEMPLATE.docx');
         } elseif ($kp === '125') {
             if (str_contains(strtolower($jenis), 'publikasi') || str_contains(strtolower($noForm), 'publikasi')) {
-                return base_path('template/S1/Form Penilaian Publikasi TA 2 prodi 125 TEMPLATE.docx');
+                return base_path('template/web/S1/Penilaian/Form Penilaian Publikasi TA 2 prodi 125 TEMPLATE.docx');
             }
-            return base_path('template/S1/Lembar Penilaian Skripsi prodi 125 Metalurgi TEMPLATE.docx');
+            return base_path('template/web/S1/Penilaian/Lembar Penilaian Skripsi prodi 125 Metalurgi TEMPLATE.docx');
         }
 
-        return base_path('template/pROPOSAL/cetak form penilaian proposal tipe nilai TEMPLATE.docx');
+        return base_path('template/web/S3/Proposal/Penilaian/cetak form penilaian proposal tipe nilai TEMPLATE.docx');
     }
 
     /**
@@ -481,6 +481,8 @@ class CetakController extends Controller
         $isForm125Publikasi = $isS1Form && trim((string) $kodeProdi) === '125'
             && (str_contains($jenisCetak, 'publikasi') || str_contains(strtolower((string) $noForm), 'publikasi'));
 
+        $isUjianKonfirmasi = (strtolower(trim($tahapan)) === 'ujian konfirmasi');
+
         $kodeMkFormParam = trim((string) $request->input('kode_mk', ''));
         if ($isS1Form) {
             $templatePath = $this->getS1FormTemplate($kodeProdi, (string) $jenisCetak, (string) ($noForm ?? ''));
@@ -490,19 +492,24 @@ class CetakController extends Controller
             $templatePath = $this->getS2FormTemplate($kodeProdi, $tahapan, $jenisCetak, $kodeMkFormParam);
         } elseif ($isS2TextForm) {
             // Semua S2 (termasuk 223) memakai Lembar Saran Perbaikan (form penilaian catatan).
-            $templatePath = base_path('template/S2/form penilaian catatan TEMPLATE.docx');
+            $templatePath = base_path('template/web/S2/Penilaian/form penilaian catatan TEMPLATE.docx');
+        } elseif ($isUjianKonfirmasi) {
+            // S3 PER 43 2026: Ujian Konfirmasi (Penelaahan Dokumen vs Penilaian Ujian Konfirmasi)
+            $templatePath = $isTextForm
+                ? base_path('template/web/S3/PER-43/Ujian-Konfirmasi/Penilaian/FORM penelaahan ujian konfirmasi TEMPLATE.docx')
+                : base_path('template/web/S3/PER-43/Ujian-Konfirmasi/Penilaian/FORM penilaian ujian konfirmasi TEMPLATE.docx');
         } else {
             $templatePath = $isSk
-                ? base_path('template/SK-1/form penilaian sk I sd sk III TEMPLATE.docx')
+                ? base_path('template/web/S3/SK-1/Penilaian/form penilaian sk I sd sk III TEMPLATE.docx')
                 : ($isSidangDoktor
-                    ? base_path('template/SIDANG/form penilaian sidang akhir TEMPLATE.docx')
+                    ? base_path('template/web/S3/Sidang-Akhir/Penilaian/form penilaian sidang akhir TEMPLATE.docx')
                     : ($isTextForm
-                        ? base_path('template/cetak form penilain tipe text TEMPLATE.docx')
-                        : base_path('template/pROPOSAL/cetak form penilaian proposal tipe nilai TEMPLATE.docx')));
+                        ? base_path('template/web/Umum/Penilaian/cetak form penilain tipe text TEMPLATE.docx')
+                        : base_path('template/web/S3/Proposal/Penilaian/cetak form penilaian proposal tipe nilai TEMPLATE.docx')));
         }
         if (!file_exists($templatePath) && $isTextForm && ! $isS2TextForm) {
             // Fallback jika template tipe text belum ada
-            $templatePath = base_path('template/pROPOSAL/cetak form penilaian proposal tipe nilai TEMPLATE.docx');
+            $templatePath = base_path('template/web/S3/Proposal/Penilaian/cetak form penilaian proposal tipe nilai TEMPLATE.docx');
         }
         if (!file_exists($templatePath)) {
             return response()->json(['error' => 'Template cetak penilaian tidak ditemukan.'], 500);
@@ -542,6 +549,29 @@ class CetakController extends Controller
             $tp->setValue('nama_penilai',          $penilaiNama);
             $tp->setValue('nip_penilai',           $penilaiNip);
             $tp->setValue('tgl_create_penilaian',  $tglCreate);
+
+            if ($isUjianKonfirmasi) {
+                $prodiKonf = \App\Models\TProdi::where('KODE_PRODI', $kodeProdi)->first();
+                $tglSidangKonf = $ajuan->tgl_sidang
+                    ? \Carbon\Carbon::parse($ajuan->tgl_sidang)->translatedFormat('d F Y')
+                    : $tglCreate;
+
+                $savedStatusLulus = trim((string) ($penilaianRows->pluck('STATUS_LULUS')->filter()->first() ?? ''));
+                if ($savedStatusLulus === '') {
+                    $numericVals = $penilaianRows->pluck('NILAI')->filter(fn ($v) => is_numeric($v))->map(fn ($v) => (float) $v);
+                    $savedStatusLulus = ($numericVals->isNotEmpty() && $numericVals->every(fn ($v) => $v >= 3))
+                        ? 'LULUS'
+                        : 'TIDAK LULUS';
+                }
+
+                $tp->setValue('no_form',                 $noForm ?? '');
+                $tp->setValue('judul',                   $namaJudul);
+                $tp->setValue('nama_fakultas',           $prodiKonf?->FAKULTAS ?? 'FTTM');
+                $tp->setValue('nama_prodi',              $prodiKonf?->NAMA_PRODI ?? $ajuan->NAMA_PRODI ?? '-');
+                $tp->setValue('tgl_sidang',              $tglSidangKonf);
+                $tp->setValue('status_lulus',            $savedStatusLulus);
+                $tp->setValue('status_lulus_konfirmasi', $savedStatusLulus);
+            }
 
             // S2: nilai untuk template Berita Acara / Form Penilaian Magister
             if (($isS2 && !$isSk && !$isSidangDoktor && !$isTextForm) || $isS2Prodi222) {
@@ -987,6 +1017,8 @@ class CetakController extends Controller
             $this->postProcessForm221MkRows($docxPath, $penilaianRows->values()->toArray());
         } elseif ($isS1Form) {
             // S1 Prodi 122/123/125 sudah diisi melalui token spesifik prodi di atas.
+        } elseif ($isUjianKonfirmasi) {
+            $this->postProcessUjianKonfirmasiForm($docxPath, $penilaianRows->values()->toArray(), $isTextForm);
         } else {
             $this->fillPenilaianRows($docxPath, $penilaianRows->values()->toArray(), $rataNilai, $tanggal);
             if ($isS2 && trim((string) $kodeProdi) === '226') {
@@ -2853,12 +2885,15 @@ class CetakController extends Controller
         $isBa225Tesis2 = $isS2 && strtolower(trim($tahapan)) === 'tesis ii'
             && trim((string) $kodeProdi) === '225'
             && str_contains(strtoupper($kodeMkBaParam), 'MG6097');
+        $isUjianKonfirmasiBa = (strtolower(trim($tahapan)) === 'ujian konfirmasi');
         if ($isS1Ba) {
             $templatePath = $this->getS1BeritaAcaraTemplate($kodeProdi, $tahapan);
         } elseif ($isS2) {
             $templatePath = $this->getS2BeritaAcaraTemplate($kodeProdi, $tahapan, $jenisCetak, $kodeMkBaParam);
+        } elseif ($isUjianKonfirmasiBa) {
+            $templatePath = base_path('template/web/S3/PER-43/Ujian-Konfirmasi/BA/BA konfirmasi TEMPLATE.docx');
         } else {
-            $templatePath = base_path('template/pROPOSAL/BA proposal TEMPLATE.docx');
+            $templatePath = base_path('template/web/S3/Proposal/BA/BA proposal TEMPLATE.docx');
         }
         if (!file_exists($templatePath)) {
             return response()->json(['error' => 'Template BA proposal tidak ditemukan.'], 500);
@@ -2894,6 +2929,16 @@ class CetakController extends Controller
             // Signature block: gunakan Ketua Sidang
             $tp->setValue('nama_ketua_sidang',      $ketuaSidang ? $namaTimS1S2($ketuaSidang) : $namaTimS1S2($ketuaPembimbing));
             $tp->setValue('nip_ketua_sidang',       $ketuaSidang?->NIP ?? $ketuaPembimbing?->NIP ?? '-');
+
+            if ($isUjianKonfirmasiBa) {
+                $prodiBaKonf = \App\Models\TProdi::where('KODE_PRODI', $kodeProdi)->first();
+                $tglBaKonf = $ajuan->tgl_sidang
+                    ? \Carbon\Carbon::parse($ajuan->tgl_sidang)->translatedFormat('d F Y')
+                    : $tanggalFormat;
+                $tp->setValue('nama_fakultas', $prodiBaKonf?->FAKULTAS ?? 'FTTM');
+                $tp->setValue('nama_prodi',    $prodiBaKonf?->NAMA_PRODI ?? $ajuan->NAMA_PRODI ?? '-');
+                $tp->setValue('tgl_sidang',    $tglBaKonf);
+            }
             
             // Hari sidang (Tesis I 223: "hari ${hari_sidang}")
             $tp->setValue('hari_sidang', $ajuan->tgl_sidang
@@ -3723,6 +3768,11 @@ class CetakController extends Controller
                 array_map(fn($t) => $t?->id_user_penilai, $penilaiTtd),
                 $kaprodiBA?->id
             );
+        } elseif ($isUjianKonfirmasiBa) {
+            $this->postProcessBaUjianKonfirmasi($docxPath, $idJudul, $tahapan, $ajuan, $allTimSidang, $ketuaPembimbing, $anggotaPembimbing);
+            if ($ketuaPembimbing) {
+                $this->embedSignature($docxPath, $ketuaPembimbing->id_user_penilai, $ketuaPembimbing->NIP ?? '', $namaTimS1S2($ketuaPembimbing));
+            }
         } elseif ($ketuaSidang) {
             $this->fillSignaturePlaceholder($docxPath, $ketuaSidang->id_user_penilai);
         } elseif ($ketuaPembimbing) {
@@ -3730,6 +3780,133 @@ class CetakController extends Controller
         }
 
         return response()->download($docxPath, $filename)->deleteFileAfterSend(true);
+    }
+
+    /**
+     * Isi baris parameter & catatan pada Form Ujian Konfirmasi (PER 43 2026)
+     * secara berurutan, lalu bersihkan sisa slot kosong.
+     */
+    private function postProcessUjianKonfirmasiForm(string $docxPath, array $rows, bool $isTextForm): void
+    {
+        $maxSlots = $isTextForm ? 2 : 6;
+        $names = [];
+        $kets = [];
+        $cats = [];
+        $vals = [];
+
+        for ($i = 0; $i < $maxSlots; $i++) {
+            $r = $rows[$i] ?? null;
+            $names[] = $r ? (string) ($r->NAMA_PENILAIAN ?? $r->PENILAIAN ?? '') : '';
+            $kets[]  = $r ? (string) ($r->KETERANGAN ?? '') : '';
+            $cats[]  = $r ? (string) ($r->CATATAN ?? '') : '';
+            $vals[]  = $r ? (string) ($r->NILAI ?? $r->NILAI_HURUF ?? '') : '';
+        }
+
+        $zip = new \ZipArchive();
+        if ($zip->open($docxPath) !== true) {
+            return;
+        }
+        $xml = $zip->getFromName('word/document.xml');
+        if ($xml !== false) {
+            $xml = $this->replaceSequentialPlaceholder($xml, '${nama_penilaian}', $names);
+            $xml = $this->replaceSequentialPlaceholder($xml, '${catatan}', $cats);
+            if (!$isTextForm) {
+                $xml = $this->replaceSequentialPlaceholder($xml, '${keterangan}', $kets);
+                $xml = $this->replaceSequentialPlaceholder($xml, '${nilai}', $vals);
+            }
+            $zip->deleteName('word/document.xml');
+            $zip->addFromString('word/document.xml', $xml);
+        }
+        $zip->close();
+    }
+
+    /**
+     * Isi 6 baris status LULUS/TIDAK LULUS pada BA Ujian Konfirmasi (FORM#301.3):
+     * 1. Ketua Tim Pembimbing, 2. Anggota Pembimbing I, 3. Anggota Pembimbing II,
+     * 4. Penguji I, 5. Penguji II, 6. Nilai Akhir.
+     */
+    private function postProcessBaUjianKonfirmasi(string $docxPath, $idJudul, string $tahapan, $ajuan, $allTimSidang, $ketuaPembimbing, $anggotaPembimbing): void
+    {
+        $pengujis = $allTimSidang->filter(fn ($t) =>
+            str_contains(strtolower((string) ($t->status_tim_sidang ?? '')), 'penguji')
+        )->values();
+
+        $slots = [
+            $ketuaPembimbing,
+            $anggotaPembimbing->get(0),
+            $anggotaPembimbing->get(1),
+            $pengujis->get(0),
+            $pengujis->get(1),
+        ];
+
+        $penilaianByTim = TPenilaian::where('id_judul', $idJudul)
+            ->where('tahapan_sidang', $tahapan)
+            ->get()
+            ->groupBy('ID_TIM_SIDANG');
+
+        $rowStatuses = [];
+        $allPassed = true;
+        $hasAnyMember = false;
+
+        foreach ($slots as $member) {
+            if (!$member) {
+                $rowStatuses[] = '-';
+                continue;
+            }
+            $hasAnyMember = true;
+            $rows = $penilaianByTim->get($member->id, collect());
+            if ($rows->isEmpty()) {
+                $rowStatuses[] = '-';
+                $allPassed = false;
+                continue;
+            }
+
+            $explicitStatus = strtoupper(trim((string) ($rows->pluck('STATUS_LULUS')->filter()->first() ?? '')));
+            if ($explicitStatus !== '') {
+                $status = str_contains($explicitStatus, 'TIDAK') ? 'TIDAK LULUS' : 'LULUS';
+            } else {
+                $nums = $rows->pluck('NILAI')->filter(fn ($v) => is_numeric($v))->map(fn ($v) => (float) $v);
+                $status = ($nums->isNotEmpty() && $nums->every(fn ($v) => $v >= 3)) ? 'LULUS' : 'TIDAK LULUS';
+            }
+
+            if ($status !== 'LULUS') {
+                $allPassed = false;
+            }
+            $rowStatuses[] = $status;
+        }
+
+        $finalStatus = trim((string) ($ajuan->status_lulus ?? ''));
+        if ($finalStatus !== '') {
+            $rowStatuses[] = strtoupper($finalStatus);
+        } else {
+            $rowStatuses[] = ($hasAnyMember && $allPassed) ? 'LULUS' : 'TIDAK LULUS';
+        }
+
+        $zip = new \ZipArchive();
+        if ($zip->open($docxPath) !== true) {
+            return;
+        }
+        $xml = $zip->getFromName('word/document.xml');
+        if ($xml !== false) {
+            $xml = $this->replaceSequentialPlaceholder($xml, '${status_lulus_row}', $rowStatuses);
+            $zip->deleteName('word/document.xml');
+            $zip->addFromString('word/document.xml', $xml);
+        }
+        $zip->close();
+    }
+
+    private function replaceSequentialPlaceholder(string $xml, string $placeholder, array $values): string
+    {
+        foreach ($values as $val) {
+            $pos = strpos($xml, $placeholder);
+            if ($pos === false) {
+                break;
+            }
+            $escaped = htmlspecialchars((string) $val, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+            $xml = substr_replace($xml, $escaped, $pos, strlen($placeholder));
+        }
+
+        return str_replace($placeholder, '', $xml);
     }
 
     /**
@@ -3836,7 +4013,7 @@ class CetakController extends Controller
             : '-';
 
         // Template
-        $templatePath = base_path('template/SK-1/BA Penilaian SK I sd SK III TEMPLATE.docx');
+        $templatePath = base_path('template/web/S3/SK-1/BA/BA Penilaian SK I sd SK III TEMPLATE.docx');
         if (!file_exists($templatePath)) {
             return response()->json(['error' => 'Template BA SK tidak ditemukan.'], 500);
         }
@@ -4174,7 +4351,7 @@ class CetakController extends Controller
         $tglFooter = $tgl ? $tgl->translatedFormat('d F Y') : '';
 
         // Template
-        $templatePath = base_path('template/SK-4/ba SK IV TEMPLATE.docx');
+        $templatePath = base_path('template/web/S3/SK-4/BA/ba SK IV TEMPLATE.docx');
         if (!file_exists($templatePath)) {
             return response()->json(['error' => 'Template BA SK IV tidak ditemukan.'], 500);
         }
@@ -4541,7 +4718,7 @@ class CetakController extends Controller
         }
 
         // Template
-        $templatePath = base_path('template/SIDANG/BA sidang akhir TEMPLATE.docx');
+        $templatePath = base_path('template/web/S3/Sidang-Akhir/BA/BA sidang akhir TEMPLATE.docx');
         if (!file_exists($templatePath)) {
             return response()->json(['error' => 'Template BA sidang akhir tidak ditemukan.'], 500);
         }
@@ -4721,7 +4898,7 @@ class CetakController extends Controller
             ? number_format(array_sum($nilaiRata) / count($nilaiRata), 2)
             : null;
 
-        $templatePath = base_path('template/SIDANG/PED KETUA SIDANG TEMPLATE.docx');
+        $templatePath = base_path('template/web/S3/Sidang-Akhir/Pedoman/PED KETUA SIDANG TEMPLATE.docx');
         if (!file_exists($templatePath)) {
             abort(500, 'Template PED Ketua Sidang tidak ditemukan.');
         }
@@ -5170,7 +5347,7 @@ class CetakController extends Controller
             return $date ? \Carbon\Carbon::parse($date)->translatedFormat('d F Y') : $default;
         };
 
-        $templatePath = base_path('template/surat Kesediaan Tim Penelaah Proposal TEMPLATE.docx');
+        $templatePath = base_path('template/web/Umum/Surat/surat Kesediaan Tim Penelaah Proposal TEMPLATE.docx');
         if (!file_exists($templatePath)) {
             abort(500, 'Template surat kesediaan penelaah tidak ditemukan.');
         }
@@ -5402,7 +5579,7 @@ class CetakController extends Controller
      */
     private function cetakUndanganS2Tesis($judul, $ajuan, $timSidang, string $tahapan)
     {
-        $templatePath = base_path('template/undangan TEMPLATE.docx');
+        $templatePath = base_path('template/web/Umum/Undangan/undangan TEMPLATE.docx');
         if (!file_exists($templatePath)) {
             abort(500, 'Template undangan S2 tidak ditemukan. Jalankan php artisan template:prepare terlebih dahulu.');
         }
@@ -5830,7 +6007,7 @@ class CetakController extends Controller
             ? \Carbon\Carbon::parse($ajuan->tgl_sidang)->translatedFormat('l, d F Y')
             : '-';
 
-        $templatePath = base_path('template/UNDANGAN SIDANG TEMPLATE.docx');
+        $templatePath = base_path('template/web/Umum/Undangan/UNDANGAN SIDANG TEMPLATE.docx');
         if (!file_exists($templatePath)) {
             abort(500, 'Template undangan sidang tidak ditemukan.');
         }
@@ -6033,7 +6210,7 @@ class CetakController extends Controller
             $wda = TUser::where('STATUS_DEKAN', 'y')->first();
         }
 
-        $templatePath = base_path('template/undangan seminar kemajuan TEMPLATE.docx');
+        $templatePath = base_path('template/web/Umum/Undangan/undangan seminar kemajuan TEMPLATE.docx');
         if (!file_exists($templatePath)) {
             abort(500, 'Template undangan kemajuan tidak ditemukan.');
         }
@@ -6819,8 +6996,8 @@ class CetakController extends Controller
 
         $isS1 = strtoupper((string) ($ajuan->STRATA ?? '')) === 'S1';
         $templatePath = $isS1
-            ? base_path('template/S1/daftar hadir TEMPLATE.docx')
-            : base_path('template/S2/daftar hadir TEMPLATE.docx');
+            ? base_path('template/web/S1/Daftar-Hadir/daftar hadir TEMPLATE.docx')
+            : base_path('template/web/S2/Daftar-Hadir/daftar hadir TEMPLATE.docx');
         if (!file_exists($templatePath)) {
             return response()->json(['error' => 'Template daftar hadir tidak ditemukan.'], 500);
         }

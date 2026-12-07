@@ -193,16 +193,14 @@ class MahasiswaController extends Controller
     public function showTahap($tahapan)
     {
         $user = session('auth_user');
-        
         $tahapan = explode('?', $tahapan)[0];
-        
+
         $idJudul = request('id_judul') ?? session('active_judul_id');
-        
-        // For Pembimbing/Penguji roles, get id_judul from request
+
         if (in_array($user['role'], ['Pembimbing', 'Penguji']) && request('id_judul')) {
             $idJudul = request('id_judul');
         }
-        
+
         if (!$idJudul) {
             if (in_array($user['role'], ['Pembimbing', 'Penguji'])) {
                 return response()->json(['error' => 'ID Judul diperlukan.'], 400);
@@ -215,261 +213,20 @@ class MahasiswaController extends Controller
             session(['active_judul_id' => $idJudul]);
         }
 
-        // Validasi kepemilikan judul untuk role Mahasiswa
         if ($user['role'] === 'Mahasiswa') {
             $judulMhs = TJudul::where('id', $idJudul)->where('id_user_mhs', $user['id'])->exists();
             if (!$judulMhs) {
                 return response()->json(['error' => 'Unauthorized'], 403);
             }
         }
-        
-        // All ajuan records for this judul+tahapan (for jadwal history table) & ambil terakhir sebagai $ajuan
-        $allAjuan = TAjuanSidang::where('id_judul', $idJudul)
-            ->where('tahapan_sidang', $tahapan)
-            ->orderBy('id')
-            ->get();
 
-        $ajuan = $allAjuan->last();
-
-        $allAjuanJson = $allAjuan->map(function($a) {
-            return [
-                'id' => $a->id,
-                'tgl_sidang' => $a->tgl_sidang,
-                'waktu_sidang' => $a->waktu_sidang,
-                'ruang_sidang' => $a->ruang_sidang,
-                'tgl_surat_undangan' => $a->tgl_undangan,
-                'no_surat_undangan' => $a->NO_UNDANGAN,
-                'tgl_surat_penelaah' => $a->tgl_penelaah,
-                'no_surat_penelaah' => $a->no_surat_penelaah,
-                'tgl_pemanggilan_penilai' => $a->tgl_pemanggilan_penilai,
-                'tgl_hasil_penelahan' => $a->TGL_HASIL_PENELAHAN,
-                'email_surat' => $a->email_surat,
-                'no_sk_kelulusan' => $a->SK_LULUS,
-                'semester' => $a->SEMESTER ?? '',
-                'thn_akademik' => $a->THN_AKADEMIK ?? '',
-            ];
-        })->values();
-
-        // Get mahasiswa's prodi from judul->user relationship (source of truth, eager-loaded)
-        $judul = \App\Models\TJudul::with('user')->find($idJudul);
-        $mahasiswaProdi = null;
-        if ($judul && $judul->user) {
-            $mahasiswaProdi = $judul->user->KODE_PRODI;
-        }
-
-        // Strata pemilik judul — sumber utama untuk filter persyaratan & tab.
-        // Nilai ajuan diutamakan, lalu data mahasiswa dari t_user, terakhir session.
-        $strataView = strtoupper((string) ($ajuan->STRATA ?? $ajuan->strata ?? ''));
-        if (!in_array($strataView, ['S1', 'S2', 'S3'], true)) {
-            $strataView = strtoupper((string) ($judul?->user?->STRATA ?? session('auth_user.strata') ?? ''));
-        }
-        if (!in_array($strataView, ['S1', 'S2', 'S3'], true)) {
-            $strataView = 'S3';
-        }
-        $showKppsTab = ($strataView === 'S3');
-
-        // Get kode_prodi for persyaratan filtering.
-        // Prioritas: prodi terkini mahasiswa (t_judul -> t_user), lalu KODE_PRODI
-        // ajuan (snapshot saat ajuan dibuat — bisa berbeda bila data master user
-        // dikoreksi setelah ajuan dibuat), terakhir session user.
-        // Kode prodi dinormalisasi prefix-nya sesuai strata (S1=1xx, S2=2xx, S3=3xx).
-        $kodeProdi = null;
-        $prodiId = null;
-        $prodi = null;
-        foreach (array_filter([$mahasiswaProdi, $ajuan->kode_prodi ?? null, session('auth_user.kode_prodi')]) as $kandidat) {
-            $kandidatNormalized = \App\Services\MasterExcelService::normalizeKodeProdiByStrata($kandidat, $strataView);
-            $prodi = TProdi::where('kode_prodi', $kandidatNormalized)->first();
-            if ($prodi) {
-                $kodeProdi = $kandidatNormalized;
-                $prodiId = $prodi->id;
-                break;
-            }
-        }
-            
-        // Table t_tim_sidang (Pembimbing / Penguji)
-        // Urutan tampil: Ketua Pembimbing, Pembimbing I/II, Penguji I/II/III,
-        // lalu role lain. S2 & S3: Ketua Sidang di paling bawah karena tidak
-        // menginput nilai — penilai lain mengisi lebih dulu. Berlaku semua tahap
-        // (Ujian Kualifikasi, Proposal, SK I–IV, Sidang Terbuka/Tertutup).
-        $timSidangQuery = \App\Models\TTimSidang::where('id_judul', $idJudul)
-            ->where('tahapan_sidang', $tahapan);
-
-        // Urutan tampil TIM. S1/S2 memakai urutan status tim terbaru:
-        // 1 Ketua Sidang, 2 Ketua Pembimbing, 3 Pembimbing I, 4 Pembimbing II,
-        // 5 Pembimbing III, 6 Ketua Penguji, 7 Penguji I, 8 Penguji II, 9 Penguji III.
-        // S3 tetap memakai urutan lama.
-        if (in_array($strataView, ['S1', 'S2'], true)) {
-            $timSidangQuery->orderByRaw("CASE
-                WHEN UPPER(TRIM(STATUS_TIM_SIDANG)) = 'KETUA SIDANG' THEN 1
-                WHEN UPPER(TRIM(STATUS_TIM_SIDANG)) = 'KETUA PEMBIMBING' THEN 2
-                WHEN UPPER(TRIM(STATUS_TIM_SIDANG)) = 'PEMBIMBING I' THEN 3
-                WHEN UPPER(TRIM(STATUS_TIM_SIDANG)) = 'PEMBIMBING II' THEN 4
-                WHEN UPPER(TRIM(STATUS_TIM_SIDANG)) = 'PEMBIMBING III' THEN 5
-                WHEN UPPER(TRIM(STATUS_TIM_SIDANG)) = 'KETUA PENGUJI' THEN 6
-                WHEN UPPER(TRIM(STATUS_TIM_SIDANG)) = 'PENGUJI I' THEN 7
-                WHEN UPPER(TRIM(STATUS_TIM_SIDANG)) = 'PENGUJI II' THEN 8
-                WHEN UPPER(TRIM(STATUS_TIM_SIDANG)) = 'PENGUJI III' THEN 9
-                WHEN UPPER(STATUS_TIM_SIDANG) LIKE '%KETUA SIDANG%' THEN 1
-                WHEN UPPER(STATUS_TIM_SIDANG) LIKE '%KETUA PEMBIMBING%' THEN 2
-                WHEN UPPER(STATUS_TIM_SIDANG) LIKE '%PEMBIMBING%' THEN 3
-                WHEN UPPER(STATUS_TIM_SIDANG) LIKE '%KETUA PENGUJI%' THEN 6
-                WHEN UPPER(STATUS_TIM_SIDANG) LIKE '%PENGUJI%' THEN 7
-                ELSE 10 END");
-        } else {
-            $timSidangQuery->orderByRaw("CASE
-                WHEN UPPER(STATUS_TIM_SIDANG) LIKE '%KETUA SIDANG%' THEN 5
-                WHEN UPPER(STATUS_TIM_SIDANG) LIKE '%KETUA PEMBIMBING%' THEN 1
-                WHEN UPPER(STATUS_TIM_SIDANG) LIKE '%PEMBIMBING%' THEN 2
-                WHEN UPPER(STATUS_TIM_SIDANG) LIKE '%PENGUJI%' THEN 3
-                ELSE 4 END");
-        }
-
-        $timSidangQuery->orderByRaw("CASE
-                WHEN UPPER(STATUS_TIM_SIDANG) REGEXP 'III$' THEN 3
-                WHEN UPPER(STATUS_TIM_SIDANG) REGEXP 'II$' THEN 2
-                WHEN UPPER(STATUS_TIM_SIDANG) REGEXP 'I$' THEN 1
-                ELSE 0 END")
-            ->orderBy('URUTAN');
-
-        // For Pembimbing/Penguji, show all team members
-        $timSidang = $timSidangQuery->get();
-            
-        // Query master syarat sidang SEKALI saja, lalu turunkan ID & daftar aktif di PHP
-        $masterSyaratQuery = \App\Models\TSyaratSidang::where('TAHAPAN_SIDANG', $tahapan)
-            ->where('STRATA', $strataView);
-        if ($prodiId) {
-            $masterSyaratQuery->where('ID_PRODI', $prodiId);
-        }
-        $masterSyaratList = $masterSyaratQuery->get();
-        $syaratIdsForProdi = $masterSyaratList->pluck('id');
-
-        // Table t_cek_persyaratan (Persyaratan) — query sekali & pakai ulang
-        $persyaratanQuery = \App\Models\TCekPersyaratan::where('ID_JUDUL', $idJudul)
-            ->where('TAHAPAN_SIDANG', $tahapan);
-        if ($strataView === 'S2' || $syaratIdsForProdi->isNotEmpty()) {
-            $persyaratanQuery->whereIn('ID_SYARAT_SIDANG', $syaratIdsForProdi);
-        }
-        $cekPersyaratan = $persyaratanQuery->get();
-        $persyaratan = $cekPersyaratan;
-
-        $sudahSelesai = \App\Services\PenilaianSelesai::statusDitentukan($ajuan);
-        if (! $sudahSelesai) {
-            $tersimpan = $persyaratan->pluck('ID_SYARAT_SIDANG');
-            $activeMasterSyarat = $masterSyaratList->filter(
-                fn ($syarat) => strtoupper((string) $syarat->STATUS_AKTIF) === 'AKTIF'
-            );
-            $persyaratan = $persyaratan->concat(
-                $activeMasterSyarat->reject(fn ($syarat) => $tersimpan->contains($syarat->id))
-            )->values();
-        }
-
-        // Table penilaian - filter by user for Pembimbing/Penguji
-        // Ketua Sidang melihat seluruh nilai tim (tanpa menginput nilai).
-        $ketuaSidangSaya = $timSidang->first(function ($item) use ($user) {
-            return strtolower(trim((string) ($item->status_tim_sidang ?? ''))) === 'ketua sidang'
-                && (int) $item->id_user_penilai === (int) $user['id'];
-        }) !== null;
-
-        // Bila user yang sama juga tercatat sebagai pembimbing/penguji pada
-        // tahapan ini, hak input nilainya tetap berlaku (form tidak view-only).
-        $peranLainSaya = $timSidang->first(function ($item) use ($user) {
-            $status = strtolower(trim((string) ($item->status_tim_sidang ?? '')));
-
-            return $status !== '' && $status !== 'ketua sidang'
-                && (int) $item->id_user_penilai === (int) $user['id'];
-        }) !== null;
-
-        $isKetuaSidangTim = ($user['role'] ?? '') === 'Ketua Sidang';
-
-        $penilaianQuery = \App\Models\TPenilaian::where('id_judul', $idJudul)
-            ->where('tahapan_sidang', $tahapan);
-        if ($strataView === 'S2') {
-            $penilaianQuery->where('ID_AJUAN', $ajuan?->id);
-        }
-        
-        if (in_array($user['role'], ['Pembimbing', 'Penguji']) && !$isKetuaSidangTim) {
-            $penilaianQuery->where('id_user_penilai', $user['id']);
-        }
-        
-        $penilaian = $penilaianQuery->get();
-        
-        // Query TPointPenilaian SEKALI saja (cache 10 menit karena data master), lalu turunkan distinct no_form di PHP
-        $pointProdi = $kodeProdi ?: $mahasiswaProdi;
-        $pointCacheKey = 'master.point_penilaian.' . md5($tahapan . '|' . ($pointProdi ?? 'all'));
-        $allPointPenilaian = \Illuminate\Support\Facades\Cache::remember($pointCacheKey, 600, function () use ($tahapan, $pointProdi) {
-            $q = \App\Models\TPointPenilaian::where('tahapan_sidang', $tahapan)
-                ->where('status_aktif', 'AKTIF');
-            if ($pointProdi) {
-                $q->where('KODE_PRODI', $pointProdi);
-            }
-
-            return $q->get();
-        });
-
-        $pointPenilaian = $allPointPenilaian
-            ->pluck('NO_FORM')
-            ->filter()
-            ->unique()
-            ->sort()
-            ->values()
-            ->map(fn ($noForm) => (object) ['no_form' => $noForm]);
-        
-        // Additional data for TU Prodi/Admin/FS Tahap I & Tahap II
-        $users = collect();
-        $skList = collect();
-        
-        if (in_array($user['role'], ['TU Prodi', 'Admin', 'FS'])) {
-            // Dropdown Tim: semua Dosen aktif (lintas prodi/fakultas) + role Pembimbing/Penguji
-            $users = \Illuminate\Support\Facades\Cache::remember('master.pembimbing_penguji_users', 600, function () {
-                return \App\Models\TUser::query()
-                    ->leftJoin('t_user_role', 't_user.ID', '=', 't_user_role.ID_USER')
-                    ->where('t_user.STATUS_AKTIF', 'AKTIF')
-                    ->where(function ($q) {
-                        $q->where('t_user.STATUS_PEGAWAI', 'Dosen')
-                          ->orWhereIn('t_user_role.ROLE', ['Pembimbing', 'Penguji']);
-                    })
-                    ->select('t_user.ID', 't_user.NAMA_LENGKAP', 't_user.NIP_NIM')
-                    ->distinct()
-                    ->orderBy('t_user.NAMA_LENGKAP')
-                    ->get();
-            });
-            
-            // Get all SK records for this judul+tahapan
-            $skList = DB::table('t_sk')
-                ->where('id_judul', $idJudul)
-                ->where('tahapan_sidang', $tahapan)
-                ->orderBy('id', 'desc')
-                ->get();
-        }
-        
-        // Check if user is Ketua Tim Pembimbing (for status_lulus field)
-        $isKetuaPembimbing = false;
-        if ($user['role'] === 'Pembimbing') {
-            $ketuaPembimbing = $timSidang->first(function($item) use ($user) {
-                return str_contains($item->status_tim_sidang ?? '', 'Pembimbing')
-                    && $item->id_user_penilai == $user['id'];
-            });
-            $isKetuaPembimbing = $ketuaPembimbing !== null;
-        }
-            
-        // Kelengkapan nilai seluruh tim Pembimbing & Penguji (gate tombol Kunci Nilai)
-        $kelengkapanNilai = \App\Services\KelengkapanNilaiSidang::cek($idJudul, $tahapan, $kodeProdi);
-
-        // Gate approve KPPS prodi (khusus S3). S1/S2 tidak memakai KPPS.
-        $kppsGate = $strataView === 'S3'
-            ? \App\Services\KppsApproveGate::cek($idJudul, $tahapan, $mahasiswaProdi)
-            : ['blocked' => false, 'total' => 0, 'approved' => 0, 'semua' => true];
-
-        // Return HTML fragment for AJAX request
-        $viewName = (in_array($user['role'], ['Admin', 'TU Prodi', 'FS', 'Pembimbing', 'Penguji', 'Ketua Sidang'])) ? 'sidang.tahap' : 'mahasiswa.tahap';
-
-        $viewData = compact('ajuan', 'allAjuan', 'allAjuanJson', 'timSidang', 'persyaratan', 'cekPersyaratan', 'penilaian', 'tahapan', 'idJudul', 'judul', 'pointPenilaian', 'allPointPenilaian', 'isKetuaPembimbing', 'isKetuaSidangTim', 'users', 'skList', 'kelengkapanNilai', 'kppsGate', 'strataView', 'showKppsTab', 'prodi', 'kodeProdi', 'mahasiswaProdi');
+        $context = app(\App\Services\Tahap\TahapContextService::class)->build($tahapan, (int) $idJudul, $user);
 
         if (request()->ajax()) {
-            return view($viewName, $viewData)->render();
+            return view($context['viewName'], $context['viewData'])->render();
         }
-        
-        return view($viewName, $viewData);
+
+        return view($context['viewName'], $context['viewData']);
     }
     
     private function authorizeJudulWrite(?array $user, $idJudul): ?\Illuminate\Http\JsonResponse
