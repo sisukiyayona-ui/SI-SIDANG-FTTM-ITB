@@ -4577,7 +4577,7 @@ function toggleLockButton(tbodyId, btnId) {
             var nilaiInput = row.querySelector('.nilai-input');
             var nilaiTd = nilaiInput ? nilaiInput.closest('td') : null;
             var nilaiHidden = nilaiTd && nilaiTd.style.display === 'none';
-            if (nilaiInput && !nilaiHidden && !nilaiInput.value.trim()) {
+            if (nilaiInput && !nilaiInput.disabled && !nilaiHidden && !nilaiInput.value.trim()) {
                 allFilled = false;
                 break;
             }

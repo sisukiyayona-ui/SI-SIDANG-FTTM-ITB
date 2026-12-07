@@ -92,10 +92,17 @@ class KelengkapanNilaiSidang
 
         // Rincian per penilai: setiap Pembimbing/Penguji wajib melengkapi
         // seluruh parameter form yang dipakai — bukan gabungan nilai tim.
+        // Khusus Prodi 121: parameter 'Nilai Skripsi' hanya wajib diisi Pembimbing I;
+        // penilai lain (Pembimbing II, Penguji) men-disable parameter tersebut.
+        $kodeProdi = trim((string) ($prodi ?: ($ajuan->KODE_PRODI ?? $ajuan->kode_prodi ?? '')));
+        $isProdi121 = $kodeProdi === '121';
+        $skripsiPointIds = $isProdi121 ? self::nilaiSkripsiPointIds($tahapan, $kodeProdi) : [];
+
         $hasil['per_tim'] = [];
         $belumParameter = [];
         foreach ($penilai as $t) {
             $own = $filledByTim[$t->id] ?? [];
+            $skipSkripsi = $isProdi121 && ! self::isPembimbingSatu($t);
             $belumOwn = [];
             foreach ($pointPerForm as $form => $pointIds) {
                 if (stripos((string) $form, 'publikasi') !== false) {
@@ -108,6 +115,9 @@ class KelengkapanNilaiSidang
                     continue;
                 }
                 foreach ($pointIds as $pointId) {
+                    if ($skipSkripsi && in_array($pointId, $skripsiPointIds, true)) {
+                        continue;
+                    }
                     if (! in_array($pointId, $own, true)) {
                         $belumOwn[] = $form;
                         break;
@@ -275,6 +285,27 @@ class KelengkapanNilaiSidang
         }
 
         return $ids;
+    }
+
+    private static function isPembimbingSatu($tim): bool
+    {
+        $ket = strtolower(trim((string) ($tim->keterangan ?? $tim->status_tim_sidang ?? '')));
+
+        return (bool) preg_match('/\bpembimbing\s*(i|1)\b/', $ket)
+            && ! (bool) preg_match('/\bpembimbing\s*(ii|2|iii|3)\b/', $ket);
+    }
+
+    private static function nilaiSkripsiPointIds($tahapan, $prodi): array
+    {
+        $query = TPointPenilaian::where('TAHAPAN_SIDANG', $tahapan)
+            ->where('STATUS_AKTIF', 'AKTIF')
+            ->whereRaw('LOWER(PENILAIAN) LIKE ?', ['%nilai skripsi%']);
+
+        if ($prodi) {
+            $query->where('KODE_PRODI', $prodi);
+        }
+
+        return $query->pluck('id')->map(fn ($id) => (int) $id)->all();
     }
 
     private static function label($tim)
