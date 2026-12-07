@@ -116,7 +116,7 @@ class NilaiSidang
         }
 
         if (self::mode($kodeProdi) === self::MODE_121) {
-            return in_array((string) (float) str_replace(',', '.', $value), array_keys(self::SKALA_121), true);
+            return in_array((string) (float) str_replace(',', '.', $value), array_map('strval', array_keys(self::SKALA_121)), true);
         }
 
         return (float) $value >= 1 && (float) $value <= self::max($kodeProdi);

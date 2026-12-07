@@ -779,7 +779,7 @@
                                                         <select class="form-control form-control-sm nilai-input" style="width: 80px; margin: auto;">
                                                             <option value="">Pilih</option>
                                                             @foreach(\App\Services\NilaiSidang::SKALA_121 as $optVal => $optLabel)
-                                                            <option value="{{ $optVal }}" {{ $existing121 === $optVal ? 'selected' : '' }}>{{ $optLabel }}</option>
+                                                            <option value="{{ $optVal }}" {{ (string) $existing121 === (string) $optVal ? 'selected' : '' }}>{{ $optLabel }}</option>
                                                             @endforeach
                                                         </select>
                                                         @else
@@ -1680,7 +1680,7 @@
                                                         <select name="penilaian[{{ $rowNum }}][nilai]" class="form-control form-control-sm nilai-input" style="width: 80px; margin: auto;" {{ $isS2ScoreReadOnly || $isS2PenilaianBlocked || $isNilaiTerkunciUi ? 'disabled' : '' }}>
                                                             <option value="">Pilih</option>
                                                             @foreach(\App\Services\NilaiSidang::SKALA_121 as $optVal => $optLabel)
-                                                                <option value="{{ $optVal }}" {{ $existing121 === $optVal ? 'selected' : '' }}>{{ $optLabel }}</option>
+                                                                <option value="{{ $optVal }}" {{ (string) $existing121 === (string) $optVal ? 'selected' : '' }}>{{ $optLabel }}</option>
                                                             @endforeach
                                                         </select>
                                                     @else
@@ -2120,21 +2120,21 @@
 <input type="hidden" name="is_ajukan_fs" value="">
                                       @if(!in_array(session('auth_user.role'), ['Pembimbing', 'Penguji', 'Ketua Sidang', 'FS']) && (!isset($ajuan) || $ajuan->STATUS_AJUKAN_PRODI !== 'y'))
                                        @if(in_array($strataView, ['S1', 'S2'], true))
-                                       <button type="button" class="btn btn-sm btn-success px-3 mr-2" onclick="this.form.is_ajukan_fs.value='1'; submitJadwalTahap2(event);"><i class="fas fa-check mr-1"></i> Approve</button>
+                                       <button type="button" class="btn btn-sm btn-success px-3 mr-2" onclick="this.form.is_ajukan_fs.value='1'; if(this.form.is_ajukan_kpps) this.form.is_ajukan_kpps.value=''; submitJadwalTahap2(event);"><i class="fas fa-check mr-1"></i> Approve</button>
                                        @else
-                                       <button type="button" class="btn btn-sm btn-success px-3 mr-2" onclick="this.form.is_ajukan_fs.value='1'; submitJadwalTahap2(event);"><i class="fas fa-paper-plane mr-1"></i> Ajukan ke Fakultas</button>
+                                       <button type="button" class="btn btn-sm btn-success px-3 mr-2" onclick="this.form.is_ajukan_fs.value='1'; if(this.form.is_ajukan_kpps) this.form.is_ajukan_kpps.value=''; submitJadwalTahap2(event);"><i class="fas fa-paper-plane mr-1"></i> Ajukan ke Fakultas</button>
                                        @endif
                                       @endif
                                       @if($strataView === 'S3' && session('auth_user.role') === 'FS' && (!isset($ajuan) || !$ajuan->STATUS_AJUKAN_KPPS))
                                        <input type="hidden" name="is_ajukan_kpps" value="">
-                                       <button type="button" class="btn btn-sm btn-success px-3 mr-2" onclick="this.form.is_ajukan_kpps.value='1'; submitJadwalTahap2(event);"><i class="fas fa-paper-plane mr-1"></i> Ajukan ke KPPS</button>
+                                       <button type="button" class="btn btn-sm btn-success px-3 mr-2" onclick="this.form.is_ajukan_kpps.value='1'; if(this.form.is_ajukan_fs) this.form.is_ajukan_fs.value=''; submitJadwalTahap2(event);"><i class="fas fa-paper-plane mr-1"></i> Ajukan ke KPPS</button>
                                       @endif
                                       @if($strataView === 'S3' && session('auth_user.role') === 'FS' && isset($ajuan) && ($ajuan->STATUS_LULUS ?? '') === 'tidak lulus')
                                        <input type="hidden" name="is_ajukan_kpps" value="">
-                                       <button type="button" class="btn btn-sm btn-success px-3 mr-2" onclick="this.form.is_ajukan_kpps.value='1'; submitJadwalTahap2(event);"><i class="fas fa-redo mr-1"></i> Ajukan Ulang ke KPPS (Reject)</button>
+                                       <button type="button" class="btn btn-sm btn-success px-3 mr-2" onclick="this.form.is_ajukan_kpps.value='1'; if(this.form.is_ajukan_fs) this.form.is_ajukan_fs.value=''; submitJadwalTahap2(event);"><i class="fas fa-redo mr-1"></i> Ajukan Ulang ke KPPS (Reject)</button>
                                       @endif
                                       @if(!in_array(session('auth_user.role'), $jadwalReadonlyRoles))
-                                       <button type="submit" class="btn btn-sm btn-primary px-3" onclick="submitJadwalTahap2(event)"><i class="fas fa-save mr-1"></i> Simpan</button>
+                                       <button type="submit" class="btn btn-sm btn-primary px-3" onclick="if(this.form.is_ajukan_fs) this.form.is_ajukan_fs.value=''; if(this.form.is_ajukan_kpps) this.form.is_ajukan_kpps.value=''; submitJadwalTahap2(event)"><i class="fas fa-save mr-1"></i> Simpan</button>
                                       @endif
                                  </div>
                              </div>
@@ -2379,7 +2379,7 @@
                                                         <select name="penilaian[{{ $idx }}][nilai]" class="form-control form-control-sm nilai-input" style="width: 70px; margin: auto;" {{ $isS2ScoreReadOnly || $isS2PenilaianBlocked || $isNilaiTerkunciUi ? 'disabled' : '' }}>
                                                             <option value="">Pilih</option>
                                                             @foreach(\App\Services\NilaiSidang::SKALA_121 as $optVal => $optLabel)
-                                                            <option value="{{ $optVal }}" {{ $existing121 === $optVal ? 'selected' : '' }}>{{ $optLabel }}</option>
+                                                            <option value="{{ $optVal }}" {{ (string) $existing121 === (string) $optVal ? 'selected' : '' }}>{{ $optLabel }}</option>
                                                             @endforeach
                                                         </select>
                                                         @else
@@ -2786,6 +2786,29 @@ function isPenilaiKetuaSidang(sel) {
     if (!opt || !opt.value) return false;
     var ket = String(opt.getAttribute('data-keterangan') || opt.textContent || '').toLowerCase();
     return ket.indexOf('ketua sidang') !== -1;
+}
+
+function isPenilaiPembimbing1(sel) {
+    if (!sel || !sel.options || sel.selectedIndex < 0) return false;
+    var opt = sel.options[sel.selectedIndex];
+    if (!opt || !opt.value) return false;
+    var ket = String(opt.getAttribute('data-keterangan') || opt.textContent || '').toLowerCase().trim();
+    return /\bpembimbing\s*(i|1)\b/.test(ket) && !/\bpembimbing\s*(ii|2|iii|3)\b/.test(ket);
+}
+
+function isNilaiSkripsiRow(row) {
+    if (!row || !row.cells || row.cells.length < 2) return false;
+    var paramText = String(row.cells[1].textContent || '').toLowerCase();
+    return paramText.indexOf('nilai skripsi') !== -1;
+}
+
+function applyProdi121NilaiSkripsiLock(row, selPenilai) {
+    if (!isProdi121 || !selPenilai || !selPenilai.value) return;
+    if (!isPenilaiPembimbing1(selPenilai) && isNilaiSkripsiRow(row)) {
+        row.querySelectorAll('input, textarea, select').forEach(function(inp) {
+            inp.disabled = true;
+        });
+    }
 }
 
 function initLockNilaiTooltips() {
@@ -3279,6 +3302,7 @@ function filterPenilaianTahap2() {
                 inp.disabled = false;
             });
             applyStatusCatatan(row, isPublikasiFormNo(noForm));
+            applyProdi121NilaiSkripsiLock(row, selPenilai);
         }
         if (show) hasVisible = true;
     });
@@ -3402,6 +3426,7 @@ function filterPenilaian() {
                 inp.disabled = false;
             });
             applyStatusCatatan(row, isPublikasiFormNo(noForm));
+            applyProdi121NilaiSkripsiLock(row, selPenilaiLaporan);
         }
         if (show) hasVisible = true;
     });
@@ -3558,6 +3583,7 @@ function updateNilaiRataRataForTbody(tbodyId) {
 
         var inp = row.querySelector('.nilai-input');
         if (!inp || (inp.tagName === 'SELECT' && !isProdi121)) return;
+        if (isProdi121 && inp.disabled && isNilaiSkripsiRow(row)) return;
 
         jmlParam++;
         var bobotRaw = String(row.getAttribute('data-bobot') || '').trim().replace(',', '.');
@@ -4748,6 +4774,10 @@ async function savePenilaianTahap2() {
     dataRows.forEach(function(row) {
         if (row.style.display === 'none') return;
         if (row.id === 'penilaianTahap2EmptyRow') return;
+        if (isProdi121 && isNilaiSkripsiRow(row)) {
+            const nilaiEl = row.querySelector('[name$="[nilai]"]');
+            if (nilaiEl && nilaiEl.disabled) return;
+        }
 
         const idPenilaianInput = row.querySelector('input[name$="[id_penilaian]"]');
         const nilaiInput = row.querySelector('[name$="[nilai]"]');
@@ -5035,6 +5065,10 @@ async function savePublikasiForm() {
     event.preventDefault();
     event.stopPropagation();
     var form = document.getElementById('jadwalFormTahap2Form');
+    if (!form || form.dataset.submitting === '1') {
+        return;
+    }
+
     var formData = new FormData(form);
 
     // Validate required fields
@@ -5048,13 +5082,26 @@ async function savePublikasiForm() {
     // Check if this is "Ajukan" action (is_ajukan_fs or is_ajukan_kpps)
     var isAjukan = formData.get('is_ajukan_fs') === '1' || formData.get('is_ajukan_kpps') === '1';
 
-    // Disable submit button
-    var submitBtn = event.submitter || event.target.closest('button');
+    // Lock all submit/action buttons to prevent concurrent duplicate requests
+    form.dataset.submitting = '1';
+    var actionBtns = form.querySelectorAll('button[type="submit"], button[onclick*="submitJadwalTahap2"]');
+    var submitBtn = event.submitter || (event.target && event.target.closest ? event.target.closest('button') : null);
     var originalText = submitBtn ? submitBtn.innerHTML : '';
+    actionBtns.forEach(function(b) { b.disabled = true; });
     if (submitBtn) {
-        submitBtn.disabled = true;
         submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> Menyimpan...';
     }
+
+    function resetButtons() {
+        delete form.dataset.submitting;
+        actionBtns.forEach(function(b) { b.disabled = false; });
+        if (submitBtn && originalText) {
+            submitBtn.innerHTML = originalText;
+        }
+    }
+
+    var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timeoutId = controller ? setTimeout(function() { controller.abort(); }, 30000) : null;
 
     fetch('/sidang/jadwal-sidang', {
         method: 'POST',
@@ -5062,7 +5109,8 @@ async function savePublikasiForm() {
             'X-CSRF-TOKEN': '{{ csrf_token() }}',
             'Accept': 'application/json'
         },
-        body: formData
+        body: formData,
+        signal: controller ? controller.signal : undefined
     })
     .then(function(response) {
         if (!response.ok) {
@@ -5075,10 +5123,18 @@ async function savePublikasiForm() {
         return response.json();
     })
     .then(function(data) {
+        if (timeoutId) clearTimeout(timeoutId);
         if (data.success) {
             showToast(data.message || 'Jadwal sidang berhasil disimpan', 'success');
-            
+
+            // Reset flag ajukan setelah berhasil agar klik Simpan berikutnya tidak ikut mengajukan
+            var isAjukanFsEl = form.querySelector('[name="is_ajukan_fs"]');
+            if (isAjukanFsEl) { isAjukanFsEl.value = ''; }
+            var isAjukanKppsEl = form.querySelector('[name="is_ajukan_kpps"]');
+            if (isAjukanKppsEl) { isAjukanKppsEl.value = ''; }
+
             if (isS2 && isAjukan) {
+                resetButtons();
                 showTahapForm('{{ $tahapan }}', '{{ $idJudul }}', 'jadwal');
                 return;
             }
@@ -5086,38 +5142,29 @@ async function savePublikasiForm() {
             if (isAjukan) {
                 // Switch back to jadwal list view — instan, refresh senyap di belakang
                 setTimeout(function() {
-                    document.getElementById('jadwalFormTahap2').style.display = 'none';
-                    document.getElementById('jadwalListTahap2').style.display = 'block';
+                    resetButtons();
+                    var fEl = document.getElementById('jadwalFormTahap2');
+                    var lEl = document.getElementById('jadwalListTahap2');
+                    if (fEl) fEl.style.display = 'none';
+                    if (lEl) lEl.style.display = 'block';
                     refreshJadwalListQuiet();
                 }, 500);
             } else {
                 // Tetap di form, hanya re-enable tombol
-                if (submitBtn) {
-                    submitBtn.disabled = false;
-                    submitBtn.innerHTML = originalText;
-                }
+                resetButtons();
             }
-
-            // Pasca ajukan ke KPPS (success path): reset flag so "Ajukan Ulang" bisa dipakai lagi
-            // setelah sebuah ajuan direject oleh KPPS dan ini dijadwalkan ulang.
-            var isAjukanFsEl = form.querySelector('[name="is_ajukan_fs"]');
-            if (isAjukanFsEl) { isAjukanFsEl.value = ''; }
-            var isAjukanKppsEl = form.querySelector('[name="is_ajukan_kpps"]');
-            if (isAjukanKppsEl) { isAjukanKppsEl.value = ''; }
         } else {
             showToast(data.message || 'Gagal menyimpan jadwal sidang', 'error');
-            if (submitBtn) {
-                submitBtn.disabled = false;
-                submitBtn.innerHTML = originalText;
-            }
+            resetButtons();
         }
     })
     .catch(function(error) {
-        showToast('Error: ' + error.message, 'error');
-        if (submitBtn) {
-            submitBtn.disabled = false;
-            submitBtn.innerHTML = originalText;
-        }
+        if (timeoutId) clearTimeout(timeoutId);
+        var msg = (error && error.name === 'AbortError')
+            ? 'Koneksi ke server terlalu lama (timeout). Silakan coba lagi.'
+            : (error && error.message ? error.message : 'Terjadi kesalahan');
+        showToast('Error: ' + msg, 'error');
+        resetButtons();
     });
 }
 
