@@ -3451,6 +3451,7 @@ class CetakController extends Controller
                         'ttd_penguji_ii'    => $this->signatureBinary($penguji2),
                         'ttd_pembimbing_1'  => $this->signatureBinary($p1),
                         'ttd_pembimbing_2'  => $this->signatureBinary($p2),
+                        'ttd_kaprodi'       => $this->signatureBinaryOfUser($kaprodiBA?->id),
                     ];
                 }
 

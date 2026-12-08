@@ -2793,6 +2793,13 @@ class PrepareTemplate extends Command
             }
         }
 
+        // Sisa (ttd) di luar AlternateContent adalah slot TTD Ketua Program Studi (3 halaman)
+        foreach ($xp->query('//w:t') as $tNode) {
+            if (str_contains($tNode->textContent, '(ttd)')) {
+                $tNode->nodeValue = str_replace('(ttd)', '${ttd_kaprodi}', $tNode->textContent);
+            }
+        }
+
         return $dom->saveXML() ?: $xml;
     }
 }
