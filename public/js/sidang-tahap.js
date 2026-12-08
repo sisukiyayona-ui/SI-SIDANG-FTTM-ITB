@@ -657,7 +657,8 @@ function applyStatusCatatan(row, isPub) {
         if (nilaiInput) nilaiInput.disabled = hurufMode ? false : true;
     } else {
         // S1: catatan selalu aktif (bisa diisi walau status catatan = t)
-        if (catatanInput) catatanInput.disabled = false;
+        // S2 & S3: jika status catatan = Tidak ('t'), kolom catatan di-disable
+        if (catatanInput) catatanInput.disabled = !isS1;
         if (nilaiInput) nilaiInput.disabled = false;
     }
 }
