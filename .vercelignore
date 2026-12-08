@@ -10,3 +10,7 @@ phpunit.xml
 tests/
 docker-compose.yml
 .editorconfig
+template.zip
+cookies.txt
+storage/*.log
+storage/logs/*
