@@ -482,6 +482,18 @@ class CetakController extends Controller
             && (str_contains($jenisCetak, 'publikasi') || str_contains(strtolower((string) $noForm), 'publikasi'));
 
         $isUjianKonfirmasi = (strtolower(trim($tahapan)) === 'ujian konfirmasi');
+        if ($isUjianKonfirmasi) {
+            $jenisKonf = strtolower(trim((string) ($request->input('jenis_cetak') ?: $jenisCetak)));
+            if ($jenisKonf === 'penelaahan') {
+                $isForm3012Konfirmasi = true;
+            } elseif ($jenisKonf === 'penilaian_ujian') {
+                $isForm3012Konfirmasi = false;
+            } else {
+                $isForm3012Konfirmasi = str_contains(strtolower((string) ($noForm ?? '')), '301.2');
+            }
+        } else {
+            $isForm3012Konfirmasi = false;
+        }
 
         $kodeMkFormParam = trim((string) $request->input('kode_mk', ''));
         if ($isS1Form) {
@@ -494,8 +506,8 @@ class CetakController extends Controller
             // Semua S2 (termasuk 223) memakai Lembar Saran Perbaikan (form penilaian catatan).
             $templatePath = base_path('template/web/S2/Penilaian/form penilaian catatan TEMPLATE.docx');
         } elseif ($isUjianKonfirmasi) {
-            // S3 PER 43 2026: Ujian Konfirmasi (Penelaahan Dokumen vs Penilaian Ujian Konfirmasi)
-            $templatePath = $isTextForm
+            // S3 PER 43 2026: Ujian Konfirmasi (301.2 = Penelaahan Dokumen, 301.1 = Penilaian Ujian Konfirmasi)
+            $templatePath = $isForm3012Konfirmasi
                 ? base_path('template/web/S3/PER-43/Ujian-Konfirmasi/Penilaian/FORM penelaahan ujian konfirmasi TEMPLATE.docx')
                 : base_path('template/web/S3/PER-43/Ujian-Konfirmasi/Penilaian/FORM penilaian ujian konfirmasi TEMPLATE.docx');
         } else {
@@ -564,7 +576,7 @@ class CetakController extends Controller
                         : 'TIDAK LULUS';
                 }
 
-                $tp->setValue('no_form',                 $noForm ?? '');
+                $tp->setValue('no_form',                 $isForm3012Konfirmasi && !str_contains(strtolower((string) $noForm), '301.2') ? '301.2' : ($noForm ?? ''));
                 $tp->setValue('judul',                   $namaJudul);
                 $tp->setValue('nama_fakultas',           $prodiKonf?->FAKULTAS ?? 'FTTM');
                 $tp->setValue('nama_prodi',              $prodiKonf?->NAMA_PRODI ?? $ajuan->NAMA_PRODI ?? '-');
@@ -969,8 +981,12 @@ class CetakController extends Controller
         }
 
         // Simpan DOCX sementara
-        $filename = 'Form_Penilaian_'
-            . str_replace(' ', '_', $tahapan) . '_' . ($noForm ? str_replace([' ', '.'], '_', $noForm) . '_' : '') . $idJudul . '_' . $idTimSidang . '_' . time() . '.docx';
+        $prefixFormFile = $isForm3012Konfirmasi ? 'Form_Penelaahan_' : 'Form_Penilaian_';
+        $noFormForFile = $isUjianKonfirmasi
+            ? ($isForm3012Konfirmasi ? '301_2' : '301_1')
+            : ($noForm ? str_replace([' ', '.'], '_', $noForm) : '');
+        $filename = $prefixFormFile
+            . str_replace(' ', '_', $tahapan) . '_' . ($noFormForFile !== '' ? $noFormForFile . '_' : '') . $idJudul . '_' . $idTimSidang . '_' . time() . '.docx';
         $docxPath = storage_path('app/uploads/' . $filename);
 
         if (!is_dir(dirname($docxPath))) {
@@ -1018,7 +1034,7 @@ class CetakController extends Controller
         } elseif ($isS1Form) {
             // S1 Prodi 122/123/125 sudah diisi melalui token spesifik prodi di atas.
         } elseif ($isUjianKonfirmasi) {
-            $this->postProcessUjianKonfirmasiForm($docxPath, $penilaianRows->values()->toArray(), $isTextForm);
+            $this->postProcessUjianKonfirmasiForm($docxPath, $penilaianRows->values()->toArray(), $isForm3012Konfirmasi);
         } else {
             $this->fillPenilaianRows($docxPath, $penilaianRows->values()->toArray(), $rataNilai, $tanggal);
             if ($isS2 && trim((string) $kodeProdi) === '226') {

@@ -89,6 +89,34 @@
         </div>
     </div>
 
+    {{-- Modal pilih jenis Cetak Penilaian khusus S3 PER 43 Ujian Konfirmasi (301.1 PENILAIAN UJIAN / 301.2 PENELAAHAN) --}}
+    <div class="modal fade" id="jenisCetakKonfirmasiModal" tabindex="-1" role="dialog" aria-labelledby="jenisCetakKonfirmasiModalLabel" aria-hidden="true" style="z-index: 1060;">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="jenisCetakKonfirmasiModalLabel"><i class="fas fa-print mr-2"></i>Pilih Jenis Cetak Ujian Konfirmasi</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group mb-0">
+                        <label for="jenisCetakKonfirmasiSelect">Jenis Dokumen Penilaian</label>
+                        <select id="jenisCetakKonfirmasiSelect" class="form-control">
+                            <option value="penilaian_ujian">301.1 PENILAIAN UJIAN</option>
+                            <option value="penelaahan">301.2 PENELAAHAN</option>
+                        </select>
+                        <small class="form-text text-muted mt-2">
+                            Pilih template dokumen cetak sesuai jenis penilaian yang ingin dicetak.
+                        </small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-dismiss="modal">Batal</button>
+                    <button type="button" class="btn btn-primary" onclick="cetakKonfirmasiDenganJenis()"><i class="fas fa-print mr-1"></i> Cetak</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal Tambah Judul (TU Prodi / FS) -->
     <div class="modal fade" id="tambahJudulModal" tabindex="-1" role="dialog" aria-labelledby="tambahJudulModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable" role="document">
@@ -232,6 +260,35 @@
         } catch (e) {}
 
         ajaxFilter('{{ route("sidang.s3") }}', 'trackingTableContainer');
+    }
+
+    function openJenisCetakKonfirmasiModal(noForm) {
+        var sel = document.getElementById('jenisCetakKonfirmasiSelect');
+        if (sel) {
+            sel.value = /301\.2/i.test(String(noForm || '')) ? 'penelaahan' : 'penilaian_ujian';
+        }
+        $('#jenisCetakKonfirmasiModal').modal('show');
+    }
+
+    function cetakKonfirmasiDenganJenis() {
+        var sel = document.getElementById('jenisCetakKonfirmasiSelect');
+        var jenis = sel ? sel.value : 'penilaian_ujian';
+        var idTimSidang = document.getElementById('selectedTimSidangTahap2')?.value || '';
+        var tahapan = document.querySelector('#penilaianFormTahap2Form [name="tahapan_sidang"]')?.value || '';
+        var noForm = document.getElementById('selectedNoFormTahap2')?.value || '';
+        var idJudul = document.querySelector('#penilaianFormTahap2Form [name="id_judul"]')?.value || '';
+        if (!idJudul || !idTimSidang) return;
+
+        var url = (window.TahapConfig && window.TahapConfig.routes && window.TahapConfig.routes.cetakForm)
+            ? window.TahapConfig.routes.cetakForm
+            : '/sidang/cetak-form/:idJudul/:tahapan';
+        url = url.replace(':idJudul', idJudul).replace(':tahapan', encodeURIComponent(tahapan));
+        url += '?id_tim_sidang=' + encodeURIComponent(idTimSidang);
+        url += '&no_form=' + encodeURIComponent(noForm);
+        url += '&jenis=' + encodeURIComponent(jenis);
+
+        $('#jenisCetakKonfirmasiModal').modal('hide');
+        window.open(url, '_blank');
     }
 
     function getTahapLabelJS(tahapan) {

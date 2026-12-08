@@ -2951,22 +2951,7 @@ function handlePenilaianBodyValueChange(e) {
         toggleLockButton('penilaianReportBody', 'lockNilaiBtn');
         updateNilaiRataRataForTbody('penilaianReportBody');
     } else if (e.target.closest('#penilaianTahap2Body')) {
-        if (isUjianKonfirmasi && /301\.2/i.test(String(noForm || ''))) {
-        var stTahap2El = document.getElementById('statusLulusTahap2');
-        if (stTahap2El && stTahap2El.tagName === 'SELECT') {
-            var savedSt3012 = '';
-            dataRows.forEach(function(r) {
-                if (savedSt3012) return;
-                if (r.style.display === 'none') return;
-                var rowSt = String(r.getAttribute('data-status-lulus-row') || '').trim();
-                if (rowSt) {
-                    savedSt3012 = rowSt;
-                }
-            });
-            stTahap2El.dataset.konf3012Saved = savedSt3012;
-        }
-    }
-    toggleLockButton('penilaianTahap2Body', 'lockNilaiTahap2Btn');
+        toggleLockButton('penilaianTahap2Body', 'lockNilaiTahap2Btn');
         updateNilaiRataRataForTbody('penilaianTahap2Body');
     } else if (e.target.closest('#penilaianTableBody')) {
         toggleLockButton('penilaianTableBody', 'lockNilaiPembimbingBtn');
@@ -3078,6 +3063,12 @@ function cetakForm() {
 
     var noForm = document.getElementById('selectedNoFormTahap2').value;
     if (!noForm) { alert('Pilih Form terlebih dahulu.'); return; }
+
+    // S3 PER 43 Ujian Konfirmasi: buka modal pilihan (301.1 PENILAIAN UJIAN / 301.2 PENELAAHAN)
+    if (isUjianKonfirmasi && typeof window.openJenisCetakKonfirmasiModal === 'function') {
+        window.openJenisCetakKonfirmasiModal(noForm);
+        return;
+    }
 
     // Prodi 221 Tesis II: pilih Sidang / Mata Kuliah sebelum cetak penilaian.
     if (String(kodeProdi).trim() === '221'
