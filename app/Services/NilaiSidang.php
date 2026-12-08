@@ -50,20 +50,20 @@ class NilaiSidang
     }
 
     /** Batas atas nilai numerik. */
-    public static function max($kodeProdi): int
+    public static function max($kodeProdi, ?string $tahapan = null): int
     {
         $mode = self::mode($kodeProdi);
         if ($mode === self::MODE_100) {
             return 100;
         }
-        if ($mode === self::MODE_121) {
+        if ($mode === self::MODE_121 || strtolower(trim((string) $tahapan)) === 'ujian konfirmasi') {
             return 4;
         }
         return 5;
     }
 
     /** Aturan validasi untuk satu sel nilai. */
-    public static function rule($kodeProdi, bool $required = false): string
+    public static function rule($kodeProdi, bool $required = false, ?string $tahapan = null): string
     {
         if (self::isHuruf($kodeProdi)) {
             return ($required ? 'required' : 'nullable') . '|in:' . implode(',', self::HURUF);
@@ -73,10 +73,10 @@ class NilaiSidang
             return ($required ? 'required' : 'nullable') . '|in:' . implode(',', array_keys(self::SKALA_121));
         }
 
-        return ($required ? 'required' : 'nullable') . '|numeric|min:1|max:' . self::max($kodeProdi);
+        return ($required ? 'required' : 'nullable') . '|numeric|min:1|max:' . self::max($kodeProdi, $tahapan);
     }
 
-    public static function message($kodeProdi): string
+    public static function message($kodeProdi, ?string $tahapan = null): string
     {
         if (self::isHuruf($kodeProdi)) {
             return 'Nilai huruf harus salah satu: A, AB, B, BC, C, D.';
@@ -86,7 +86,7 @@ class NilaiSidang
             return 'Nilai harus salah satu: 4, 3,5, 3, 2,5, 2.';
         }
 
-        return 'Nilai harus berupa angka antara 1 dan ' . self::max($kodeProdi) . '.';
+        return 'Nilai harus berupa angka antara 1 dan ' . self::max($kodeProdi, $tahapan) . '.';
     }
 
     public static function normalize($nilai): ?string
@@ -100,7 +100,7 @@ class NilaiSidang
         return $value === '' ? null : $value;
     }
 
-    public static function isValid($kodeProdi, $nilai): bool
+    public static function isValid($kodeProdi, $nilai, ?string $tahapan = null): bool
     {
         $value = self::normalize($nilai);
         if ($value === null) {
@@ -119,7 +119,7 @@ class NilaiSidang
             return in_array((string) (float) str_replace(',', '.', $value), array_map('strval', array_keys(self::SKALA_121)), true);
         }
 
-        return (float) $value >= 1 && (float) $value <= self::max($kodeProdi);
+        return (float) $value >= 1 && (float) $value <= self::max($kodeProdi, $tahapan);
     }
 
     /**

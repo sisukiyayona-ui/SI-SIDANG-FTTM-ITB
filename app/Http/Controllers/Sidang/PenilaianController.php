@@ -97,8 +97,8 @@ class PenilaianController extends Controller
         $kodeProdi = trim((string) ($ajuanForProdi?->KODE_PRODI ?? $ajuanForProdi?->kode_prodi ?? ''));
         $isProdi123 = \App\Services\NilaiSidang::isHuruf($kodeProdi);
 
-        $nilaiRule = \App\Services\NilaiSidang::rule($kodeProdi);
-        $nilaiNumericMsg = \App\Services\NilaiSidang::message($kodeProdi);
+        $nilaiRule = \App\Services\NilaiSidang::rule($kodeProdi, false, $tahapanSidang);
+        $nilaiNumericMsg = \App\Services\NilaiSidang::message($kodeProdi, $tahapanSidang);
 
         $inputData = $request->all();
         if (\App\Services\NilaiSidang::mode($kodeProdi) === \App\Services\NilaiSidang::MODE_121 && isset($inputData['penilaian']) && is_array($inputData['penilaian'])) {
@@ -308,8 +308,8 @@ class PenilaianController extends Controller
         $kodeProdi = trim((string) ($ajuan?->KODE_PRODI ?? $ajuan?->kode_prodi ?? ''));
         $isProdi123 = \App\Services\NilaiSidang::isHuruf($kodeProdi);
 
-        $nilaiRule = \App\Services\NilaiSidang::rule($kodeProdi, true);
-        $nilaiMessage = \App\Services\NilaiSidang::message($kodeProdi);
+        $nilaiRule = \App\Services\NilaiSidang::rule($kodeProdi, true, $penilaian->TAHAPAN_SIDANG);
+        $nilaiMessage = \App\Services\NilaiSidang::message($kodeProdi, $penilaian->TAHAPAN_SIDANG);
 
         $request->validate([
             'nilai' => $nilaiRule,

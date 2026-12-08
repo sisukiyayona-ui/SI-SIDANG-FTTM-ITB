@@ -605,7 +605,9 @@
                                         <th class="col-bobot-reguler" style="width: 10%;">Bobot (dalam %)</th>
                                         @endif
                                         @php
-                                            $nilaiHeader = 'Nilai (Range 1 - 5)';
+                                            $isUjianKonfirmasiS3 = strtolower(trim((string) ($tahapan ?? ''))) === 'ujian konfirmasi';
+                                            $nilaiMaxS3 = $isUjianKonfirmasiS3 ? 4 : 5;
+                                            $nilaiHeader = $isUjianKonfirmasiS3 ? 'Nilai (Range 1 - 4)' : 'Nilai (Range 1 - 5)';
                                             if ($isProdi123) {
                                                 $nilaiHeader = 'Nilai Huruf';
                                             } elseif ($isProdi124) {
@@ -666,7 +668,7 @@
                                                             @endforeach
                                                         </select>
                                                     @else
-                                                        <input type="text" inputmode="decimal" class="form-control form-control-sm nilai-input" style="width: 80px; margin: auto;" name="penilaian[{{ $rowNum }}][nilai]" value="" min="1" max="5" {{ $isS2ScoreReadOnly || $isS2PenilaianBlocked || $isNilaiTerkunciUi ? 'disabled' : '' }}>
+                                                        <input type="text" inputmode="decimal" class="form-control form-control-sm nilai-input" style="width: 80px; margin: auto;" name="penilaian[{{ $rowNum }}][nilai]" value="" min="1" max="{{ $nilaiMaxS3 ?? 5 }}" {{ $isS2ScoreReadOnly || $isS2PenilaianBlocked || $isNilaiTerkunciUi ? 'disabled' : '' }}>
                                                     @endif
                                                 </td>
                                                 @if($isProdi123)
@@ -723,7 +725,7 @@
                                                             @endforeach
                                                         </select>
                                                     @else
-                                                        <input type="text" inputmode="decimal" class="form-control form-control-sm nilai-input" style="width: 80px; margin: auto;" name="penilaian[{{ $rowNum }}][nilai]" value="{{ str_replace('.', ',', (string) $existing->Nilai) }}" min="1" max="5" {{ $isS2ScoreReadOnly || $isS2PenilaianBlocked || $isNilaiTerkunciUi ? 'disabled' : '' }}>
+                                                        <input type="text" inputmode="decimal" class="form-control form-control-sm nilai-input" style="width: 80px; margin: auto;" name="penilaian[{{ $rowNum }}][nilai]" value="{{ str_replace('.', ',', (string) $existing->Nilai) }}" min="1" max="{{ $nilaiMaxS3 ?? 5 }}" {{ $isS2ScoreReadOnly || $isS2PenilaianBlocked || $isNilaiTerkunciUi ? 'disabled' : '' }}>
                                                     @endif
                                                     </td>
                                                     @if($isProdi123)
@@ -1422,7 +1424,7 @@
                                                             @endforeach
                                                         </select>
                                                         @else
-                                                        <input type="text" inputmode="decimal" name="penilaian[{{ $idx }}][nilai]" value="{{ $nilai->Nilai === null ? '' : str_replace('.', ',', (string) $nilai->Nilai) }}" class="form-control form-control-sm nilai-input" min="1" max="{{ $isProdi124 ? 100 : 5 }}" style="width: 60px; margin: auto;" {{ $isS2ScoreReadOnly || $isS2PenilaianBlocked || $isNilaiTerkunciUi ? 'disabled' : '' }}>
+                                                        <input type="text" inputmode="decimal" name="penilaian[{{ $idx }}][nilai]" value="{{ $nilai->Nilai === null ? '' : str_replace('.', ',', (string) $nilai->Nilai) }}" class="form-control form-control-sm nilai-input" min="1" max="{{ $isProdi124 ? 100 : ($nilaiMaxS3 ?? 5) }}" style="width: 60px; margin: auto;" {{ $isS2ScoreReadOnly || $isS2PenilaianBlocked || $isNilaiTerkunciUi ? 'disabled' : '' }}>
                                                         @endif
                                                     </td>
                                                     @if($isProdi123)
@@ -1472,7 +1474,7 @@
                                                             @endforeach
                                                         </select>
                                                         @else
-                                                        <input type="text" inputmode="decimal" name="penilaian[{{ $idx }}][nilai]" value="" class="form-control form-control-sm nilai-input" min="1" max="{{ $isProdi124 ? 100 : 5 }}" style="width: 60px; margin: auto;" {{ $isS2ScoreReadOnly || $isS2PenilaianBlocked || $isNilaiTerkunciUi ? 'disabled' : '' }}>
+                                                        <input type="text" inputmode="decimal" name="penilaian[{{ $idx }}][nilai]" value="" class="form-control form-control-sm nilai-input" min="1" max="{{ $isProdi124 ? 100 : ($nilaiMaxS3 ?? 5) }}" style="width: 60px; margin: auto;" {{ $isS2ScoreReadOnly || $isS2PenilaianBlocked || $isNilaiTerkunciUi ? 'disabled' : '' }}>
                                                         @endif
                                                     </td>
                                                     @if($isProdi123)
