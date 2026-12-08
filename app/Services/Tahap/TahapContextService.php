@@ -81,16 +81,12 @@ class TahapContextService
         $penilaian = $service->penilaian($idJudul, $tahapan, $ajuan, $user, $isKetuaSidangTim);
 
         $pointProdi = $kodeProdi ?: $mahasiswaProdi;
-        $pointCacheKey = 'master.point_penilaian.' . md5($tahapan . '|' . ($pointProdi ?? 'all'));
-        $allPointPenilaian = Cache::remember($pointCacheKey, 600, function () use ($tahapan, $pointProdi) {
-            $q = TPointPenilaian::where('tahapan_sidang', $tahapan)
-                ->where('status_aktif', 'AKTIF');
-            if ($pointProdi) {
-                $q->where('KODE_PRODI', $pointProdi);
-            }
-
-            return $q->get();
-        });
+        $pointQuery = TPointPenilaian::where('tahapan_sidang', $tahapan)
+            ->where('status_aktif', 'AKTIF');
+        if ($pointProdi) {
+            $pointQuery->where('KODE_PRODI', $pointProdi);
+        }
+        $allPointPenilaian = $pointQuery->get();
 
         $pointPenilaian = $allPointPenilaian
             ->pluck('NO_FORM')
@@ -104,19 +100,17 @@ class TahapContextService
         $skList = collect();
 
         if (in_array($user['role'] ?? '', ['TU Prodi', 'Admin', 'FS'], true)) {
-            $users = Cache::remember('master.pembimbing_penguji_users', 600, function () {
-                return TUser::query()
-                    ->leftJoin('t_user_role', 't_user.ID', '=', 't_user_role.ID_USER')
-                    ->where('t_user.STATUS_AKTIF', 'AKTIF')
-                    ->where(function ($q) {
-                        $q->where('t_user.STATUS_PEGAWAI', 'Dosen')
-                          ->orWhereIn('t_user_role.ROLE', ['Pembimbing', 'Penguji']);
-                    })
-                    ->select('t_user.ID', 't_user.NAMA_LENGKAP', 't_user.NIP_NIM')
-                    ->distinct()
-                    ->orderBy('t_user.NAMA_LENGKAP')
-                    ->get();
-            });
+            $users = TUser::query()
+                ->leftJoin('t_user_role', 't_user.ID', '=', 't_user_role.ID_USER')
+                ->where('t_user.STATUS_AKTIF', 'AKTIF')
+                ->where(function ($q) {
+                    $q->where('t_user.STATUS_PEGAWAI', 'Dosen')
+                      ->orWhereIn('t_user_role.ROLE', ['Pembimbing', 'Penguji']);
+                })
+                ->select('t_user.ID', 't_user.NAMA_LENGKAP', 't_user.NIP_NIM')
+                ->distinct()
+                ->orderBy('t_user.NAMA_LENGKAP')
+                ->get();
 
             $skList = DB::table('t_sk')
                 ->where('id_judul', $idJudul)

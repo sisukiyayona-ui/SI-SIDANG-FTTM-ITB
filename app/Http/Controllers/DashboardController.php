@@ -16,49 +16,51 @@ class DashboardController extends Controller
 {
     public function index()
     {
-        $globalStats = Cache::remember('dashboard.global_stats', 300, function () {
-            $totalMahasiswa = TUser::where('JENIS_USER', 'Mahasiswa')->count();
-            $totalPenguji   = TUser::where('JENIS_USER', 'Penguji')->count();
+        $s3All = S3Tahapan::allTahapan();
+        $seminarTahapans = array_merge(S3Tahapan::SK_TAHAPAN, S3Tahapan::PENELITIAN_TAHAPAN);
 
-            $totalSidang  = TAjuanSidang::whereIn('TAHAPAN_SIDANG', S3Tahapan::allTahapan())->count();
+        $userStats = DB::table('t_user')->selectRaw("
+            SUM(CASE WHEN JENIS_USER = 'Mahasiswa' THEN 1 ELSE 0 END) as totalMahasiswa,
+            SUM(CASE WHEN JENIS_USER = 'Penguji' THEN 1 ELSE 0 END) as totalPenguji,
+            SUM(CASE WHEN JENIS_USER = 'Mahasiswa' AND STATUS_AKTIF = 'AKTIF' THEN 1 ELSE 0 END) as mahasiswaAktif
+        ")->first();
 
-            $seminarTahapans = array_merge(S3Tahapan::SK_TAHAPAN, S3Tahapan::PENELITIAN_TAHAPAN);
-            $totalSeminar = TAjuanSidang::whereIn('TAHAPAN_SIDANG', $seminarTahapans)->count();
+        $totalMahasiswa = (int) ($userStats->totalMahasiswa ?? 0);
+        $totalPenguji   = (int) ($userStats->totalPenguji ?? 0);
+        $mahasiswaAktif = (int) ($userStats->mahasiswaAktif ?? 0);
 
-            $mahasiswaAktif   = TUser::where('JENIS_USER', 'Mahasiswa')->where('STATUS_AKTIF', 'AKTIF')->count();
-            $sidangSelesai    = TAjuanSidang::whereNotNull('STATUS_LULUS')->count();
-            $seminarBerjalan  = TAjuanSidang::whereIn('TAHAPAN_SIDANG', $seminarTahapans)
-                                ->whereNull('STATUS_LULUS')
-                                ->where('STATUS_AJUKAN_PRODI', 'y')
-                                ->count();
+        $inList = fn (array $arr) => implode(',', array_map(fn ($v) => "'" . addslashes($v) . "'", $arr));
+        $s3AllSql = $inList($s3All);
+        $seminarSql = $inList($seminarTahapans);
+        $proposalSql = $inList(['tahap II', 'Ujian Konfirmasi']);
+        $akhirSql = $inList(['tahap IV', 'Sidang Doktor']);
 
-            // Nilai TAHAPAN_SIDANG di DB -> label tampilan
-            $tahapanGroups = [
-                'Ujian Kualifikasi'                      => ['tahap I'],
-                'Ujian Proposal / Ujian Konfirmasi'      => ['tahap II', 'Ujian Konfirmasi'],
-                'Tahap III (SK) / Penelitian'            => $seminarTahapans,
-                'Sidang Terbuka / Tertutup / Doktor'     => ['tahap IV', 'Sidang Doktor'],
-            ];
+        $ajuanStats = DB::table('t_ajuan_sidang')->selectRaw("
+            SUM(CASE WHEN TAHAPAN_SIDANG IN ({$s3AllSql}) THEN 1 ELSE 0 END) as totalSidang,
+            SUM(CASE WHEN TAHAPAN_SIDANG IN ({$seminarSql}) THEN 1 ELSE 0 END) as totalSeminar,
+            SUM(CASE WHEN STATUS_LULUS IS NOT NULL THEN 1 ELSE 0 END) as sidangSelesai,
+            SUM(CASE WHEN TAHAPAN_SIDANG IN ({$seminarSql}) AND STATUS_LULUS IS NULL AND STATUS_AJUKAN_PRODI = 'y' THEN 1 ELSE 0 END) as seminarBerjalan,
+            SUM(CASE WHEN TAHAPAN_SIDANG = 'tahap I' THEN 1 ELSE 0 END) as t1_total,
+            SUM(CASE WHEN TAHAPAN_SIDANG = 'tahap I' AND STATUS_LULUS IS NOT NULL THEN 1 ELSE 0 END) as t1_done,
+            SUM(CASE WHEN TAHAPAN_SIDANG IN ({$proposalSql}) THEN 1 ELSE 0 END) as t2_total,
+            SUM(CASE WHEN TAHAPAN_SIDANG IN ({$proposalSql}) AND STATUS_LULUS IS NOT NULL THEN 1 ELSE 0 END) as t2_done,
+            SUM(CASE WHEN TAHAPAN_SIDANG IN ({$seminarSql}) THEN 1 ELSE 0 END) as t3_total,
+            SUM(CASE WHEN TAHAPAN_SIDANG IN ({$seminarSql}) AND STATUS_LULUS IS NOT NULL THEN 1 ELSE 0 END) as t3_done,
+            SUM(CASE WHEN TAHAPAN_SIDANG IN ({$akhirSql}) THEN 1 ELSE 0 END) as t4_total,
+            SUM(CASE WHEN TAHAPAN_SIDANG IN ({$akhirSql}) AND STATUS_LULUS IS NOT NULL THEN 1 ELSE 0 END) as t4_done
+        ")->first();
 
-            $progress = [];
-            foreach ($tahapanGroups as $label => $values) {
-                $total = TAjuanSidang::whereIn('TAHAPAN_SIDANG', $values)->count();
-                $completed = TAjuanSidang::whereIn('TAHAPAN_SIDANG', $values)
-                    ->whereNotNull('STATUS_LULUS')->count();
-                $progress[] = [
-                    'label'     => $label,
-                    'total'     => $total ?: 1,
-                    'completed' => $completed,
-                ];
-            }
+        $totalSidang     = (int) ($ajuanStats->totalSidang ?? 0);
+        $totalSeminar    = (int) ($ajuanStats->totalSeminar ?? 0);
+        $sidangSelesai   = (int) ($ajuanStats->sidangSelesai ?? 0);
+        $seminarBerjalan = (int) ($ajuanStats->seminarBerjalan ?? 0);
 
-            return compact(
-                'totalMahasiswa', 'totalPenguji', 'totalSidang', 'totalSeminar',
-                'mahasiswaAktif', 'sidangSelesai', 'seminarBerjalan', 'progress'
-            );
-        });
-
-        extract($globalStats);
+        $progress = [
+            ['label' => 'Ujian Kualifikasi',                  'total' => ((int) ($ajuanStats->t1_total ?? 0)) ?: 1, 'completed' => (int) ($ajuanStats->t1_done ?? 0)],
+            ['label' => 'Ujian Proposal / Ujian Konfirmasi',  'total' => ((int) ($ajuanStats->t2_total ?? 0)) ?: 1, 'completed' => (int) ($ajuanStats->t2_done ?? 0)],
+            ['label' => 'Tahap III (SK) / Penelitian',        'total' => ((int) ($ajuanStats->t3_total ?? 0)) ?: 1, 'completed' => (int) ($ajuanStats->t3_done ?? 0)],
+            ['label' => 'Sidang Terbuka / Tertutup / Doktor', 'total' => ((int) ($ajuanStats->t4_total ?? 0)) ?: 1, 'completed' => (int) ($ajuanStats->t4_done ?? 0)],
+        ];
 
         $notifications = Notification::orderBy('created_at', 'desc')->limit(5)->get();
         $recentActivities = $notifications->map(function ($n) {
@@ -74,28 +76,25 @@ class DashboardController extends Controller
         $kodeProdi = $isTuProdi ? ($user['kode_prodi'] ?? 'none') : 'all';
         $currentYear = (int) now()->format('Y');
 
-        $chartRows = Cache::remember("dashboard.chart.{$currentYear}.{$kodeProdi}", 300, function () use ($currentYear, $isTuProdi, $user) {
-            $chartYears = [$currentYear - 2, $currentYear - 1, $currentYear];
+        $chartYears = [$currentYear - 2, $currentYear - 1, $currentYear];
+        $chartQuery = DB::table('v_dashboard_s3')
+            ->select('TAHUN')
+            ->selectRaw('SUM(jum_tahap1) as tahap1')
+            ->selectRaw('SUM(jum_tahap2) as tahap2')
+            ->selectRaw('SUM(jum_tahap3) as tahap3')
+            ->selectRaw('SUM(jum_tahap4) as tahap4')
+            ->whereIn('TAHUN', $chartYears)
+            ->groupBy('TAHUN')
+            ->orderBy('TAHUN', 'asc');
 
-            $chartQuery = DB::table('v_dashboard_s3')
-                ->select('TAHUN')
-                ->selectRaw('SUM(jum_tahap1) as tahap1')
-                ->selectRaw('SUM(jum_tahap2) as tahap2')
-                ->selectRaw('SUM(jum_tahap3) as tahap3')
-                ->selectRaw('SUM(jum_tahap4) as tahap4')
-                ->whereIn('TAHUN', $chartYears)
-                ->groupBy('TAHUN')
-                ->orderBy('TAHUN', 'asc');
-
-            if ($isTuProdi) {
-                $prodi = TProdi::where('KODE_PRODI', $user['kode_prodi'] ?? '')->first();
-                if ($prodi) {
-                    $chartQuery->where('id_prodi', $prodi->id);
-                }
+        if ($isTuProdi) {
+            $prodi = TProdi::where('KODE_PRODI', $user['kode_prodi'] ?? '')->first();
+            if ($prodi) {
+                $chartQuery->where('id_prodi', $prodi->id);
             }
+        }
 
-            return $chartQuery->get();
-        });
+        $chartRows = $chartQuery->get();
 
         $chartYears = [];
         $chartTahapData = [
