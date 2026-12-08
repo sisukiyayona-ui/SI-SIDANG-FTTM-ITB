@@ -1164,7 +1164,7 @@
                                        <button type="button" class="btn btn-sm btn-success px-3 mr-2" onclick="this.form.is_ajukan_fs.value='1'; if(this.form.is_ajukan_kpps) this.form.is_ajukan_kpps.value=''; submitJadwalTahap2(event);"><i class="fas fa-paper-plane mr-1"></i> Ajukan ke Fakultas</button>
                                        @endif
                                       @endif
-                                      @if($strataView === 'S3' && session('auth_user.role') === 'FS' && (!isset($ajuan) || !$ajuan->STATUS_AJUKAN_KPPS))
+                                      @if($strataView === 'S3' && session('auth_user.role') === 'FS' && (!isset($ajuan) || strtolower(trim((string) ($ajuan->STATUS_AJUKAN_KPPS ?? ''))) !== 'y'))
                                        <input type="hidden" name="is_ajukan_kpps" value="">
                                        <button type="button" class="btn btn-sm btn-success px-3 mr-2" onclick="this.form.is_ajukan_kpps.value='1'; if(this.form.is_ajukan_fs) this.form.is_ajukan_fs.value=''; submitJadwalTahap2(event);"><i class="fas fa-paper-plane mr-1"></i> Ajukan ke KPPS</button>
                                       @endif
