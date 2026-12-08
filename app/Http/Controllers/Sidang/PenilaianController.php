@@ -259,26 +259,41 @@ class PenilaianController extends Controller
             );
         }
 
-        // Status kelulusan final S1 disimpan ke t_ajuan_sidang. Baris t_penilaian
-        // hanya diisi bila statusnya masih kosong, supaya status per baris
-        // (mis. prodi 123) tidak tertimpa keputusan ketua sidang.
+        $noFormInput = trim((string) $request->input('no_form', ''));
+        $isForm3012Konfirmasi = strtolower(trim((string) $tahapanSidang)) === 'ujian konfirmasi'
+            && str_contains(strtolower($noFormInput), '301.2');
+
+        // Status kelulusan final S1/S3 disimpan ke t_ajuan_sidang.
+        // Khusus S3 PER 43 Ujian Konfirmasi Form 301.2: status kelulusan per penilai
+        // hanya disimpan ke t_penilaian milik penilai & form tersebut (tidak menimpa t_ajuan_sidang).
         if ($request->filled('status_lulus')) {
             $statusLulus = $request->input('status_lulus');
 
-            DB::table('t_ajuan_sidang')
-                ->where('ID_JUDUL', $idJudul)
-                ->where('TAHAPAN_SIDANG', $tahapanSidang)
-                ->update([
-                    'STATUS_LULUS' => $statusLulus,
-                    'TGL_UPDATE' => now(),
-                ]);
+            if ($isForm3012Konfirmasi) {
+                $q3012 = TPenilaian::where('ID_JUDUL', $idJudul)
+                    ->where('TAHAPAN_SIDANG', $tahapanSidang)
+                    ->where('ID_TIM_SIDANG', $idTimSidang)
+                    ->where('ID_USER_PENILAI', $penilaiUserId);
+                if ($noFormInput !== '') {
+                    $q3012->where('NO_FORM', $noFormInput);
+                }
+                $q3012->update(['STATUS_LULUS' => $statusLulus, 'TGL_UPDATE' => now()]);
+            } else {
+                DB::table('t_ajuan_sidang')
+                    ->where('ID_JUDUL', $idJudul)
+                    ->where('TAHAPAN_SIDANG', $tahapanSidang)
+                    ->update([
+                        'STATUS_LULUS' => $statusLulus,
+                        'TGL_UPDATE' => now(),
+                    ]);
 
-            TPenilaian::where('ID_JUDUL', $idJudul)
-                ->where('TAHAPAN_SIDANG', $tahapanSidang)
-                ->where(function ($query) {
-                    $query->whereNull('STATUS_LULUS')->orWhere('STATUS_LULUS', '');
-                })
-                ->update(['STATUS_LULUS' => $statusLulus, 'TGL_UPDATE' => now()]);
+                TPenilaian::where('ID_JUDUL', $idJudul)
+                    ->where('TAHAPAN_SIDANG', $tahapanSidang)
+                    ->where(function ($query) {
+                        $query->whereNull('STATUS_LULUS')->orWhere('STATUS_LULUS', '');
+                    })
+                    ->update(['STATUS_LULUS' => $statusLulus, 'TGL_UPDATE' => now()]);
+            }
         }
 
         return response()->json([

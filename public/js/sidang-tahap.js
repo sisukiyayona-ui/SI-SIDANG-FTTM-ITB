@@ -2,7 +2,7 @@ var persyaratanFiles = {};
 var isNilaiTerkunci = false, isNilaiTerkunciUi = false, isDataTerkunci = false, isTUPandi = false;
 var isLockGateActive = false, KELENGKAPAN_NILAI = {}, PESAN_KELENGKAPAN = '', isKppsGateBlocking = false;
 var isFsViewOnlyS2 = false, isS1 = false, isS2 = false, isS2ScoreReadOnly = false, kodeProdi = null;
-var isProdi123 = false, isProdi121 = false, isProdi226 = false, isProdi124 = false, isProdi125 = false, isProdi125S1 = false, isS1Ta = false;
+var isProdi123 = false, isProdi121 = false, isProdi226 = false, isProdi124 = false, isProdi125 = false, isProdi125S1 = false, isS1Ta = false, isUjianKonfirmasi = false;
 var isKetuaSidangLogin = false, PESAN_KPPS_GATE = '', _allAjuanData = [];
 
 window.__syncTahapConfig = function () {
@@ -28,6 +28,7 @@ window.__syncTahapConfig = function () {
     isProdi125 = !!C.isProdi125;
     isProdi125S1 = !!C.isProdi125S1;
     isS1Ta = !!C.isS1Ta;
+    isUjianKonfirmasi = !!C.isUjianKonfirmasi;
     isKetuaSidangLogin = !!C.isKetuaSidangLogin;
     PESAN_KPPS_GATE = C.pesanKppsGate || '';
     _allAjuanData = C.allAjuanJson || [];
@@ -456,6 +457,13 @@ function submitPenilaian(event) {
     }
 
     data.penilaian = Object.values(penilaianArr);
+    if (!data.no_form) {
+        data.no_form = document.getElementById('formSelect')?.value || '';
+    }
+    var stPemEl = document.getElementById('statusLulusPembimbing');
+    if (stPemEl && stPemEl.tagName === 'SELECT' && !stPemEl.disabled && stPemEl.value) {
+        data.status_lulus = stPemEl.value;
+    }
     setSavePenilaianLoading(btn, true);
     fetch('/sidang/penilaian', {
         method: 'POST',
@@ -535,7 +543,22 @@ function filterPenilaianTahap2() {
     // Ketua Sidang: Penilai/Form tidak ditampilkan dan tabelnya dikosongkan,
     // jadi tidak ada yang perlu difilter — cukup sinkronkan tombol Kunci Nilai.
     if (!selPenilai || !selForm) {
-        toggleLockButton('penilaianTahap2Body', 'lockNilaiTahap2Btn');
+        if (isUjianKonfirmasi && /301\.2/i.test(String(noForm || ''))) {
+        var stTahap2El = document.getElementById('statusLulusTahap2');
+        if (stTahap2El && stTahap2El.tagName === 'SELECT') {
+            var savedSt3012 = '';
+            dataRows.forEach(function(r) {
+                if (savedSt3012) return;
+                if (r.style.display === 'none') return;
+                var rowSt = String(r.getAttribute('data-status-lulus-row') || '').trim();
+                if (rowSt) {
+                    savedSt3012 = rowSt;
+                }
+            });
+            stTahap2El.dataset.konf3012Saved = savedSt3012;
+        }
+    }
+    toggleLockButton('penilaianTahap2Body', 'lockNilaiTahap2Btn');
         return;
     }
 
@@ -610,6 +633,21 @@ function filterPenilaianTahap2() {
         }
     }
     renumberColumn('penilaianTahap2Body');
+    if (isUjianKonfirmasi && /301\.2/i.test(String(noForm || ''))) {
+        var stTahap2El = document.getElementById('statusLulusTahap2');
+        if (stTahap2El && stTahap2El.tagName === 'SELECT') {
+            var savedSt3012 = '';
+            dataRows.forEach(function(r) {
+                if (savedSt3012) return;
+                if (r.style.display === 'none') return;
+                var rowSt = String(r.getAttribute('data-status-lulus-row') || '').trim();
+                if (rowSt) {
+                    savedSt3012 = rowSt;
+                }
+            });
+            stTahap2El.dataset.konf3012Saved = savedSt3012;
+        }
+    }
     toggleLockButton('penilaianTahap2Body', 'lockNilaiTahap2Btn');
     syncLockNilaiGate('penilaiTahap2', 'lockNilaiTahap2Btn');
 
@@ -1571,6 +1609,7 @@ async function savePenilaianTahap1() {
             id_judul: idJudul,
             tahapan_sidang: tahapan,
             id_tim_sidang: idTimSidang,
+            no_form: document.getElementById('selectedNoFormTahap2')?.value || '',
             penilaian: penilaian
         };
         const statusLulusEl = document.getElementById('statusLulusDisplay');
@@ -1771,18 +1810,95 @@ function prodi125FieldsForStatus(statusLulusId) {
     return null;
 }
 
+function formSelectIdForStatus(statusLulusId) {
+    if (statusLulusId === 'statusLulusDisplay') return 'formFilterSelect';
+    if (statusLulusId === 'statusLulusTahap2') return 'formTahap2';
+    if (statusLulusId === 'statusLulusPembimbing') return 'formSelect';
+    return '';
+}
+
+function syncKonfirmasiStatusOptions(statusEl, isForm3012, isKetuaDipilih) {
+    if (!statusEl || statusEl.tagName !== 'SELECT') return;
+    if (!statusEl.dataset.konf3012Html) {
+        statusEl.dataset.konf3012Html = statusEl.innerHTML;
+    }
+    if (isForm3012) {
+        if (statusEl.dataset.konfMode !== '301.2') {
+            statusEl.innerHTML = statusEl.dataset.konf3012Html;
+            statusEl.dataset.konfMode = '301.2';
+        }
+        var saved = String(statusEl.dataset.konf3012Saved || '').trim();
+        var matched = '';
+        if (saved) {
+            Array.from(statusEl.options).forEach(function(opt) {
+                if (opt.value && opt.value.toLowerCase() === saved.toLowerCase()) {
+                    matched = opt.value;
+                }
+            });
+        }
+        statusEl.value = matched;
+        if (statusEl.selectedIndex < 0) statusEl.value = '';
+        return;
+    }
+
+    if (statusEl.dataset.konfMode !== '301.1') {
+        statusEl.innerHTML = '<option value="">Pilih Status</option>' +
+            '<option value="lulus">LULUS</option>' +
+            '<option value="tidak lulus">TIDAK LULUS</option>';
+        statusEl.dataset.konfMode = '301.1';
+    }
+    var ajuanSt = String((window.TahapConfig && window.TahapConfig.ajuanStatusLulus) || '').toLowerCase();
+    var defKonf = String((window.TahapConfig && window.TahapConfig.konfirmasiDefaultStatusLulus) || '').toLowerCase();
+    var targetVal = '';
+    if (ajuanSt === 'lulus' || ajuanSt === 'tidak lulus') {
+        targetVal = ajuanSt;
+    } else if (isKetuaDipilih && !isNilaiTerkunci && (defKonf === 'lulus' || defKonf === 'tidak lulus')) {
+        targetVal = defKonf;
+    }
+    statusEl.value = targetVal;
+    if (statusEl.selectedIndex < 0) statusEl.value = '';
+}
+
 // S1: hanya aktif saat penilai = Ketua Sidang (atau user login Ketua Sidang);
 //     untuk penilai lain (Pembimbing/Penguji) selalu disabled.
-// S3: TU Prodi/Admin selalu boleh edit Status Kelulusan.
+// S3 Ujian Konfirmasi:
+//     - Form 301.2: aktif untuk selain Ketua Sidang (Pembimbing/Penguji), disabled untuk Ketua Sidang.
+//     - Selain Form 301.2 (mis. 301.1): aktif untuk Ketua Sidang, disabled untuk selain Ketua Sidang.
+// S3 lainnya: TU Prodi/Admin selalu boleh edit Status Kelulusan.
 // S2: tetap mengikuti atribut disabled dari server (canEditS2Status).
 function syncStatusKelulusanForPenilai(statusLulusId, isKetuaDipilih) {
     var statusEl = document.getElementById(statusLulusId);
     var nilaiEl = document.getElementById(nilaiHurufIdForStatus(statusLulusId));
     var p125 = prodi125FieldsForStatus(statusLulusId);
     if (isS2) return;
-    var bolehEdit = isS1
-        ? (isKetuaDipilih && !isNilaiTerkunciUi && !isFsViewOnlyS2)
-        : (isTUPandi || (isKetuaDipilih && !isNilaiTerkunciUi && !isFsViewOnlyS2));
+    var bolehEdit;
+    if (isUjianKonfirmasi) {
+        var formSelEl = document.getElementById(formSelectIdForStatus(statusLulusId));
+        var noFormVal = formSelEl ? String(formSelEl.value || '') : '';
+        var isForm3012 = /301\.2/i.test(noFormVal);
+        var hasPenilaiSelected = true;
+        var mapBtn = {
+            statusLulusDisplay: 'lockNilaiBtn',
+            statusLulusTahap2: 'lockNilaiTahap2Btn',
+            statusLulusPembimbing: 'lockNilaiPembimbingBtn'
+        };
+        var penEl = selectPenilaiEl(mapBtn[statusLulusId] || '');
+        if (penEl && !String(penEl.value || '').trim()) {
+            hasPenilaiSelected = false;
+        }
+        syncKonfirmasiStatusOptions(statusEl, isForm3012, isKetuaDipilih);
+        if (!hasPenilaiSelected || isNilaiTerkunciUi || isFsViewOnlyS2) {
+            bolehEdit = false;
+        } else if (isForm3012) {
+            bolehEdit = !isKetuaDipilih;
+        } else {
+            bolehEdit = isKetuaDipilih;
+        }
+    } else {
+        bolehEdit = isS1
+            ? (isKetuaDipilih && !isNilaiTerkunciUi && !isFsViewOnlyS2)
+            : (isTUPandi || (isKetuaDipilih && !isNilaiTerkunciUi && !isFsViewOnlyS2));
+    }
     if (statusEl) statusEl.disabled = !bolehEdit;
     if (nilaiEl) nilaiEl.disabled = !bolehEdit;
     if (p125) {
@@ -1854,10 +1970,12 @@ function toggleLockButton(tbodyId, btnId) {
         hasVisible = true;
         var sc = row.getAttribute('data-status-catatan');
         if (sc === 'y') {
-            var catatanInput = row.querySelector('.catatan-input');
-            if (catatanInput && !catatanInput.value.trim()) {
-                allFilled = false;
-                break;
+            if (!isUjianKonfirmasi) {
+                var catatanInput = row.querySelector('.catatan-input');
+                if (catatanInput && !catatanInput.value.trim()) {
+                    allFilled = false;
+                    break;
+                }
             }
         } else {
             var nilaiInput = row.querySelector('.nilai-input');
@@ -2101,6 +2219,7 @@ async function savePenilaianTahap2() {
             id_judul: idJudul,
             tahapan_sidang: tahapan,
             id_tim_sidang: idTimSidang,
+            no_form: document.getElementById('selectedNoFormTahap2')?.value || '',
             penilaian: penilaian
         };
         const statusLulusEl = document.getElementById('statusLulusTahap2');
@@ -2832,7 +2951,22 @@ function handlePenilaianBodyValueChange(e) {
         toggleLockButton('penilaianReportBody', 'lockNilaiBtn');
         updateNilaiRataRataForTbody('penilaianReportBody');
     } else if (e.target.closest('#penilaianTahap2Body')) {
-        toggleLockButton('penilaianTahap2Body', 'lockNilaiTahap2Btn');
+        if (isUjianKonfirmasi && /301\.2/i.test(String(noForm || ''))) {
+        var stTahap2El = document.getElementById('statusLulusTahap2');
+        if (stTahap2El && stTahap2El.tagName === 'SELECT') {
+            var savedSt3012 = '';
+            dataRows.forEach(function(r) {
+                if (savedSt3012) return;
+                if (r.style.display === 'none') return;
+                var rowSt = String(r.getAttribute('data-status-lulus-row') || '').trim();
+                if (rowSt) {
+                    savedSt3012 = rowSt;
+                }
+            });
+            stTahap2El.dataset.konf3012Saved = savedSt3012;
+        }
+    }
+    toggleLockButton('penilaianTahap2Body', 'lockNilaiTahap2Btn');
         updateNilaiRataRataForTbody('penilaianTahap2Body');
     } else if (e.target.closest('#penilaianTableBody')) {
         toggleLockButton('penilaianTableBody', 'lockNilaiPembimbingBtn');

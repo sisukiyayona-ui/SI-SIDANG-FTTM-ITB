@@ -265,9 +265,19 @@ class KelengkapanNilaiSidang
 
     private static function pointIds($tahapan, $form, $prodi)
     {
+        $isUjianKonfNilai = strtolower(trim((string) $tahapan)) === 'ujian konfirmasi'
+            && stripos((string) $form, '301.2') === false;
+
         $query = TPointPenilaian::where('TAHAPAN_SIDANG', $tahapan)
             ->where('STATUS_AKTIF', 'AKTIF')
             ->where('NO_FORM', $form);
+
+        if ($isUjianKonfNilai) {
+            $query->where(function ($q) {
+                $q->whereNull('STATUS_CATATAN')
+                  ->orWhereRaw("LOWER(TRIM(STATUS_CATATAN)) <> 'y'");
+            });
+        }
 
         if ($prodi) {
             $query->where('KODE_PRODI', $prodi);
@@ -276,12 +286,16 @@ class KelengkapanNilaiSidang
         $ids = $query->pluck('id')->map(fn($id) => (int) $id)->all();
 
         if ($ids === [] && $prodi) {
-            $ids = TPointPenilaian::where('TAHAPAN_SIDANG', $tahapan)
+            $fallbackQuery = TPointPenilaian::where('TAHAPAN_SIDANG', $tahapan)
                 ->where('STATUS_AKTIF', 'AKTIF')
-                ->where('NO_FORM', $form)
-                ->pluck('id')
-                ->map(fn($id) => (int) $id)
-                ->all();
+                ->where('NO_FORM', $form);
+            if ($isUjianKonfNilai) {
+                $fallbackQuery->where(function ($q) {
+                    $q->whereNull('STATUS_CATATAN')
+                      ->orWhereRaw("LOWER(TRIM(STATUS_CATATAN)) <> 'y'");
+                });
+            }
+            $ids = $fallbackQuery->pluck('id')->map(fn($id) => (int) $id)->all();
         }
 
         return $ids;

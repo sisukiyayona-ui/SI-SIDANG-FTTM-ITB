@@ -189,6 +189,49 @@ class TahapContextService
             $jadwalReadonlyRoles[] = 'FS';
         }
 
+        // Khusus S3 PER 43 Ujian Konfirmasi: hitung default Status Kelulusan untuk Ketua Sidang
+        // - Jika ada minimal 1 nilai < 3 (atau TIDAK LULUS) pada penilai manapun -> langsung 'tidak lulus'
+        // - Jika seluruh penilai sudah mengisi semua parameter nilai dan semuanya >= 3 -> 'lulus'
+        // - Selain itu (belum lengkap) -> '' (Pilih Status)
+        $konfirmasiDefaultStatusLulus = '';
+        if ($strataView === 'S3' && strtolower(trim($tahapan)) === 'ujian konfirmasi') {
+            $penilaiTimIds = $timSidang->filter(function ($t) {
+                $st = strtolower(trim((string) ($t->status_tim_sidang ?? $t->keterangan ?? '')));
+                return $st !== 'ketua sidang' && (str_contains($st, 'pembimbing') || str_contains($st, 'penguji'));
+            })->pluck('id')->all();
+
+            if (!empty($penilaiTimIds)) {
+                $allKonfRows = \App\Models\TPenilaian::where('ID_JUDUL', $idJudul)
+                    ->where('TAHAPAN_SIDANG', $tahapan)
+                    ->whereIn('ID_TIM_SIDANG', $penilaiTimIds)
+                    ->get();
+
+                $numVals = $allKonfRows->pluck('NILAI')->filter(fn ($v) => $v !== null && is_numeric($v))->map(fn ($v) => (float) $v);
+                $hasTidakLulus = $allKonfRows->pluck('STATUS_LULUS')->contains(fn ($s) => strtoupper(trim((string) $s)) === 'TIDAK LULUS');
+
+                if ($hasTidakLulus || $numVals->contains(fn ($v) => $v < 3)) {
+                    $konfirmasiDefaultStatusLulus = 'tidak lulus';
+                } else {
+                    $requiredNumCount = $allPointPenilaian->filter(function ($p) {
+                        $nf = strtolower(trim((string) ($p->NO_FORM ?? $p->no_form ?? '')));
+                        $sc = strtolower(trim((string) ($p->STATUS_CATATAN ?? $p->status_catatan ?? '')));
+                        return !str_contains($nf, '301.2') && $sc !== 'y';
+                    })->count();
+
+                    $byTim = $allKonfRows->groupBy('ID_TIM_SIDANG');
+                    $allTimComplete = collect($penilaiTimIds)->every(function ($tid) use ($byTim, $requiredNumCount) {
+                        $rows = $byTim->get($tid, collect());
+                        $filledNums = $rows->pluck('NILAI')->filter(fn ($v) => $v !== null && is_numeric($v))->count();
+                        return $requiredNumCount > 0 ? ($filledNums >= $requiredNumCount) : $filledNums > 0;
+                    });
+
+                    if ($allTimComplete && $numVals->isNotEmpty() && $numVals->every(fn ($v) => $v >= 3)) {
+                        $konfirmasiDefaultStatusLulus = 'lulus';
+                    }
+                }
+            }
+        }
+
         $viewData = compact(
             'ajuan',
             'allAjuan',
@@ -248,7 +291,8 @@ class TahapContextService
             'nilaiHurufOptions',
             'showKeterangan',
             'showBobot',
-            'jadwalReadonlyRoles'
+            'jadwalReadonlyRoles',
+            'konfirmasiDefaultStatusLulus'
         );
 
         return [
