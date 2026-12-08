@@ -3774,6 +3774,7 @@ class CetakController extends Controller
             if ($ketuaPembimbing) {
                 $this->embedSignature($docxPath, $ketuaPembimbing->id_user_penilai, $ketuaPembimbing->NIP ?? '', $namaTimS1S2($ketuaPembimbing));
             }
+            $this->removePlaceholderText($docxPath, 'signature');
         } elseif ($ketuaSidang) {
             $this->fillSignaturePlaceholder($docxPath, $ketuaSidang->id_user_penilai);
         } elseif ($ketuaPembimbing) {

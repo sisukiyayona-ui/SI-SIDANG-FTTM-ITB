@@ -274,6 +274,7 @@ class PrepareTemplate extends Command
                     '(nama pembimbing II)'    => '${nama_pembimbing_ii}',
                     '(LULUS/TIDAK LULUS)'     => '${status_lulus_row}',
                     '(tgl sidang)'            => '${tgl_sidang}',
+                    '(ttd)'                   => '${signature}',
                     '(NIP)'                   => '${nip_ketua_pembimbing}',
                 ],
             ],
