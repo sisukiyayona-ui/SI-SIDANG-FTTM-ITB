@@ -11,7 +11,7 @@ class S1TahapService extends BaseStrataTahapService
 
     public function viewName(bool $isStaffRole): string
     {
-        return $isStaffRole ? 'sidang.tahap.s1' : 'mahasiswa.tahap.s1';
+        return $isStaffRole ? 'sidang.s1.tahap' : 'mahasiswa.tahap.s1';
     }
 
     public function showKppsTab(): bool

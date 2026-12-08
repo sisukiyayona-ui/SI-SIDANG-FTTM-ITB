@@ -64,7 +64,7 @@
         </div>
         <div class="card-body">
             <div class="table-responsive" id="trackingTableContainer">
-                @include('sidang._s3_table')
+                @include('sidang.s3._table')
             </div>
         </div>
     </div>
@@ -205,7 +205,12 @@
     </style>
 @endsection
 
+@push('styles')
+<link rel="stylesheet" href="{{ asset('css/sidang-tahap.css') }}?v={{ @filemtime(public_path('css/sidang-tahap.css')) }}">
+@endpush
+
 @push('scripts')
+<script src="{{ asset('js/sidang-tahap.js') }}?v={{ @filemtime(public_path('js/sidang-tahap.js')) }}"></script>
 <script>
     var currentAturan = '{{ $aturan ?? 'lama' }}';
 

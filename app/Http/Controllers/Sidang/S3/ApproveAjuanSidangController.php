@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Sidang;
+namespace App\Http\Controllers\Sidang\S3;
 
 use App\Http\Controllers\Controller;
 use App\Models\TProdi;
@@ -218,7 +218,7 @@ class ApproveAjuanSidangController extends Controller
         $allPointPenilaian = $allPointPenilaianQuery->get();
 
         if (request()->ajax()) {
-            return view('sidang.kpps-tahap-content', compact(
+            return view('sidang.s3.kpps-tahap-content', compact(
                 'ajuan',
                 'allAjuan',
                 'allAjuanJson',
@@ -233,7 +233,7 @@ class ApproveAjuanSidangController extends Controller
             ))->render();
         }
 
-        return view('sidang.kpps-tahap', compact(
+        return view('sidang.s3.kpps-tahap', compact(
             'ajuan',
             'allAjuan',
             'allAjuanJson',

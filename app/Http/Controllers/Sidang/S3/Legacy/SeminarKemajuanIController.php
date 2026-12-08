@@ -1,8 +1,9 @@
 <?php
 
-namespace App\Http\Controllers\Sidang;
+namespace App\Http\Controllers\Sidang\S3\Legacy;
 
 use App\Http\Controllers\Controller;
+
 use App\Data\DummySidang;
 
 class SeminarKemajuanIController extends Controller
@@ -10,6 +11,6 @@ class SeminarKemajuanIController extends Controller
     public function index()
     {
         $data = DummySidang::seminarKemajuanI();
-        return view('sidang.seminar-kemajuan-i', compact('data'));
+        return view('sidang.s3.legacy.seminar-kemajuan-i', compact('data'));
     }
 }

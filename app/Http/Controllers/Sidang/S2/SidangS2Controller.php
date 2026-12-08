@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Sidang;
+namespace App\Http\Controllers\Sidang\S2;
 
 use App\Http\Controllers\Controller;
 use App\Models\TAjuanSidang;
@@ -147,7 +147,7 @@ class SidangS2Controller extends Controller
         }
 
         if ($request->ajax()) {
-            $tableHtml = view('sidang._s2_table', compact('tracking', 'strata'))->render();
+            $tableHtml = view('sidang.s2._table', compact('tracking', 'strata'))->render();
             return response()->json(['html' => $tableHtml]);
         }
 
@@ -174,7 +174,7 @@ class SidangS2Controller extends Controller
             $mahasiswaList = $mhsQuery->orderBy('NAMA_LENGKAP')->get(['id', 'NIP_NIM', 'NAMA_LENGKAP']);
         }
 
-        return view('sidang.s2', compact('strata', 'tracking', 'juduls', 'activeJudulId', 'mahasiswaList'));
+        return view('sidang.s2.index', compact('strata', 'tracking', 'juduls', 'activeJudulId', 'mahasiswaList'));
     }
     
     public function show($id)

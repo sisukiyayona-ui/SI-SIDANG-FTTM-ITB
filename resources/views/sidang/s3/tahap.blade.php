@@ -1,8 +1,11 @@
-@include('sidang.tahap._shared.styles')
-@include('sidang.tahap._shared.header_and_modals')
+@include('sidang._shared.styles')
+@include('sidang._shared.header_and_modals')
 {{-- ===================================================================== --}}
-{{-- STRATA S2 (Tesis I / Tesis II) - Isolated view, safe for S2 only      --}}
+{{-- STRATA S3 (Kualifikasi / Proposal / SK / Penelitian / Sidang Doktor)  --}}
 {{-- ===================================================================== --}}
+@if($isTahap1)
+    @include('sidang.s3._tahap1')
+@else
             <ul class="nav text-center w-100 d-flex justify-content-center flex-wrap border-bottom-0 mb-3" id="myTab" role="tablist">
                 <li class="nav-item">
                     <a class="nav-link active font-weight-bold p-0 text-primary" id="persyaratan-tab" data-toggle="tab" href="#persyaratan" role="tab" style="text-decoration: underline;">Persyaratan</a>
@@ -607,8 +610,6 @@
                                                 $nilaiHeader = 'Nilai Huruf';
                                             } elseif ($isProdi124) {
                                                 $nilaiHeader = 'Nilai (Range 1 - 100)';
-                                            } elseif ($isProdi226) {
-                                                $nilaiHeader = 'Nilai (2 - 4)';
                                             }
                                             $colCount = 4 + ($showKeterangan ? 1 : 0) + ($showBobot ? 1 : 0) + ($isProdi123 ? 1 : 0);
                                         @endphp
@@ -657,8 +658,8 @@
                                                         </select>
                                                     @elseif($isProdi124)
                                                         <input type="number" inputmode="decimal" class="form-control form-control-sm nilai-input" style="width: 80px; margin: auto;" name="penilaian[{{ $rowNum }}][nilai]" value="" min="1" max="100" {{ $isS2ScoreReadOnly || $isS2PenilaianBlocked || $isNilaiTerkunciUi ? 'disabled' : '' }}>
-                                                    @elseif($isProdi121 || $isProdi226)
-                                                        <select name="penilaian[{{ $rowNum }}][nilai]" class="form-control form-control-sm nilai-input" style="width: 100px; min-width: 95px; margin: auto;" {{ $isS2ScoreReadOnly || $isS2PenilaianBlocked || $isNilaiTerkunciUi ? 'disabled' : '' }}>
+                                                    @elseif($isProdi121)
+                                                        <select name="penilaian[{{ $rowNum }}][nilai]" class="form-control form-control-sm nilai-input" style="width: 80px; margin: auto;" {{ $isS2ScoreReadOnly || $isS2PenilaianBlocked || $isNilaiTerkunciUi ? 'disabled' : '' }}>
                                                             <option value="">Pilih</option>
                                                             @foreach(\App\Services\NilaiSidang::SKALA_121 as $optVal => $optLabel)
                                                                 <option value="{{ $optVal }}">{{ $optLabel }}</option>
@@ -713,9 +714,9 @@
                                                         </select>
                                                     @elseif($isProdi124)
                                                         <input type="number" inputmode="decimal" class="form-control form-control-sm nilai-input" style="width: 80px; margin: auto;" name="penilaian[{{ $rowNum }}][nilai]" value="{{ $existing->Nilai === null ? '' : (float) $existing->Nilai }}" min="1" max="100" {{ $isS2ScoreReadOnly || $isS2PenilaianBlocked || $isNilaiTerkunciUi ? 'disabled' : '' }}>
-                                                    @elseif($isProdi121 || $isProdi226)
+                                                    @elseif($isProdi121)
                                                         @php $existing121 = $existing->Nilai === null ? '' : (string) (float) str_replace(',', '.', (string) $existing->Nilai); @endphp
-                                                        <select name="penilaian[{{ $rowNum }}][nilai]" class="form-control form-control-sm nilai-input" style="width: 100px; min-width: 95px; margin: auto;" {{ $isS2ScoreReadOnly || $isS2PenilaianBlocked || $isNilaiTerkunciUi ? 'disabled' : '' }}>
+                                                        <select name="penilaian[{{ $rowNum }}][nilai]" class="form-control form-control-sm nilai-input" style="width: 80px; margin: auto;" {{ $isS2ScoreReadOnly || $isS2PenilaianBlocked || $isNilaiTerkunciUi ? 'disabled' : '' }}>
                                                             <option value="">Pilih</option>
                                                             @foreach(\App\Services\NilaiSidang::SKALA_121 as $optVal => $optLabel)
                                                                 <option value="{{ $optVal }}" {{ (string) $existing121 === (string) $optVal ? 'selected' : '' }}>{{ $optLabel }}</option>
@@ -1412,9 +1413,9 @@
                                                             <option value="{{ $huruf }}" {{ $existingHuruf === $huruf ? 'selected' : '' }}>{{ $huruf }}</option>
                                                             @endforeach
                                                         </select>
-                                                        @elseif($isProdi121 || $isProdi226)
+                                                        @elseif($isProdi121)
                                                         @php $existing121 = $nilai->Nilai === null ? '' : (string) (float) str_replace(',', '.', (string) $nilai->Nilai); @endphp
-                                                        <select name="penilaian[{{ $idx }}][nilai]" class="form-control form-control-sm nilai-input" style="width: 100px; min-width: 95px; margin: auto;" {{ $isS2ScoreReadOnly || $isS2PenilaianBlocked || $isNilaiTerkunciUi ? 'disabled' : '' }}>
+                                                        <select name="penilaian[{{ $idx }}][nilai]" class="form-control form-control-sm nilai-input" style="width: 70px; margin: auto;" {{ $isS2ScoreReadOnly || $isS2PenilaianBlocked || $isNilaiTerkunciUi ? 'disabled' : '' }}>
                                                             <option value="">Pilih</option>
                                                             @foreach(\App\Services\NilaiSidang::SKALA_121 as $optVal => $optLabel)
                                                             <option value="{{ $optVal }}" {{ (string) $existing121 === (string) $optVal ? 'selected' : '' }}>{{ $optLabel }}</option>
@@ -1463,8 +1464,8 @@
                                                             <option value="{{ $huruf }}">{{ $huruf }}</option>
                                                             @endforeach
                                                         </select>
-                                                        @elseif($isProdi121 || $isProdi226)
-                                                        <select name="penilaian[{{ $idx }}][nilai]" class="form-control form-control-sm nilai-input" style="width: 100px; min-width: 95px; margin: auto;" {{ $isS2ScoreReadOnly || $isS2PenilaianBlocked || $isNilaiTerkunciUi ? 'disabled' : '' }}>
+                                                        @elseif($isProdi121)
+                                                        <select name="penilaian[{{ $idx }}][nilai]" class="form-control form-control-sm nilai-input" style="width: 70px; margin: auto;" {{ $isS2ScoreReadOnly || $isS2PenilaianBlocked || $isNilaiTerkunciUi ? 'disabled' : '' }}>
                                                             <option value="">Pilih</option>
                                                             @foreach(\App\Services\NilaiSidang::SKALA_121 as $optVal => $optLabel)
                                                             <option value="{{ $optVal }}">{{ $optLabel }}</option>
@@ -1739,6 +1740,7 @@
                     </div>
                 </div>
             </div>
+@endif
     </div>
 </div>
-@include('sidang.tahap._shared.scripts')
+@include('sidang._shared.scripts')

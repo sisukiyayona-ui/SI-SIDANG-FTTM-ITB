@@ -22,6 +22,6 @@
 
 @section('content')
 <div class="card">
-    @include('sidang.kpps-tahap-content')
+    @include('sidang.s3.kpps-tahap-content')
 </div>
 @endsection

@@ -13,7 +13,7 @@ class S3TahapService extends BaseStrataTahapService
 
     public function viewName(bool $isStaffRole): string
     {
-        return $isStaffRole ? 'sidang.tahap.s3' : 'mahasiswa.tahap.s3';
+        return $isStaffRole ? 'sidang.s3.tahap' : 'mahasiswa.tahap.s3';
     }
 
     public function showKppsTab(): bool

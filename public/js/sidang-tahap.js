@@ -1,28 +1,36 @@
-<script>
 var persyaratanFiles = {};
+var isNilaiTerkunci = false, isNilaiTerkunciUi = false, isDataTerkunci = false, isTUPandi = false;
+var isLockGateActive = false, KELENGKAPAN_NILAI = {}, PESAN_KELENGKAPAN = '', isKppsGateBlocking = false;
+var isFsViewOnlyS2 = false, isS1 = false, isS2 = false, isS2ScoreReadOnly = false, kodeProdi = null;
+var isProdi123 = false, isProdi121 = false, isProdi124 = false, isProdi125 = false, isProdi125S1 = false, isS1Ta = false;
+var isKetuaSidangLogin = false, PESAN_KPPS_GATE = '', _allAjuanData = [];
 
-var isNilaiTerkunci = {{ ($isNilaiTerkunci ?? false) ? 'true' : 'false' }};
-var isNilaiTerkunciUi = {{ ($isNilaiTerkunciUi ?? false) ? 'true' : 'false' }};
-var isDataTerkunci = {{ ($isDataTerkunci ?? false) ? 'true' : 'false' }};
-var isTUPandi = {{ in_array(session('auth_user.role'), ['TU Prodi', 'Admin']) ? 'true' : 'false' }};
-// Gerbang Kunci Nilai TU Prodi: tombol baru muncul saat penilai terpilih =
-// Ketua Sidang, satu-satunya pemegang hak kunci nilai.
-var isLockGateActive = {{ ($isGateLockNilai ?? false) ? 'true' : 'false' }};
-var KELENGKAPAN_NILAI = @json($kelengkapanNilai);
-var PESAN_KELENGKAPAN = {!! json_encode($pesanKelengkapanNilai) !!};
-var isKppsGateBlocking = {{ ($isKppsGateBlocking ?? false) ? 'true' : 'false' }};
-// S2: FS hanya view-only, semua input nilai dikunci.
-var isFsViewOnlyS2 = {{ ($isFsViewOnlyS2 ?? false) ? 'true' : 'false' }};
-var isS1 = @json($strataView === 'S1');
-var isS2 = @json($strataView === 'S2');
-var isS2ScoreReadOnly = @json($isS2ScoreReadOnly);
-var kodeProdi = @json($kodeProdi ?? null);
-var isProdi123 = {{ ($isProdi123 ?? false) ? 'true' : 'false' }};
-var isProdi121 = {{ ($isProdi121 ?? false) ? 'true' : 'false' }};
-var isProdi124 = {{ ($isProdi124 ?? false) ? 'true' : 'false' }};
-var isProdi125 = {{ ($isProdi125 ?? false) ? 'true' : 'false' }};
-var isProdi125S1 = {{ ($isProdi125S1 ?? false) ? 'true' : 'false' }};
-
+window.__syncTahapConfig = function () {
+    var C = window.TahapConfig || {};
+    persyaratanFiles = {};
+    isNilaiTerkunci = !!C.isNilaiTerkunci;
+    isNilaiTerkunciUi = !!C.isNilaiTerkunciUi;
+    isDataTerkunci = !!C.isDataTerkunci;
+    isTUPandi = !!C.isTUPandi;
+    isLockGateActive = !!C.isLockGateActive;
+    KELENGKAPAN_NILAI = C.kelengkapanNilai || {};
+    PESAN_KELENGKAPAN = C.pesanKelengkapan || '';
+    isKppsGateBlocking = !!C.isKppsGateBlocking;
+    isFsViewOnlyS2 = !!C.isFsViewOnlyS2;
+    isS1 = !!C.isS1;
+    isS2 = !!C.isS2;
+    isS2ScoreReadOnly = !!C.isS2ScoreReadOnly;
+    kodeProdi = C.kodeProdi || null;
+    isProdi123 = !!C.isProdi123;
+    isProdi121 = !!C.isProdi121;
+    isProdi124 = !!C.isProdi124;
+    isProdi125 = !!C.isProdi125;
+    isProdi125S1 = !!C.isProdi125S1;
+    isS1Ta = !!C.isS1Ta;
+    isKetuaSidangLogin = !!C.isKetuaSidangLogin;
+    PESAN_KPPS_GATE = C.pesanKppsGate || '';
+    _allAjuanData = C.allAjuanJson || [];
+};
 function isPublikasiFormNo(noForm) {
     return isProdi125S1 && /publikasi/i.test(String(noForm || ''));
 }
@@ -44,9 +52,9 @@ function togglePublikasiColumns(tbodyId, noForm) {
 }
 
 // Ketua Sidang bisa menginput/mengedit nilai Pembimbing & Penguji (sama seperti TU Prodi).
-var isKetuaSidangLogin = {{ ($isKetuaSidangTim ?? false) ? 'true' : 'false' }};
+
 var isViewOnlyPenilai = false;
-var PESAN_KPPS_GATE = {!! json_encode($pesanKppsGate ?? '') !!};
+
 var PESAN_BELUM_DISIMPAN = 'Nilai Anda belum disimpan. Simpan terlebih dahulu sebelum mengunci nilai.';
 var PESAN_KETUA_SIDANG = 'Anda Ketua Sidang. Lihat rekap nilai seluruh penilai di atas, pilih Status Kelulusan, lalu kunci nilai.';
 
@@ -284,6 +292,7 @@ if (!window.nilaiInputListenersBound) {
     });
 }
 
+function initNilaiSpinners() {
 document.querySelectorAll('.tahap-container input.nilai-input').forEach(function (inp) {
     if (inp.parentNode.classList.contains('nilai-spin')) return;
     var wrap = document.createElement('div');
@@ -295,8 +304,10 @@ document.querySelectorAll('.tahap-container input.nilai-input').forEach(function
     wrap.appendChild(inp);
     wrap.insertAdjacentHTML('beforeend', '<div class="nilai-spin-btns"><button type="button" tabindex="-1" data-step="up" aria-label="Naikkan nilai"><i class="fas fa-caret-up"></i></button><button type="button" tabindex="-1" data-step="down" aria-label="Turunkan nilai"><i class="fas fa-caret-down"></i></button></div>');
 });
+}
 
 
+if (!window.__tahapFileInputBound) { window.__tahapFileInputBound = true;
 document.addEventListener('change', function(e) {
     if (e.target.matches('input[type="file"][data-syarat-id]')) {
         var input = e.target;
@@ -313,15 +324,16 @@ document.addEventListener('change', function(e) {
         }
     }
 });
+}
 
 function savePersyaratanTahap() {
     var tbody = document.getElementById('persyaratanTahapBody');
     if (!tbody) return;
     if (!validatePersyaratanFiles()) return;
     var formData = new FormData();
-    formData.append('_token', '{{ csrf_token() }}');
-    formData.append('id_judul', '{{ $idJudul }}');
-    formData.append('tahapan_sidang', '{{ $tahapan }}');
+    formData.append('_token', (window.TahapConfig.csrfToken || ''));
+    formData.append('id_judul', (window.TahapConfig.idJudul || ''));
+    formData.append('tahapan_sidang', (window.TahapConfig.tahapan || ''));
 
     var checkboxes = tbody.querySelectorAll('input[type="checkbox"][data-syarat-id]');
     checkboxes.forEach(function(cb) {
@@ -337,10 +349,10 @@ function savePersyaratanTahap() {
     var btn = document.querySelector('.btn-primary[onclick*="savePersyaratanTahap"]');
     if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> Menyimpan...'; }
 
-    fetch('{{ route('mahasiswa.save-all-persyaratan') }}', {
+    fetch(window.TahapConfig.routes.saveAllPersyaratan, {
         method: 'POST',
         headers: {
-            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+            'X-CSRF-TOKEN': (window.TahapConfig.csrfToken || ''),
             'Accept': 'application/json'
         },
         body: formData
@@ -359,7 +371,7 @@ function savePersyaratanTahap() {
         if (data.success) {
             showToast('Persyaratan berhasil disimpan', 'success');
             persyaratanFiles = {};
-            if (isS2) showTahapForm('{{ $tahapan }}', '{{ $idJudul }}', 'persyaratan');
+            if (isS2) showTahapForm((window.TahapConfig.tahapan || ''), (window.TahapConfig.idJudul || ''), 'persyaratan');
         } else {
             console.error('saveAllPersyaratan failed', data);
             if (data.expired || data.error === 'Session expired') {
@@ -447,7 +459,7 @@ function submitPenilaian(event) {
     fetch('/sidang/penilaian', {
         method: 'POST',
         headers: {
-            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+            'X-CSRF-TOKEN': (window.TahapConfig.csrfToken || ''),
             'Content-Type': 'application/json',
             'Accept': 'application/json'
         },
@@ -882,7 +894,7 @@ function updateNilaiRataRataForTbody(tbodyId) {
         return;
     }
 
-    var isS1Ta = {{ ($strataView === 'S1' && in_array(strtoupper(trim($tahapan)), ['TA I', 'TA II'], true)) ? 'true' : 'false' }};
+    
     var result = hasBobot
         ? (isS1Ta ? (sumBobot > 0 ? (sumNilaiBobot / sumBobot) : (sumPlain / jmlParam)) : sumWeighted)
         : (sumPlain / jmlParam);
@@ -906,12 +918,12 @@ function updateKelengkapan(idSyarat, isChecked) {
     let formData = new FormData();
     formData.append('id_syarat_sidang', idSyarat);
     formData.append('status_lengkap', isChecked ? 'y' : 't');
-    formData.append('id_judul', '{{ $idJudul }}');
-    formData.append('_token', '{{ csrf_token() }}');
+    formData.append('id_judul', (window.TahapConfig.idJudul || ''));
+    formData.append('_token', (window.TahapConfig.csrfToken || ''));
 
-    fetch('{{ route('mahasiswa.update-kelengkapan') }}', {
+    fetch(window.TahapConfig.routes.updateKelengkapan, {
         method: 'POST',
-        headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
+        headers: { 'X-CSRF-TOKEN': (window.TahapConfig.csrfToken || '') },
         body: formData
     }).then(response => response.json())
     .then(data => {
@@ -929,8 +941,8 @@ function updateKelengkapan(idSyarat, isChecked) {
 function savePersyaratan(tahapan) {
     if (!validatePersyaratanFiles()) return;
     var formData = new FormData();
-    formData.append('_token', '{{ csrf_token() }}');
-    formData.append('id_judul', '{{ $idJudul }}');
+    formData.append('_token', (window.TahapConfig.csrfToken || ''));
+    formData.append('id_judul', (window.TahapConfig.idJudul || ''));
     formData.append('tahapan_sidang', tahapan);
 
     var checkboxes = document.querySelectorAll('#persyaratan input[type="checkbox"][data-syarat-id]');
@@ -947,10 +959,10 @@ function savePersyaratan(tahapan) {
     var btn = document.querySelector('.btn-primary[onclick*="savePersyaratan"]');
     if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> Menyimpan...'; }
 
-    fetch('{{ route('mahasiswa.save-all-persyaratan') }}', {
+    fetch(window.TahapConfig.routes.saveAllPersyaratan, {
         method: 'POST',
         headers: {
-            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+            'X-CSRF-TOKEN': (window.TahapConfig.csrfToken || ''),
             'Accept': 'application/json'
         },
         body: formData
@@ -969,7 +981,7 @@ function savePersyaratan(tahapan) {
         if (data.success) {
             showToast('Persyaratan berhasil disimpan', 'success');
             persyaratanFiles = {};
-            if (isS2) showTahapForm('{{ $tahapan }}', '{{ $idJudul }}', 'persyaratan');
+            if (isS2) showTahapForm((window.TahapConfig.tahapan || ''), (window.TahapConfig.idJudul || ''), 'persyaratan');
         } else {
             console.error('saveAllPersyaratan failed', data);
             if (data.expired || data.error === 'Session expired') {
@@ -992,7 +1004,7 @@ function savePersyaratan(tahapan) {
 // Batas per file: 10 MB untuk S2, 2 MB untuk strata lain. Total dibatasi
 // agar request multipart tidak melebihi batas server.
 function validatePersyaratanFiles() {
-    var maxMb = {{ $strataView === 'S2' ? 10 : 2 }};
+    var maxMb = (window.TahapConfig.maxMb || 2);
     var total = 0;
     var ids = (typeof persyaratanFiles !== 'undefined') ? Object.keys(persyaratanFiles) : [];
     for (var i = 0; i < ids.length; i++) {
@@ -1022,7 +1034,7 @@ function uploadFile(input, idSyarat, tahapan, idJudul) {
         input.value = '';
         return;
     }
-    var maxUploadMb = {{ $strataView === 'S2' ? 10 : 2 }};
+    var maxUploadMb = (window.TahapConfig.maxMb || 2);
     if (file.size > maxUploadMb * 1024 * 1024) {
         showToast('Maksimal ukuran file ' + maxUploadMb + ' MB', 'error');
         input.value = '';
@@ -1207,7 +1219,7 @@ async function deleteTimSidang(id) {
     fetch('/sidang/tim-sidang/' + id, {
         method: 'DELETE',
         headers: {
-            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+            'X-CSRF-TOKEN': (window.TahapConfig.csrfToken || ''),
             'Accept': 'application/json'
         }
     })
@@ -1273,7 +1285,7 @@ function submitTimSidang(event) {
     fetch('/sidang/tim-sidang' + (timId ? '/' + timId : ''), {
         method: 'POST',
         headers: {
-            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+            'X-CSRF-TOKEN': (window.TahapConfig.csrfToken || ''),
             'Accept': 'application/json'
         },
         body: formData
@@ -1340,8 +1352,8 @@ function upsertTimSidangRow(form, formData, tim) {
     var selSk = form.querySelector('[name="id_sk"]');
     if (selSk && selSk.value && selSk.selectedOptions[0]) noSk = selSk.selectedOptions[0].textContent.trim();
 
-    var canAksi  = {{ (in_array(session('auth_user.role'), ['TU Prodi', 'Admin', 'FS']) && ! $isFsViewOnlyS2) ? 'true' : 'false' }};
-    var isTuProdi = {{ session('auth_user.role') === 'TU Prodi' ? 'true' : 'false' }};
+    var canAksi  = !!window.TahapConfig.canAksi;
+    var isTuProdi = !!window.TahapConfig.isTuProdi;
 
     var row = id ? tbody.querySelector('tr[data-id="' + id + '"]') : null;
 
@@ -1507,8 +1519,8 @@ function setSavePenilaianLoading(btn, isLoading) {
 async function savePenilaianTahap1() {
     const btn = document.getElementById('savePenilaianBtn');
     if (btn && btn.disabled) return;
-    const idJudul = '{{ $idJudul }}';
-    const tahapan = '{{ $tahapan }}';
+    const idJudul = (window.TahapConfig.idJudul || '');
+    const tahapan = (window.TahapConfig.tahapan || '');
     const idTimSidang = document.getElementById('selectedTimSidangTahap1').value;
 
     if (!idTimSidang) {
@@ -1569,7 +1581,7 @@ async function savePenilaianTahap1() {
         const res = await fetch('/sidang/penilaian', {
             method: 'POST',
             headers: {
-                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                'X-CSRF-TOKEN': (window.TahapConfig.csrfToken || ''),
                 'Content-Type': 'application/json',
                 'Accept': 'application/json'
             },
@@ -1605,13 +1617,13 @@ async function savePenilaianTahap1() {
 
 function saveStatusLulus() {
     const statusLulus = document.getElementById('statusLulusDisplay').value;
-    const idJudul = '{{ $idJudul }}';
-    const tahapan = '{{ $tahapan }}';
+    const idJudul = (window.TahapConfig.idJudul || '');
+    const tahapan = (window.TahapConfig.tahapan || '');
 
     fetch('/sidang/status-lulus/' + idJudul, {
         method: 'PUT',
         headers: {
-            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+            'X-CSRF-TOKEN': (window.TahapConfig.csrfToken || ''),
             'Content-Type': 'application/json',
             'Accept': 'application/json'
         },
@@ -1635,13 +1647,13 @@ function saveStatusLulus() {
 
 function saveStatusLulus2() {
     const statusLulus = document.getElementById('statusLulusDisplay2').value;
-    const idJudul = '{{ $idJudul }}';
-    const tahapan = '{{ $tahapan }}';
+    const idJudul = (window.TahapConfig.idJudul || '');
+    const tahapan = (window.TahapConfig.tahapan || '');
 
     fetch('/sidang/status-lulus/' + idJudul, {
         method: 'PUT',
         headers: {
-            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+            'X-CSRF-TOKEN': (window.TahapConfig.csrfToken || ''),
             'Content-Type': 'application/json',
             'Accept': 'application/json'
         },
@@ -1911,7 +1923,7 @@ async function lockNilai(tahapan, tbodyId, statusLulusId, btnId) {
     if (isProdi125 && ta125El) {
         nilaiHurufVal = ta125Val;
     }
-    var idJudul = '{{ $idJudul }}';
+    var idJudul = (window.TahapConfig.idJudul || '');
 
     var idTimSidang = '';
     var keterangan = '';
@@ -1968,7 +1980,7 @@ async function lockNilai(tahapan, tbodyId, statusLulusId, btnId) {
     fetch('/sidang/lock-nilai/' + idJudul, {
         method: 'POST',
         headers: {
-            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+            'X-CSRF-TOKEN': (window.TahapConfig.csrfToken || ''),
             'Content-Type': 'application/json',
             'Accept': 'application/json'
         },
@@ -1989,7 +2001,7 @@ async function lockNilai(tahapan, tbodyId, statusLulusId, btnId) {
             isNilaiTerkunci = true;
             if (isS2) {
                 showToast('Nilai berhasil dikunci dan status kelulusan diperbarui', 'success');
-                showTahapForm('{{ $tahapan }}', '{{ $idJudul }}', 'jadwal');
+                showTahapForm((window.TahapConfig.tahapan || ''), (window.TahapConfig.idJudul || ''), 'jadwal');
                 return;
             }
             showToast('Nilai berhasil dikunci', 'success');
@@ -2010,7 +2022,7 @@ async function lockNilai(tahapan, tbodyId, statusLulusId, btnId) {
             if (btnEl) { btnEl.innerHTML = lockLabel; toggleLockButton(tbodyId, btnId); }
             // Reload form supaya badge "Nilai Terkunci" muncul
             if (typeof reloadTahapForm === 'function') {
-                reloadTahapForm('{{ $tahapan }}', '{{ $idJudul }}');
+                reloadTahapForm((window.TahapConfig.tahapan || ''), (window.TahapConfig.idJudul || ''));
             }
         } else {
             showToast('Error: ' + (data.error || data.message || 'Gagal mengunci nilai'), 'error');
@@ -2030,8 +2042,8 @@ async function savePenilaianTahap2() {
         showToast(PESAN_KPPS_GATE || 'Menunggu approve KPPS prodi.', 'error');
         return;
     }
-    const idJudul = '{{ $idJudul }}';
-    const tahapan = '{{ $tahapan }}';
+    const idJudul = (window.TahapConfig.idJudul || '');
+    const tahapan = (window.TahapConfig.tahapan || '');
     const idTimSidang = document.getElementById('selectedTimSidangTahap2').value;
 
     if (!idTimSidang) {
@@ -2099,7 +2111,7 @@ async function savePenilaianTahap2() {
         const res = await fetch('/sidang/penilaian', {
             method: 'POST',
             headers: {
-                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                'X-CSRF-TOKEN': (window.TahapConfig.csrfToken || ''),
                 'Content-Type': 'application/json',
                 'Accept': 'application/json'
             },
@@ -2160,13 +2172,13 @@ function saveStatusLulusFrom(selectId, silent) {
         }
         return;
     }
-    const idJudul = '{{ $idJudul }}';
-    const tahapan = '{{ $tahapan }}';
+    const idJudul = (window.TahapConfig.idJudul || '');
+    const tahapan = (window.TahapConfig.tahapan || '');
 
     fetch('/sidang/status-lulus/' + idJudul, {
         method: 'PUT',
         headers: {
-            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+            'X-CSRF-TOKEN': (window.TahapConfig.csrfToken || ''),
             'Content-Type': 'application/json',
             'Accept': 'application/json'
         },
@@ -2240,7 +2252,7 @@ async function saveTuProdiInput() {
         const res = await fetch('/sidang/penilaian-tu-prodi', {
             method: 'POST',
             headers: {
-                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                'X-CSRF-TOKEN': (window.TahapConfig.csrfToken || ''),
                 'Content-Type': 'application/json',
                 'Accept': 'application/json'
             },
@@ -2315,7 +2327,7 @@ async function savePublikasiForm() {
         const res = await fetch('/sidang/publikasi', {
             method: 'POST',
             headers: {
-                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                'X-CSRF-TOKEN': (window.TahapConfig.csrfToken || ''),
                 'Content-Type': 'application/json',
                 'Accept': 'application/json'
             },
@@ -2378,7 +2390,7 @@ async function savePublikasiForm() {
     fetch('/sidang/jadwal-sidang', {
         method: 'POST',
         headers: {
-            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+            'X-CSRF-TOKEN': (window.TahapConfig.csrfToken || ''),
             'Accept': 'application/json'
         },
         body: formData,
@@ -2407,7 +2419,7 @@ async function savePublikasiForm() {
 
             if (isS2 && isAjukan) {
                 resetButtons();
-                showTahapForm('{{ $tahapan }}', '{{ $idJudul }}', 'jadwal');
+                showTahapForm((window.TahapConfig.tahapan || ''), (window.TahapConfig.idJudul || ''), 'jadwal');
                 return;
             }
             // Jika "Ajukan", kembali ke list. Jika hanya "Simpan", tetap di form
@@ -2446,9 +2458,9 @@ async function savePublikasiForm() {
  */
 function refreshJadwalListQuiet() {
     var tahapanEl = document.querySelector('[name="tahapan_sidang"]');
-    var tahapan = (tahapanEl && tahapanEl.value) || '{{ $tahapan }}';
+    var tahapan = (tahapanEl && tahapanEl.value) || (window.TahapConfig.tahapan || '');
     var idJudulEl = document.querySelector('[name="id_judul"]');
-    var idJudul = (idJudulEl && idJudulEl.value) || '{{ $idJudul }}';
+    var idJudul = (idJudulEl && idJudulEl.value) || (window.TahapConfig.idJudul || '');
 
     fetch('/sidang/tahap/' + encodeURIComponent(tahapan) + '?id_judul=' + encodeURIComponent(idJudul) + '&_=' + new Date().getTime(), {
         headers: { 'X-Requested-With': 'XMLHttpRequest' }
@@ -2489,7 +2501,7 @@ async function hapusJadwal(id, tahapan, idJudul) {
     fetch('/sidang/jadwal/' + id, {
         method: 'POST',
         headers: {
-            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+            'X-CSRF-TOKEN': (window.TahapConfig.csrfToken || ''),
             'X-Requested-With': 'XMLHttpRequest',
             'Accept': 'application/json'
         },
@@ -2639,8 +2651,9 @@ function showToast(message, type) {
     setTimeout(function() { toast.remove(); }, 3000);
 }
 
-// Tab switching for Tahap I
-$(document).ready(function() {
+window.__initTahapModal = function() {
+    window.__syncTahapConfig();
+    initNilaiSpinners();
     // Tooltip Kunci Nilai (di-init ulang karena sebagian konten masuk via AJAX)
     initLockNilaiTooltips();
     if (isTUPandi) {
@@ -2649,7 +2662,7 @@ $(document).ready(function() {
         setLockNilaiTooltip('lockNilaiTahap2Btn', _blocked);
     }
 
-    $('#myTab a').on('click', function(e) {
+    $('#myTab a').off('click.tahap').on('click.tahap', function(e) {
         e.preventDefault();
         $(this).tab('show');
     });
@@ -2683,7 +2696,7 @@ $(document).ready(function() {
     // Auto-isi Penilai setelah Select2 siap (Pembimbing/Penguji + siapa pun yang punya opsi selected)
     // Auto-isi Penilai setelah Select2 siap
     (function autoFillPenilai() {
-        var userId = String(@json(session('auth_user.id')) ?? '');
+        var userId = String((window.TahapConfig.userId || '') ?? '');
         var configs = [
             { sel: '#penilaiTahap2', hidden: 'selectedTimSidangTahap2', filterFn: 'filterPenilaianTahap2' },
             { sel: '#penilaianSelect', hidden: 'selectedTimSidangTahap1', filterFn: 'filterPenilaian' },
@@ -2723,9 +2736,8 @@ $(document).ready(function() {
     timForms.forEach(function(formEl) {
         refreshStatusTimOptions(formEl, '');
     });
-});
 
-$('#skModal').on('show.bs.modal', function () {
+$('#skModal').off('show.bs.modal.tahap').on('show.bs.modal.tahap', function () {
     var tahapan = $('#skTahapan').val();
     var idJudul = $('#skIdJudul').val();
     var noSkInput = $('#skForm input[name="no_sk"]');
@@ -2778,6 +2790,8 @@ if (tahap2Body) {
     if (er3) er3.style.display = '';
     filterPenilaianTahap2();
 }
+setTimeout(restoreSavedPenilaianValues, 100);
+};
 
 // Pulihkan nilai tersimpan (nilai huruf & status lulus per baris) dari data attribute
 // untuk tabel Tahap II. Mengatasi kasus value select tidak tampil setelah render/filter.
@@ -2823,11 +2837,14 @@ function handlePenilaianBodyValueChange(e) {
         updateNilaiRataRataForTbody('penilaianTableBody');
     }
 }
-document.addEventListener('input', handlePenilaianBodyValueChange);
-document.addEventListener('change', handlePenilaianBodyValueChange);
+if (!window.__tahapPenilaianBodyBound) {
+    window.__tahapPenilaianBodyBound = true;
+    document.addEventListener('input', handlePenilaianBodyValueChange);
+    document.addEventListener('change', handlePenilaianBodyValueChange);
+}
 
 // All ajuan data for jadwal edit
-var _allAjuanData = @json($allAjuanJson);
+
 
 function openJadwalForm(el) {
     var form = document.getElementById('jadwalFormTahap2Form');
@@ -2885,7 +2902,7 @@ function cetakSuratKesediaan() {
     var idJudul = document.querySelector('#jadwalFormTahap2Form [name="id_judul"]').value;
     var tahapan = document.querySelector('#jadwalFormTahap2Form [name="tahapan_sidang"]').value;
     if (!idJudul) { alert('Data jadwal belum tersedia.'); return; }
-    var url = '{{ route("sidang.surat-kesediaan", ["idJudul" => ":idJudul", "tahapan" => ":tahapan"]) }}';
+    var url = window.TahapConfig.routes.suratKesediaan;
     url = url.replace(':idJudul', encodeURIComponent(idJudul)).replace(':tahapan', encodeURIComponent(tahapan));
     window.open(url, '_blank');
 }
@@ -2894,19 +2911,19 @@ function cetakUndangan() {
     var idJudul = document.querySelector('#jadwalFormTahap2Form [name="id_judul"]').value;
     var tahapan = document.querySelector('#jadwalFormTahap2Form [name="tahapan_sidang"]').value;
     if (!idJudul) { alert('Data jadwal belum tersedia.'); return; }
-    var url = '{{ route("sidang.cetak-undangan", ["idJudul" => ":idJudul", "tahapan" => ":tahapan"]) }}';
+    var url = window.TahapConfig.routes.cetakUndangan;
     url = url.replace(':idJudul', encodeURIComponent(idJudul)).replace(':tahapan', encodeURIComponent(tahapan));
     window.open(url, '_blank');
 }
 
 function cetakPedomanKetuaSidang(idJudul, tahapan) {
-    var url = '{{ route("sidang.cetak-ped-ketua-sidang", ["idJudul" => ":idJudul", "tahapan" => ":tahapan"]) }}';
+    var url = window.TahapConfig.routes.cetakPedKetuaSidang;
     url = url.replace(':idJudul', idJudul).replace(':tahapan', encodeURIComponent(tahapan));
     window.open(url, '_blank');
 }
 
 function cetakDaftarHadir(idJudul, tahapan) {
-    var url = '{{ route("sidang.cetak-daftar-hadir", ["idJudul" => ":idJudul", "tahapan" => ":tahapan"]) }}';
+    var url = window.TahapConfig.routes.cetakDaftarHadir;
     url = url.replace(':idJudul', idJudul).replace(':tahapan', encodeURIComponent(tahapan));
     window.open(url, '_blank');
 }
@@ -2941,7 +2958,7 @@ function cetakForm() {
     }
 
     var idJudul = document.querySelector('#penilaianFormTahap2Form [name="id_judul"]').value;
-    var url = '{{ route("sidang.cetak-form", ["idJudul" => ":idJudul", "tahapan" => ":tahapan"]) }}';
+    var url = window.TahapConfig.routes.cetakForm;
     url = url.replace(':idJudul', idJudul).replace(':tahapan', encodeURIComponent(tahapan));
     url += '?id_tim_sidang=' + encodeURIComponent(idTimSidang);
     url += '&no_form=' + encodeURIComponent(noForm);
@@ -2969,7 +2986,7 @@ function cetakBeritaAcara() {
         return;
     }
 
-    var url = '{{ route("sidang.cetak-berita-acara", ["idJudul" => ":idJudul", "tahapan" => ":tahapan"]) }}';
+    var url = window.TahapConfig.routes.cetakBeritaAcara;
     url = url.replace(':idJudul', idJudul).replace(':tahapan', encodeURIComponent(tahapan));
     if (isS2) {
         url += '?no_form=' + encodeURIComponent(noForm);
@@ -3004,11 +3021,11 @@ function doKirimNotifikasiApprove() {
         btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> Memproses...';
     }
 
-    fetch('{{ route("sidang.notifikasi-approve.kirim") }}', {
+    fetch(window.TahapConfig.routes.notifikasiApproveKirim, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
-            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+            'X-CSRF-TOKEN': (window.TahapConfig.csrfToken || ''),
             'Accept': 'application/json',
             'X-Requested-With': 'XMLHttpRequest'
         },
@@ -3055,5 +3072,7 @@ function doKirimNotifikasiApprove() {
         showToast(err.message || 'Gagal mengirim notifikasi', 'error');
     });
 }
-</script>
 
+if (window.TahapConfig && typeof window.__initTahapModal === 'function') {
+    window.__initTahapModal();
+}

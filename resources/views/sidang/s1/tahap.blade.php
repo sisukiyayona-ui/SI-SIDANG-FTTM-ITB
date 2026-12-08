@@ -1,5 +1,5 @@
-@include('sidang.tahap._shared.styles')
-@include('sidang.tahap._shared.header_and_modals')
+@include('sidang._shared.styles')
+@include('sidang._shared.header_and_modals')
 {{-- ===================================================================== --}}
 {{-- STRATA S1 (TA I / TA II) - Isolated view, safe to edit for S1 only    --}}
 {{-- ===================================================================== --}}
@@ -1739,4 +1739,4 @@
             </div>
     </div>
 </div>
-@include('sidang.tahap._shared.scripts')
+@include('sidang._shared.scripts')

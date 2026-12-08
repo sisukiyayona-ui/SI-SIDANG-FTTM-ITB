@@ -1,18 +1,18 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Sidang\UjianKualifikasiController;
-use App\Http\Controllers\Sidang\SidangProposalController;
-use App\Http\Controllers\Sidang\SeminarKemajuanIController;
-use App\Http\Controllers\Sidang\SeminarKemajuanIIController;
-use App\Http\Controllers\Sidang\SeminarKemajuanIIIController;
-use App\Http\Controllers\Sidang\SeminarKemajuanIVController;
-use App\Http\Controllers\Sidang\SidangAkhirController;
-use App\Http\Controllers\Sidang\SidangS1Controller;
-use App\Http\Controllers\Sidang\SidangS2Controller;
-use App\Http\Controllers\Sidang\SidangS3Controller;
+use App\Http\Controllers\Sidang\S3\Legacy\UjianKualifikasiController;
+use App\Http\Controllers\Sidang\S3\Legacy\SidangProposalController;
+use App\Http\Controllers\Sidang\S3\Legacy\SeminarKemajuanIController;
+use App\Http\Controllers\Sidang\S3\Legacy\SeminarKemajuanIIController;
+use App\Http\Controllers\Sidang\S3\Legacy\SeminarKemajuanIIIController;
+use App\Http\Controllers\Sidang\S3\Legacy\SeminarKemajuanIVController;
+use App\Http\Controllers\Sidang\S3\Legacy\SidangAkhirController;
+use App\Http\Controllers\Sidang\S1\SidangS1Controller;
+use App\Http\Controllers\Sidang\S2\SidangS2Controller;
+use App\Http\Controllers\Sidang\S3\SidangS3Controller;
 use App\Http\Controllers\Sidang\CetakController;
-use App\Http\Controllers\Sidang\ApproveAjuanSidangController;
+use App\Http\Controllers\Sidang\S3\ApproveAjuanSidangController;
 use App\Http\Controllers\Sidang\NotifikasiApproveController;
 
 Route::prefix('sidang')->name('sidang.')->middleware(['auth.dummy'])->group(function () {
