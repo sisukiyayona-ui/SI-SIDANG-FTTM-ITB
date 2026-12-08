@@ -21,6 +21,7 @@ window.TahapConfig = {
     kodeProdi: @json($kodeProdi ?? null),
     isProdi123: {{ ($isProdi123 ?? false) ? 'true' : 'false' }},
     isProdi121: {{ ($isProdi121 ?? false) ? 'true' : 'false' }},
+    isProdi226: {{ ($isProdi226 ?? false) ? 'true' : 'false' }},
     isProdi124: {{ ($isProdi124 ?? false) ? 'true' : 'false' }},
     isProdi125: {{ ($isProdi125 ?? false) ? 'true' : 'false' }},
     isProdi125S1: {{ ($isProdi125S1 ?? false) ? 'true' : 'false' }},

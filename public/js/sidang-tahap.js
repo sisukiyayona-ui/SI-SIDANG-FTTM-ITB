@@ -2,7 +2,7 @@ var persyaratanFiles = {};
 var isNilaiTerkunci = false, isNilaiTerkunciUi = false, isDataTerkunci = false, isTUPandi = false;
 var isLockGateActive = false, KELENGKAPAN_NILAI = {}, PESAN_KELENGKAPAN = '', isKppsGateBlocking = false;
 var isFsViewOnlyS2 = false, isS1 = false, isS2 = false, isS2ScoreReadOnly = false, kodeProdi = null;
-var isProdi123 = false, isProdi121 = false, isProdi124 = false, isProdi125 = false, isProdi125S1 = false, isS1Ta = false;
+var isProdi123 = false, isProdi121 = false, isProdi226 = false, isProdi124 = false, isProdi125 = false, isProdi125S1 = false, isS1Ta = false;
 var isKetuaSidangLogin = false, PESAN_KPPS_GATE = '', _allAjuanData = [];
 
 window.__syncTahapConfig = function () {
@@ -23,6 +23,7 @@ window.__syncTahapConfig = function () {
     kodeProdi = C.kodeProdi || null;
     isProdi123 = !!C.isProdi123;
     isProdi121 = !!C.isProdi121;
+    isProdi226 = !!C.isProdi226;
     isProdi124 = !!C.isProdi124;
     isProdi125 = !!C.isProdi125;
     isProdi125S1 = !!C.isProdi125S1;
@@ -866,7 +867,7 @@ function updateNilaiRataRataForTbody(tbodyId) {
         if (sc === 'y') return;
 
         var inp = row.querySelector('.nilai-input');
-        if (!inp || (inp.tagName === 'SELECT' && !isProdi121)) return;
+        if (!inp || (inp.tagName === 'SELECT' && !isProdi121 && !isProdi226)) return;
         if (isProdi121 && inp.disabled && isNilaiSkripsiRow(row)) return;
 
         jmlParam++;
