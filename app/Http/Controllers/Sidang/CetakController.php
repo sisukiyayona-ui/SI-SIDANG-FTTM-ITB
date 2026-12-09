@@ -290,6 +290,24 @@ class CetakController extends Controller
             $query->whereRaw('LOWER(TRIM(NO_FORM)) = ?', [strtolower(trim((string) $noForm))]);
         }
         $penilaianRows = $query->orderBy('id_penilaian')->get();
+
+        // Untuk Penelitian I-IV (PER 43), jika penilai belum dipilih atau belum mengisi,
+        // ambil data penilaian yang sudah tersimpan pada judul & tahapan ini agar catatan tetap tercetak.
+        if ($penilaianRows->isEmpty() && preg_match('/^penelitian\s+(i{1,3}|iv)$/i', trim((string) $tahapan))) {
+            $fallbackPenQuery = TPenilaian::with(['pointPenilaian'])
+                ->where('id_judul', $idJudul)
+                ->where('tahapan_sidang', $tahapan);
+            if ($noForm) {
+                $fallbackPenQuery->whereRaw('LOWER(TRIM(NO_FORM)) = ?', [strtolower(trim((string) $noForm))]);
+            }
+            $firstTimWithData = (clone $fallbackPenQuery)->orderBy('id')->value('ID_TIM_SIDANG');
+            if ($firstTimWithData) {
+                $penilaianRows = $fallbackPenQuery
+                    ->where('id_tim_sidang', $firstTimWithData)
+                    ->orderBy('id_penilaian')
+                    ->get();
+            }
+        }
         
         // Load KETERANGAN from TPointPenilaian for existing records
         if ($penilaianRows->isNotEmpty()) {
@@ -646,9 +664,12 @@ class CetakController extends Controller
                     }
                 }
 
+                $nonGradStatuses = ['DIAJUKAN', 'BELUM DIAJUKAN', 'TERJADWAL', 'DISETUJUI', 'DITOLAK', ''];
                 $statusLulusPen = trim((string) ($ajuan->STATUS_LULUS ?? $ajuan->status_lulus ?? ''));
-                if ($statusLulusPen === '') {
-                    $statusLulusPen = trim((string) ($penilaianRows->pluck('STATUS_LULUS')->filter()->first() ?? '-'));
+                if (in_array(strtoupper($statusLulusPen), $nonGradStatuses, true)) {
+                    $statusLulusPen = trim((string) ($penilaianRows->pluck('STATUS_LULUS')->first(function ($v) use ($nonGradStatuses) {
+                        return !in_array(strtoupper(trim((string) $v)), $nonGradStatuses, true);
+                    }) ?? '-'));
                 }
 
                 $tp->setValue('no_form',            $noForm ?? '');
@@ -659,6 +680,21 @@ class CetakController extends Controller
                 $tp->setValue('status_lulus',       strtoupper($statusLulusPen));
                 $tp->setValue('nama_kaprodi',       $kaprodiPen?->NAMA_LENGKAP ?? '-');
                 $tp->setValue('capaian_sebelumnya', $capaianSebelumnya);
+
+                // Luaran Penelitian I - IV: isi ${kemajuan} dari t_publikasi (checkbox ditangani via numbering.xml di postProcessPenelitianForm)
+                $luaranItems = PenilaianController::getLuaranItemsForTahapan((string) ($ajuan->TAHAPAN_SIDANG ?? $tahapan));
+                $pubRows = DB::table('t_publikasi')
+                    ->where('ID_AJUAN_SIDANG', $ajuan->id)
+                    ->get()
+                    ->keyBy('PUBLIKASI');
+                $kemajuanPrintVal = '.....';
+                foreach ($luaranItems as $lItem) {
+                    $pubRow = $pubRows->get($lItem['label']);
+                    if ($lItem['has_kemajuan'] && $pubRow && $pubRow->KEMAJUAN !== null) {
+                        $kemajuanPrintVal = rtrim(rtrim(number_format((float) $pubRow->KEMAJUAN, 2, '.', ''), '0'), '.');
+                    }
+                }
+                $tp->setValue('kemajuan', $kemajuanPrintVal);
 
                 $penelitianSignatures = [
                     'ttd_ketua_pembimbing' => $this->signatureBinary($ketuaPembimbing),
@@ -733,7 +769,7 @@ class CetakController extends Controller
                 }
             }
 
-            if ($isSk) {
+            if ($isSk && !$isPenelitianPer43) {
                 $tp->setValue('judul',                           $namaJudul);
                 $tp->setValue('bidang_keahlian_ketua_pembimbing', $ketuaPembimbing?->userPenilai?->KK ?? '');
                 $tp->setValue('bidang_keahlian_pembimbing_i',     $anggotaPembimbing->get(0)?->userPenilai?->KK ?? '');
@@ -1100,7 +1136,24 @@ class CetakController extends Controller
         }
 
         // Isi baris penilaian via manipulasi XML
-        if ($isSk) {
+        if ($isPenelitianPer43) {
+            $hasStatusLulusPen = !in_array(strtoupper(trim((string) ($statusLulusPen ?? ''))), ['DIAJUKAN', 'BELUM DIAJUKAN', 'TERJADWAL', 'DISETUJUI', 'DITOLAK', '-', ''], true);
+            $this->postProcessPenelitianForm(
+                $docxPath,
+                $penilaianRows->values()->toArray(),
+                (int) $ajuan->id,
+                (string) ($ajuan->TAHAPAN_SIDANG ?? $tahapan),
+                $hasStatusLulusPen
+            );
+            if (!empty($penelitianSignatures)) {
+                $this->fillBa221MkSignatures($docxPath, $penelitianSignatures, [
+                    'ttd_ketua_pembimbing' => '',
+                    'ttd_pembimbing_i'     => '',
+                    'ttd_pembimbing_ii'    => '',
+                    'ttd_kaprodi'          => '',
+                ]);
+            }
+        } elseif ($isSk) {
             // Template SK: isi nomor form, heading romawi, dan expand baris detail penilaian.
             // Template form penilaian SK hanya punya SATU ${signature} (milik penilai terpilih),
             // jadi jangan diisi per-peran di sini â€” biar embedSignature di bawah yang mengisinya.
@@ -1118,16 +1171,6 @@ class CetakController extends Controller
             // S1 Prodi 122/123/125 sudah diisi melalui token spesifik prodi di atas.
         } elseif ($isUjianKonfirmasi) {
             $this->postProcessUjianKonfirmasiForm($docxPath, $penilaianRows->values()->toArray(), $isForm3012Konfirmasi);
-        } elseif ($isPenelitianPer43) {
-            $this->postProcessPenelitianForm($docxPath, $penilaianRows->values()->toArray());
-            if (!empty($penelitianSignatures)) {
-                $this->fillBa221MkSignatures($docxPath, $penelitianSignatures, [
-                    'ttd_ketua_pembimbing' => '',
-                    'ttd_pembimbing_i'     => '',
-                    'ttd_pembimbing_ii'    => '',
-                    'ttd_kaprodi'          => '',
-                ]);
-            }
         } else {
             $this->fillPenilaianRows($docxPath, $penilaianRows->values()->toArray(), $rataNilai, $tanggal);
             if ($isS2 && trim((string) $kodeProdi) === '226') {
@@ -3933,9 +3976,10 @@ class CetakController extends Controller
 
     /**
      * Isi 5 slot parameter & catatan pada Form Penilaian Penelitian I-IV (PER 43 2026)
-     * secara berurutan, lalu bersihkan sisa slot kosong.
+     * secara berurutan, lalu tandai checkbox Luaran Penelitian yang dicentang di t_publikasi
+     * dengan mempertahankan format & indentasi <w:numPr> asli Word.
      */
-    private function postProcessPenelitianForm(string $docxPath, array $rows): void
+    private function postProcessPenelitianForm(string $docxPath, array $rows, int $idAjuanSidang = 0, string $tahapan = '', bool $hasStatusLulus = false): void
     {
         $maxSlots = 5;
         $names = [];
@@ -3943,8 +3987,31 @@ class CetakController extends Controller
 
         for ($i = 0; $i < $maxSlots; $i++) {
             $r = $rows[$i] ?? null;
-            $names[] = $r ? (string) ($r->NAMA_PENILAIAN ?? $r->PENILAIAN ?? '') : '';
-            $cats[]  = $r ? (string) ($r->CATATAN ?? '') : '';
+            if (is_array($r)) {
+                $names[] = (string) ($r['NAMA_PENILAIAN'] ?? $r['nama_penilaian'] ?? $r['PENILAIAN'] ?? '');
+                $cats[]  = (string) ($r['CATATAN'] ?? $r['catatan'] ?? '');
+            } elseif (is_object($r)) {
+                $names[] = (string) ($r->NAMA_PENILAIAN ?? $r->nama_penilaian ?? $r->PENILAIAN ?? '');
+                $cats[]  = (string) ($r->CATATAN ?? $r->catatan ?? '');
+            } else {
+                $names[] = '';
+                $cats[]  = '';
+            }
+        }
+
+        $checkedIndices = [];
+        if ($idAjuanSidang > 0 && $tahapan !== '') {
+            $luaranItems = PenilaianController::getLuaranItemsForTahapan($tahapan);
+            $pubRows = DB::table('t_publikasi')
+                ->where('ID_AJUAN_SIDANG', $idAjuanSidang)
+                ->get()
+                ->keyBy('PUBLIKASI');
+            foreach ($luaranItems as $idx => $item) {
+                $pubRow = $pubRows->get($item['label']);
+                if ($pubRow && strtolower(trim((string) ($pubRow->STATUS ?? ''))) === 'y') {
+                    $checkedIndices[$idx + 1] = true;
+                }
+            }
         }
 
         $zip = new \ZipArchive();
@@ -3955,10 +4022,186 @@ class CetakController extends Controller
         if ($xml !== false) {
             $xml = $this->replaceSequentialPlaceholder($xml, '${nama_penilaian}', $names);
             $xml = $this->replaceSequentialPlaceholder($xml, '${catatan}', $cats);
+
+            if (!empty($checkedIndices) || $hasStatusLulus) {
+                $numXml = $zip->getFromName('word/numbering.xml');
+                if ($numXml !== false) {
+                    [$xml, $numXml] = $this->applyCheckedLuaranNumbering($xml, $numXml, $checkedIndices, $hasStatusLulus);
+                    $zip->deleteName('word/numbering.xml');
+                    $zip->addFromString('word/numbering.xml', $numXml);
+                }
+            }
+
             $zip->deleteName('word/document.xml');
             $zip->addFromString('word/document.xml', $xml);
         }
         $zip->close();
+    }
+
+    /**
+     * Kloning definisi numbering kotak-kosong di word/numbering.xml menjadi kotak-centang (Wingdings 0xF0FE),
+     * lalu arahkan <w:numId> pada paragraf Luaran Penelitian yang dicentang (serta Hasil Penilaian bila terisi)
+     * ke numId baru tersebut.
+     */
+    private function applyCheckedLuaranNumbering(string $docXml, string $numXml, array $checkedIndices, bool $hasStatusLulus = false): array
+    {
+        $wNs = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+        $docDom = new \DOMDocument();
+        $docDom->preserveWhiteSpace = true;
+        $docDom->formatOutput = false;
+        $numDom = new \DOMDocument();
+        $numDom->preserveWhiteSpace = true;
+        $numDom->formatOutput = false;
+
+        if (!@$docDom->loadXML($docXml) || !@$numDom->loadXML($numXml)) {
+            return [$docXml, $numXml];
+        }
+
+        $docXp = new \DOMXPath($docDom);
+        $docXp->registerNamespace('w', $wNs);
+        $numXp = new \DOMXPath($numDom);
+        $numXp->registerNamespace('w', $wNs);
+
+        // Cari ID terbesar agar numId & abstractNumId baru tidak bentrok
+        $maxAbsId = 10;
+        foreach ($numXp->query('//w:abstractNum') as $absNode) {
+            $val = (int) $absNode->getAttributeNS($wNs, 'abstractNumId');
+            if ($val > $maxAbsId) {
+                $maxAbsId = $val;
+            }
+        }
+        $maxNumId = 10;
+        foreach ($numXp->query('//w:num') as $numNode) {
+            $val = (int) $numNode->getAttributeNS($wNs, 'numId');
+            if ($val > $maxNumId) {
+                $maxNumId = $val;
+            }
+        }
+
+        $clonedNumIdMap = [];
+        $getCheckedNumId = function (string $origNumId) use (&$clonedNumIdMap, &$maxAbsId, &$maxNumId, $numXp, $numDom, $wNs): ?string {
+            if ($origNumId === '') {
+                return null;
+            }
+            if (isset($clonedNumIdMap[$origNumId])) {
+                return $clonedNumIdMap[$origNumId];
+            }
+
+            $origNumNode = $numXp->query("//w:num[@w:numId='{$origNumId}']")->item(0);
+            $absIdEl = $origNumNode ? $numXp->query('./w:abstractNumId', $origNumNode)->item(0) : null;
+            $origAbsId = $absIdEl ? $absIdEl->getAttributeNS($wNs, 'val') : '';
+            $origAbsNode = $origAbsId !== '' ? $numXp->query("//w:abstractNum[@w:abstractNumId='{$origAbsId}']")->item(0) : null;
+
+            if (!$origAbsNode) {
+                return null;
+            }
+
+            $newAbsId = (string) (++$maxAbsId);
+            $newNumId = (string) (++$maxNumId);
+
+            $clonedAbs = $origAbsNode->cloneNode(true);
+            $clonedAbs->setAttributeNS($wNs, 'w:abstractNumId', $newAbsId);
+
+            // Beri w:nsid unik agar Word tidak menggabungkan definisi numbering dengan kotak kosong asli
+            $nsidEl = $numXp->query('./w:nsid', $clonedAbs)->item(0);
+            if ($nsidEl) {
+                $nsidEl->setAttributeNS($wNs, 'w:val', strtoupper(substr(md5('checked-' . $newAbsId . '-' . $origNumId), 0, 8)));
+            }
+
+            $lvl0Text = $numXp->query("./w:lvl[@w:ilvl='0']/w:lvlText", $clonedAbs)->item(0);
+            if ($lvl0Text) {
+                // Wingdings U+F0FE (kotak tercentang)
+                $lvl0Text->setAttributeNS($wNs, 'w:val', "\xEF\x83\xBE");
+            }
+            $rFonts0 = $numXp->query("./w:lvl[@w:ilvl='0']/w:rPr/w:rFonts", $clonedAbs)->item(0);
+            if ($rFonts0) {
+                $rFonts0->setAttributeNS($wNs, 'w:ascii', 'Wingdings');
+                $rFonts0->setAttributeNS($wNs, 'w:eastAsia', 'Wingdings');
+                $rFonts0->setAttributeNS($wNs, 'w:hAnsi', 'Wingdings');
+                $rFonts0->setAttributeNS($wNs, 'w:cs', 'Wingdings');
+            }
+
+            $firstNum = $numXp->query('//w:num')->item(0);
+            if ($firstNum && $firstNum->parentNode) {
+                $firstNum->parentNode->insertBefore($clonedAbs, $firstNum);
+            } else {
+                $numDom->documentElement->appendChild($clonedAbs);
+            }
+
+            $newNum = $numDom->createElementNS($wNs, 'w:num');
+            $newNum->setAttributeNS($wNs, 'w:numId', $newNumId);
+            $newAbsRef = $numDom->createElementNS($wNs, 'w:abstractNumId');
+            $newAbsRef->setAttributeNS($wNs, 'w:val', $newAbsId);
+            $newNum->appendChild($newAbsRef);
+            $numDom->documentElement->appendChild($newNum);
+
+            $clonedNumIdMap[$origNumId] = $newNumId;
+            return $newNumId;
+        };
+
+        $inLuaran = false;
+        $inHasilPenilaian = false;
+        $luaranIdx = 0;
+
+        foreach ($docXp->query('//w:p') as $pNode) {
+            $full = '';
+            foreach ($docXp->query('.//w:t', $pNode) as $tNode) {
+                $full .= $tNode->textContent;
+            }
+            if (stripos($full, 'Luaran Penelitian') !== false) {
+                $inLuaran = true;
+                continue;
+            }
+            if (stripos($full, 'Hasil Penilaian') !== false) {
+                $inLuaran = false;
+                $inHasilPenilaian = true;
+                continue;
+            }
+            if ($inHasilPenilaian) {
+                $trimmedHp = trim($full);
+                if ($trimmedHp === '') {
+                    continue;
+                }
+                if ($hasStatusLulus) {
+                    $numIdEl = $docXp->query('./w:pPr/w:numPr/w:numId', $pNode)->item(0);
+                    if ($numIdEl) {
+                        $checkedNumId = $getCheckedNumId($numIdEl->getAttributeNS($wNs, 'val'));
+                        if ($checkedNumId !== null) {
+                            $numIdEl->setAttributeNS($wNs, 'w:val', $checkedNumId);
+                        }
+                    }
+                }
+                $inHasilPenilaian = false;
+                continue;
+            }
+            if (!$inLuaran) {
+                continue;
+            }
+            if (stripos($full, 'Penilaian terhadap Keaktifan') !== false) {
+                $inLuaran = false;
+                continue;
+            }
+            $trimmed = trim($full);
+            if ($trimmed === '' || preg_match('/^\.+$/', $trimmed)) {
+                continue;
+            }
+            $numIdEl = $docXp->query('./w:pPr/w:numPr/w:numId', $pNode)->item(0);
+            if (!$numIdEl) {
+                continue;
+            }
+
+            $luaranIdx++;
+            if (empty($checkedIndices[$luaranIdx])) {
+                continue;
+            }
+
+            $checkedNumId = $getCheckedNumId($numIdEl->getAttributeNS($wNs, 'val'));
+            if ($checkedNumId !== null) {
+                $numIdEl->setAttributeNS($wNs, 'w:val', $checkedNumId);
+            }
+        }
+
+        return [$docDom->saveXML() ?: $docXml, $numDom->saveXML() ?: $numXml];
     }
 
     /**

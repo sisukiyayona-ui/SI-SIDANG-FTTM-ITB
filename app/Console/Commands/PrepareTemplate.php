@@ -2946,6 +2946,47 @@ class PrepareTemplate extends Command
             }
         }
 
+        // Pada bagian Luaran Penelitian I-IV, pertahankan <w:numPr> asli agar format &
+        // indentasi tidak berubah; hanya ganti titik-titik kemajuan menjadi ${kemajuan}.
+        $inLuaran = false;
+        $wNs = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+        foreach ($xp->query('//w:p') as $pNode) {
+            $tNodes = $xp->query('.//w:t', $pNode);
+            $full = '';
+            foreach ($tNodes as $tNode) {
+                $full .= $tNode->textContent;
+            }
+            if (stripos($full, 'Luaran Penelitian') !== false) {
+                $inLuaran = true;
+                continue;
+            }
+            if (!$inLuaran) {
+                continue;
+            }
+            if (stripos($full, 'Penilaian terhadap Keaktifan') !== false || stripos($full, 'Hasil Penilaian') !== false) {
+                break;
+            }
+
+            // Ganti <w:tab/> di dalam <w:r> pada "Kemajuan Penelitian <tab/>%" menjadi " ${kemajuan} "
+            if (stripos($full, 'Kemajuan Penelitian') !== false) {
+                $tabNode = $xp->query('./w:r/w:tab', $pNode)->item(0);
+                if ($tabNode && $tabNode->parentNode) {
+                    $kemEl = $dom->createElementNS($wNs, 'w:t', ' ${kemajuan} ');
+                    $kemEl->setAttribute('xml:space', 'preserve');
+                    $tabNode->parentNode->replaceChild($kemEl, $tabNode);
+                }
+            }
+
+            // Penelitian IV: "Draft Diseliasi (………)%": ganti titik-titik dalam kurung menjadi ${kemajuan}
+            if (str_contains($full, '………')) {
+                foreach ($tNodes as $tNode) {
+                    if (str_contains($tNode->nodeValue, '………')) {
+                        $tNode->nodeValue = str_replace('………', '${kemajuan}', $tNode->nodeValue);
+                    }
+                }
+            }
+        }
+
         return $dom->saveXML() ?: $xml;
     }
 }

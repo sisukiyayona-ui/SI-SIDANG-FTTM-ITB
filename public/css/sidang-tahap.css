@@ -118,6 +118,16 @@
             background-color: #0f172a !important;
             color: #ffffff !important;
         }
+        html.dark-mode .tahap-container .input-group-text {
+            background-color: #1e293b !important;
+            color: #f8fafc !important;
+            border-color: #475569 !important;
+        }
+        html:not(.dark-mode) .tahap-container .input-group-text {
+            background-color: #e9ecef !important;
+            color: #1e293b !important;
+            border-color: #ced4da !important;
+        }
 
         /* Override di atas menetralkan .text-danger menjadi warna teks biasa.
            Warning upload perlu selalu merah & terbaca, jadi pakai kelas khusus

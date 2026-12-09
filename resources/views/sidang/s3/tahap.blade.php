@@ -570,6 +570,12 @@
                                     @if(trim((string) ($kodeProdi ?? '')) !== '121' && !in_array(strtolower(trim((string) ($tahapan ?? ''))), ['penelitian i', 'penelitian ii', 'penelitian iii', 'penelitian iv'], true))
                                     <button type="button" class="btn btn-sm btn-outline-primary ml-1" onclick="cetakBeritaAcara()"><i class="fas fa-file-signature mr-1"></i> BA Sidang</button>
                                     @endif
+                                    @elseif(in_array(strtolower(trim((string) ($tahapan ?? ''))), ['penelitian i', 'penelitian ii', 'penelitian iii', 'penelitian iv'], true))
+                                    @php
+                                        $canEditLuaran = $isTuProdiAtauAdmin || in_array(session('auth_user.role'), ['Pembimbing', 'Penguji', 'Ketua Sidang'], true);
+                                    @endphp
+                                    <button type="button" id="luaranPenelitianBtn" class="btn btn-sm btn-outline-primary" onclick="openLuaranPenelitianForm()" {{ !$canEditLuaran ? 'disabled' : '' }} title="{{ !$canEditLuaran ? 'Tidak memiliki akses mengisi Luaran Penelitian' : 'Input Luaran ' . $tahapan }}"><i class="fas fa-tasks mr-1"></i> Luaran Penelitian</button>
+                                    <button type="button" class="btn btn-sm btn-outline-primary ml-1" onclick="cetakForm()"><i class="fas fa-print mr-1"></i> Cetak Penilaian</button>
                                     @else
                                     <button type="button" class="btn btn-sm btn-outline-primary" onclick="cetakForm()"><i class="fas fa-print mr-1"></i> Cetak Penilaian</button>
                                     @if(trim((string) ($kodeProdi ?? '')) !== '121' && !in_array(strtolower(trim((string) ($tahapan ?? ''))), ['penelitian i', 'penelitian ii', 'penelitian iii', 'penelitian iv'], true))
@@ -986,6 +992,62 @@
                                 <div class="mt-2 d-flex justify-content-end align-items-center" style="gap: 10px;">
                                     <button type="button" class="btn btn-secondary px-4 py-1" style="font-size: 14px; border-radius: 4px;" onclick="closePublikasiForm()">Batal</button>
                                     <button type="button" class="btn btn-primary px-4 py-1" style="font-size: 14px; border-radius: 4px;" onclick="savePublikasiForm()"><i class="fas fa-save mr-1"></i> Simpan</button>
+                                </div>
+                            </form>
+                        </div>
+                        @endif
+
+                        @if(in_array(strtolower(trim((string) ($tahapan ?? ''))), ['penelitian i', 'penelitian ii', 'penelitian iii', 'penelitian iv'], true))
+                        @php
+                            $luaranItems = \App\Http\Controllers\Sidang\PenilaianController::getLuaranItemsForTahapan($tahapan);
+                        @endphp
+                        {{-- FORM LUARAN PENELITIAN (INLINE) --}}
+                        <div id="luaranPenelitianForm" style="display: none;">
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div style="font-size: 14px; font-weight: bold;">
+                                    Luaran {{ $tahapan }}
+                                </div>
+                            </div>
+                            <form id="luaranPenelitianFormForm" onsubmit="event.preventDefault(); saveLuaranPenelitianForm()">
+                                @csrf
+                                <input type="hidden" name="id_judul" value="{{ $idJudul }}">
+                                <input type="hidden" name="tahapan_sidang" value="{{ $tahapan }}">
+                                <div class="table-responsive">
+                                    <table class="table table-bordered table-sm mb-3 w-100" style="width: 100%;">
+                                        <thead style="background-color: #6998d3; color: white;">
+                                            <tr>
+                                                <th style="width: 60px;" class="text-center">No</th>
+                                                <th>Luaran</th>
+                                                <th style="width: 110px;" class="text-center">Ceklist</th>
+                                                <th style="width: 170px;" class="text-center">Kemajuan</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach($luaranItems as $idx => $luaranItem)
+                                            <tr>
+                                                <td class="text-center align-middle">{{ $idx + 1 }}</td>
+                                                <td class="align-middle">{{ $luaranItem['label'] }}</td>
+                                                <td class="text-center align-middle">
+                                                    <input type="checkbox" class="luaran-status-cb" data-key="{{ $luaranItem['key'] }}" value="y" style="transform: scale(1.2);">
+                                                </td>
+                                                <td class="text-center align-middle">
+                                                    @if($luaranItem['has_kemajuan'])
+                                                    <div class="input-group input-group-sm">
+                                                        <input type="number" step="0.01" min="0" max="100" class="form-control text-right luaran-kemajuan-input" data-key="{{ $luaranItem['key'] }}" placeholder="0 - 100">
+                                                        <div class="input-group-append">
+                                                            <span class="input-group-text">%</span>
+                                                        </div>
+                                                    </div>
+                                                    @endif
+                                                </td>
+                                            </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="mt-2 d-flex justify-content-end align-items-center" style="gap: 10px;">
+                                    <button type="button" class="btn btn-danger px-4 py-1" style="font-size: 14px; border-radius: 4px;" onclick="closeLuaranPenelitianForm()">Batal</button>
+                                    <button type="button" class="btn btn-dark px-4 py-1" style="font-size: 14px; border-radius: 4px;" onclick="saveLuaranPenelitianForm()"><i class="fas fa-save mr-1"></i> Simpan</button>
                                 </div>
                             </form>
                         </div>

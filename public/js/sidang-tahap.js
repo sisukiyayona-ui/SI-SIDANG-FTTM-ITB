@@ -2466,6 +2466,84 @@ async function savePublikasiForm() {
     }
 }
 
+function openLuaranPenelitianForm() {
+    var main = document.getElementById('penilaianMainTahap2');
+    var form = document.getElementById('luaranPenelitianForm');
+    if (main) main.style.display = 'none';
+    if (form) form.style.display = 'block';
+    loadLuaranPenelitianForm();
+}
+
+function closeLuaranPenelitianForm() {
+    var main = document.getElementById('penilaianMainTahap2');
+    var form = document.getElementById('luaranPenelitianForm');
+    if (form) form.style.display = 'none';
+    if (main) main.style.display = 'block';
+}
+
+async function loadLuaranPenelitianForm() {
+    var form = document.getElementById('luaranPenelitianFormForm');
+    if (!form) return;
+    var idJudul = form.querySelector('[name="id_judul"]').value;
+    var tahapan = form.querySelector('[name="tahapan_sidang"]').value;
+    try {
+        const res = await fetch('/sidang/luaran-penelitian?id_judul=' + encodeURIComponent(idJudul) + '&tahapan_sidang=' + encodeURIComponent(tahapan), {
+            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        const data = await res.json();
+        (data.items || []).forEach(function(item) {
+            var cb = form.querySelector('.luaran-status-cb[data-key="' + item.key + '"]');
+            if (cb) cb.checked = (item.status === 'y');
+            var inp = form.querySelector('.luaran-kemajuan-input[data-key="' + item.key + '"]');
+            if (inp) inp.value = (item.kemajuan !== null && item.kemajuan !== undefined) ? item.kemajuan : '';
+        });
+    } catch (e) {
+        showToast('Gagal memuat data luaran penelitian', 'error');
+    }
+}
+
+async function saveLuaranPenelitianForm() {
+    var form = document.getElementById('luaranPenelitianFormForm');
+    if (!form) return;
+    var idJudul = form.querySelector('[name="id_judul"]').value;
+    var tahapan = form.querySelector('[name="tahapan_sidang"]').value;
+    var items = [];
+    form.querySelectorAll('.luaran-status-cb').forEach(function(cb) {
+        var key = cb.getAttribute('data-key');
+        var inp = form.querySelector('.luaran-kemajuan-input[data-key="' + key + '"]');
+        items.push({
+            key: key,
+            status: cb.checked ? 'y' : 't',
+            kemajuan: inp && inp.value !== '' ? inp.value : null
+        });
+    });
+
+    try {
+        const res = await fetch('/sidang/luaran-penelitian', {
+            method: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': (window.TahapConfig.csrfToken || ''),
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({
+                id_judul: idJudul,
+                tahapan_sidang: tahapan,
+                items: items
+            })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+            showToast(data.message || 'Gagal menyimpan data luaran penelitian', 'error');
+            return;
+        }
+        showToast(data.message || 'Data luaran penelitian berhasil disimpan', 'success');
+        closeLuaranPenelitianForm();
+    } catch (e) {
+        showToast('Error: ' + e, 'error');
+    }
+}
+
     function submitJadwalTahap2(event) {
     event.preventDefault();
     event.stopPropagation();

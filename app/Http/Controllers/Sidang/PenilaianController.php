@@ -1271,4 +1271,132 @@ class PenilaianController extends Controller
 
         return response()->json(['success' => true, 'message' => 'Data publikasi berhasil disimpan']);
     }
+
+    /**
+     * Daftar item Luaran Penelitian per tahapan S3 PER 43 (Penelitian I - IV).
+     */
+    public static function getLuaranItemsForTahapan(string $tahapan): array
+    {
+        return match (strtolower(trim($tahapan))) {
+            'penelitian i' => [
+                ['key' => 'draf_paper_abstrak', 'label' => '(Abstrak/ rancangan) Draf Paper', 'has_kemajuan' => false],
+                ['key' => 'rencana_presentasi', 'label' => '(Rencana) presentasi dalam Forum Ilmiah', 'has_kemajuan' => false],
+                ['key' => 'kemajuan_penelitian', 'label' => 'Kemajuan Penelitian ........... % terhadap rencana dalam proposal', 'has_kemajuan' => true],
+            ],
+            'penelitian ii' => [
+                ['key' => 'draf_paper', 'label' => 'Draf Paper', 'has_kemajuan' => false],
+                ['key' => 'pelaksanaan_presentasi', 'label' => '(Pelaksanaan) presentasi dalam Forum Ilmiah', 'has_kemajuan' => false],
+                ['key' => 'kemajuan_penelitian', 'label' => 'Kemajuan Penelitian ........... % terhadap rencana dalam proposal', 'has_kemajuan' => true],
+            ],
+            'penelitian iii' => [
+                ['key' => 'paper_jurnal_submitted', 'label' => 'Paper pada Jurnal Internasional Bereputasi dengan status sekurangnya submitted', 'has_kemajuan' => false],
+                ['key' => 'kemajuan_penelitian', 'label' => 'Kemajuan Penelitian ........... % terhadap rencana dalam proposal', 'has_kemajuan' => true],
+            ],
+            'penelitian iv' => [
+                ['key' => 'paper_jurnal_review_accepted', 'label' => 'Paper pada Jurnal Internasional bereputasi dengan status sekurangnya under review atau accepted. Jumlah makalah yang memenuhi syarat (minimal 2 untuk program khusus seperti PMDSU)', 'has_kemajuan' => false],
+                ['key' => 'draft_disertasi', 'label' => 'Draft Disertasi (………) %', 'has_kemajuan' => true],
+            ],
+            default => [],
+        };
+    }
+
+    /**
+     * GET /sidang/luaran-penelitian?id_judul=&tahapan_sidang=
+     * Kembalikan daftar luaran & status/kemajuan dari t_publikasi untuk Penelitian I - IV.
+     */
+    public function getLuaranPenelitian(Request $request)
+    {
+        $idJudul = $request->input('id_judul');
+        $tahapan = (string) $request->input('tahapan_sidang', '');
+        $items   = self::getLuaranItemsForTahapan($tahapan);
+
+        if (empty($items)) {
+            return response()->json(['items' => []]);
+        }
+
+        $ajuan = TAjuanSidang::where('ID_JUDUL', $idJudul)
+            ->whereRaw('LOWER(TRIM(TAHAPAN_SIDANG)) = ?', [strtolower(trim($tahapan))])
+            ->latest('id')->first();
+
+        $existing = collect();
+        if ($ajuan) {
+            $existing = DB::table('t_publikasi')
+                ->where('ID_AJUAN_SIDANG', $ajuan->id)
+                ->get()
+                ->keyBy('PUBLIKASI');
+        }
+
+        $result = [];
+        foreach ($items as $item) {
+            $row = $existing->get($item['label']);
+            $result[] = [
+                'key'          => $item['key'],
+                'label'        => $item['label'],
+                'has_kemajuan' => $item['has_kemajuan'],
+                'status'       => $row ? ($row->STATUS ?? 't') : 't',
+                'kemajuan'     => ($row && $row->KEMAJUAN !== null) ? (float) $row->KEMAJUAN : null,
+            ];
+        }
+
+        return response()->json(['items' => $result]);
+    }
+
+    /**
+     * POST /sidang/luaran-penelitian
+     * Upsert checklist Luaran Penelitian (dan kolom KEMAJUAN) ke t_publikasi.
+     */
+    public function storeLuaranPenelitian(Request $request)
+    {
+        abort_unless(
+            in_array(session('auth_user.role'), ['TU Prodi', 'Admin', 'Pembimbing', 'Penguji', 'Ketua Sidang'], true),
+            403
+        );
+
+        $idJudul = $request->input('id_judul');
+        $tahapan = (string) $request->input('tahapan_sidang', '');
+        $items   = self::getLuaranItemsForTahapan($tahapan);
+
+        if (empty($items)) {
+            return response()->json(['success' => false, 'message' => 'Tahapan luaran penelitian tidak valid.'], 422);
+        }
+
+        $ajuan = TAjuanSidang::where('ID_JUDUL', $idJudul)
+            ->whereRaw('LOWER(TRIM(TAHAPAN_SIDANG)) = ?', [strtolower(trim($tahapan))])
+            ->latest('id')->first();
+
+        if (!$ajuan) {
+            return response()->json(['success' => false, 'message' => 'Data ajuan sidang ' . $tahapan . ' tidak ditemukan.'], 404);
+        }
+
+        $payloadByKey = collect($request->input('items', []))->keyBy('key');
+        $today = now()->toDateString();
+
+        foreach ($items as $item) {
+            $entry    = $payloadByKey->get($item['key'], []);
+            $status   = (($entry['status'] ?? 't') === 'y') ? 'y' : 't';
+            $kemajuan = null;
+
+            if ($item['has_kemajuan'] && isset($entry['kemajuan']) && $entry['kemajuan'] !== '' && $entry['kemajuan'] !== null) {
+                $kemajuan = round((float) $entry['kemajuan'], 2);
+                if ($kemajuan < 0 || $kemajuan > 100) {
+                    return response()->json(['success' => false, 'message' => 'Nilai kemajuan harus di antara 0 hingga 100 (%).'], 422);
+                }
+            }
+
+            DB::table('t_publikasi')->updateOrInsert(
+                [
+                    'ID_AJUAN_SIDANG' => $ajuan->id,
+                    'PUBLIKASI'       => $item['label'],
+                ],
+                [
+                    'STATUS'     => $status,
+                    'KEMAJUAN'   => $kemajuan,
+                    'TGL_UPDATE' => $today,
+                    'TGL_CREATE' => DB::raw("IFNULL(TGL_CREATE, '{$today}')"),
+                ]
+            );
+        }
+
+        return response()->json(['success' => true, 'message' => 'Data luaran penelitian berhasil disimpan']);
+    }
 }

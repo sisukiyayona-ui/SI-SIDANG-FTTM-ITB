@@ -20,12 +20,14 @@ class TPublikasi extends Model
         'ID_AJUAN_SIDANG',
         'TGL_CREATE',
         'TGL_UPDATE',
+        'KEMAJUAN',
     ];
 
     protected $casts = [
         'TGL_CREATE' => 'date',
         'TGL_UPDATE' => 'date',
         'ID_AJUAN_SIDANG' => 'integer',
+        'KEMAJUAN' => 'float',
     ];
 
     public function ajuan()
