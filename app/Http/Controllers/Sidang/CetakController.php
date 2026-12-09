@@ -495,6 +495,15 @@ class CetakController extends Controller
             $isForm3012Konfirmasi = false;
         }
 
+        $penelitianMap = [
+            'penelitian i'   => 1,
+            'penelitian ii'  => 2,
+            'penelitian iii' => 3,
+            'penelitian iv'  => 4,
+        ];
+        $penelitianNum = $penelitianMap[strtolower(trim($tahapan))] ?? null;
+        $isPenelitianPer43 = $penelitianNum !== null;
+
         $kodeMkFormParam = trim((string) $request->input('kode_mk', ''));
         if ($isS1Form) {
             $templatePath = $this->getS1FormTemplate($kodeProdi, (string) $jenisCetak, (string) ($noForm ?? ''));
@@ -510,6 +519,8 @@ class CetakController extends Controller
             $templatePath = $isForm3012Konfirmasi
                 ? base_path('template/web/S3/PER-43/Ujian-Konfirmasi/Penilaian/FORM penelaahan ujian konfirmasi TEMPLATE.docx')
                 : base_path('template/web/S3/PER-43/Ujian-Konfirmasi/Penilaian/FORM penilaian ujian konfirmasi TEMPLATE.docx');
+        } elseif ($isPenelitianPer43) {
+            $templatePath = base_path("template/web/S3/PER-43/Penelitian/Penilaian/Form penelitian {$penelitianNum} TEMPLATE.docx");
         } else {
             $templatePath = $isSk
                 ? base_path('template/web/S3/SK-1/Penilaian/form penilaian sk I sd sk III TEMPLATE.docx')
@@ -583,6 +594,78 @@ class CetakController extends Controller
                 $tp->setValue('tgl_sidang',              $tglSidangKonf);
                 $tp->setValue('status_lulus',            $savedStatusLulus);
                 $tp->setValue('status_lulus_konfirmasi', $savedStatusLulus);
+            }
+
+            $penelitianSignatures = [];
+            if ($isPenelitianPer43) {
+                $prodiPen = \App\Models\TProdi::where('KODE_PRODI', $kodeProdi)->first();
+                $tglSidangPen = $ajuan->tgl_sidang
+                    ? \Carbon\Carbon::parse($ajuan->tgl_sidang)->translatedFormat('d F Y')
+                    : $tglCreate;
+
+                $kaprodiPen = null;
+                if (!empty($ajuan->ID_PRODI)) {
+                    $kaprodiUserIdPen = DB::table('t_user_prodi')
+                        ->where('ID_PRODI', $ajuan->ID_PRODI)
+                        ->value('ID_USER');
+                    if ($kaprodiUserIdPen) {
+                        $kaprodiPen = TUser::find($kaprodiUserIdPen);
+                    }
+                }
+                if (!$kaprodiPen && $kodeProdi) {
+                    $kaprodiPen = TUser::where('KODE_PRODI', $kodeProdi)
+                        ->where('STATUS_AKTIF', 'AKTIF')
+                        ->whereExists(function ($q) {
+                            $q->selectRaw('1')->from('t_user_role as ur')
+                              ->whereColumn('ur.ID_USER', 't_user.ID')
+                              ->whereIn('ur.ROLE', ['Kaprodi', 'TU Prodi']);
+                        })
+                        ->first();
+                }
+
+                $capaianSebelumnya = '-';
+                if ($penelitianNum >= 2) {
+                    $prevMap = [
+                        2 => ['Penelitian I', 'capaian penelitian i'],
+                        3 => ['Penelitian II', 'capaian penelitian ii'],
+                        4 => ['Penelitian III', 'capaian penelitian iii'],
+                    ];
+                    [$prevTahapan, $prevParamLike] = $prevMap[$penelitianNum];
+                    $prevCat = TPenilaian::where('ID_JUDUL', $idJudul)
+                        ->where('TAHAPAN_SIDANG', $prevTahapan)
+                        ->whereRaw('LOWER(COALESCE(NAMA_PENILAIAN, "")) LIKE ?', ['%' . $prevParamLike . '%'])
+                        ->whereNotNull('CATATAN')
+                        ->whereRaw("TRIM(COALESCE(CATATAN, '')) <> ''")
+                        ->pluck('CATATAN')
+                        ->map(fn ($v) => trim((string) $v))
+                        ->filter()
+                        ->unique()
+                        ->implode('; ');
+                    if ($prevCat !== '') {
+                        $capaianSebelumnya = $prevCat;
+                    }
+                }
+
+                $statusLulusPen = trim((string) ($ajuan->STATUS_LULUS ?? $ajuan->status_lulus ?? ''));
+                if ($statusLulusPen === '') {
+                    $statusLulusPen = trim((string) ($penilaianRows->pluck('STATUS_LULUS')->filter()->first() ?? '-'));
+                }
+
+                $tp->setValue('no_form',            $noForm ?? '');
+                $tp->setValue('judul',              $namaJudul);
+                $tp->setValue('nama_fakultas',      $prodiPen?->FAKULTAS ?? 'FTTM');
+                $tp->setValue('nama_prodi',         $prodiPen?->NAMA_PRODI ?? $ajuan->NAMA_PRODI ?? '-');
+                $tp->setValue('tgl_sidang',         $tglSidangPen);
+                $tp->setValue('status_lulus',       strtoupper($statusLulusPen));
+                $tp->setValue('nama_kaprodi',       $kaprodiPen?->NAMA_LENGKAP ?? '-');
+                $tp->setValue('capaian_sebelumnya', $capaianSebelumnya);
+
+                $penelitianSignatures = [
+                    'ttd_ketua_pembimbing' => $this->signatureBinary($ketuaPembimbing),
+                    'ttd_pembimbing_i'     => $this->signatureBinary($anggotaPembimbing->get(0)),
+                    'ttd_pembimbing_ii'    => $this->signatureBinary($anggotaPembimbing->get(1)),
+                    'ttd_kaprodi'          => $this->signatureBinaryOfUser($kaprodiPen?->id),
+                ];
             }
 
             // S2: nilai untuk template Berita Acara / Form Penilaian Magister
@@ -1035,6 +1118,16 @@ class CetakController extends Controller
             // S1 Prodi 122/123/125 sudah diisi melalui token spesifik prodi di atas.
         } elseif ($isUjianKonfirmasi) {
             $this->postProcessUjianKonfirmasiForm($docxPath, $penilaianRows->values()->toArray(), $isForm3012Konfirmasi);
+        } elseif ($isPenelitianPer43) {
+            $this->postProcessPenelitianForm($docxPath, $penilaianRows->values()->toArray());
+            if (!empty($penelitianSignatures)) {
+                $this->fillBa221MkSignatures($docxPath, $penelitianSignatures, [
+                    'ttd_ketua_pembimbing' => '',
+                    'ttd_pembimbing_i'     => '',
+                    'ttd_pembimbing_ii'    => '',
+                    'ttd_kaprodi'          => '',
+                ]);
+            }
         } else {
             $this->fillPenilaianRows($docxPath, $penilaianRows->values()->toArray(), $rataNilai, $tanggal);
             if ($isS2 && trim((string) $kodeProdi) === '226') {
@@ -1051,7 +1144,7 @@ class CetakController extends Controller
         // S1 Prodi 125 Publikasi sudah memakai 2 slot khusus ($pub125Signatures),
         // sedangkan Lembar Penilaian Skripsi/Sidang Prodi 125 memang tidak memiliki tanda tangan.
         $isS1Prodi125Form = $isS1Form && in_array(trim((string) $kodeProdi), ['121', '125'], true);
-        if (!$isForm125Publikasi && !$isS1Prodi125Form) {
+        if (!$isForm125Publikasi && !$isS1Prodi125Form && !$isPenelitianPer43) {
             $this->embedSignature($docxPath, $timSidangRecord?->id_user_penilai, $penilaiNip, $penilaiNama, $isS2 ? 90 : 110, $isS2 ? 40 : 55);
             // Bila penilai tidak punya tanda tangan tersimpan, buang sisa ${signature}
             // agar tidak tampil sebagai teks literal di dokumen.
@@ -3832,6 +3925,36 @@ class CetakController extends Controller
                 $xml = $this->replaceSequentialPlaceholder($xml, '${keterangan}', $kets);
                 $xml = $this->replaceSequentialPlaceholder($xml, '${nilai}', $vals);
             }
+            $zip->deleteName('word/document.xml');
+            $zip->addFromString('word/document.xml', $xml);
+        }
+        $zip->close();
+    }
+
+    /**
+     * Isi 5 slot parameter & catatan pada Form Penilaian Penelitian I-IV (PER 43 2026)
+     * secara berurutan, lalu bersihkan sisa slot kosong.
+     */
+    private function postProcessPenelitianForm(string $docxPath, array $rows): void
+    {
+        $maxSlots = 5;
+        $names = [];
+        $cats = [];
+
+        for ($i = 0; $i < $maxSlots; $i++) {
+            $r = $rows[$i] ?? null;
+            $names[] = $r ? (string) ($r->NAMA_PENILAIAN ?? $r->PENILAIAN ?? '') : '';
+            $cats[]  = $r ? (string) ($r->CATATAN ?? '') : '';
+        }
+
+        $zip = new \ZipArchive();
+        if ($zip->open($docxPath) !== true) {
+            return;
+        }
+        $xml = $zip->getFromName('word/document.xml');
+        if ($xml !== false) {
+            $xml = $this->replaceSequentialPlaceholder($xml, '${nama_penilaian}', $names);
+            $xml = $this->replaceSequentialPlaceholder($xml, '${catatan}', $cats);
             $zip->deleteName('word/document.xml');
             $zip->addFromString('word/document.xml', $xml);
         }

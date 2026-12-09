@@ -324,6 +324,97 @@ class PrepareTemplate extends Command
                     'NIP nip'                                                          => 'NIP ${nip_penilai}',
                 ],
             ],
+            // === S3 PER 43 2026: Penelitian I - IV ===
+            [
+                'src' => base_path('template/original/S3/PER-43/Penelitian/Penilaian/Form penelitian 1.docx'),
+                'dst' => base_path('template/web/S3/PER-43/Penelitian/Penilaian/Form penelitian 1 TEMPLATE.docx'),
+                'replacements' => [
+                    '(NO FORM)'               => '${no_form}',
+                    '(judul)'                 => '${judul}',
+                    '(nama mhs)'              => '${nama_mhs}',
+                    '(nim)'                   => '${nim}',
+                    '(nama fakultas)'         => '${nama_fakultas}',
+                    '(nama prodi)'            => '${nama_prodi}',
+                    '(nama ketua pembimbing)' => '${nama_ketua_pembimbing}',
+                    '(nama pembimbing I)'     => '${nama_pembimbing_i}',
+                    '(nama pembimbing II)'    => '${nama_pembimbing_ii}',
+                    '(parameter penilaian)'   => '${nama_penilaian}',
+                    '(catatan)'               => '${catatan}',
+                    '(status lulus)'          => '${status_lulus}',
+                    '(tgl sidang)'            => '${tgl_sidang}',
+                    '(nama kaprodi)'          => '${nama_kaprodi}',
+                ],
+                'preparePenelitianSignatures' => true,
+            ],
+            [
+                'src' => base_path('template/original/S3/PER-43/Penelitian/Penilaian/Form penelitian 2.docx'),
+                'dst' => base_path('template/web/S3/PER-43/Penelitian/Penilaian/Form penelitian 2 TEMPLATE.docx'),
+                'replacements' => [
+                    '(NO FORM)'               => '${no_form}',
+                    '(judul)'                 => '${judul}',
+                    '(nama mhs)'              => '${nama_mhs}',
+                    '(nim)'                   => '${nim}',
+                    '(nama fakultas)'         => '${nama_fakultas}',
+                    '(nama prodi)'            => '${nama_prodi}',
+                    '(nama ketua pembimbing)' => '${nama_ketua_pembimbing}',
+                    '(nama pembimbing I)'     => '${nama_pembimbing_i}',
+                    '(nama pembimbing II)'    => '${nama_pembimbing_ii}',
+                    '(catatan dari tahap penelitian I nama parameter like ‘%capaian penelitian I%’)' => '${capaian_sebelumnya}',
+                    "(catatan dari tahap penelitian I nama parameter like '%capaian penelitian I%')" => '${capaian_sebelumnya}',
+                    '(parameter penilaian)'   => '${nama_penilaian}',
+                    '(catatan)'               => '${catatan}',
+                    '(status lulus)'          => '${status_lulus}',
+                    '(tgl sidang)'            => '${tgl_sidang}',
+                    '(nama kaprodi)'          => '${nama_kaprodi}',
+                ],
+                'preparePenelitianSignatures' => true,
+            ],
+            [
+                'src' => base_path('template/original/S3/PER-43/Penelitian/Penilaian/Form penelitian 3.docx'),
+                'dst' => base_path('template/web/S3/PER-43/Penelitian/Penilaian/Form penelitian 3 TEMPLATE.docx'),
+                'replacements' => [
+                    '(NO FORM)'               => '${no_form}',
+                    '(judul)'                 => '${judul}',
+                    '(nama mhs)'              => '${nama_mhs}',
+                    '(nim)'                   => '${nim}',
+                    '(nama fakultas)'         => '${nama_fakultas}',
+                    '(nama prodi)'            => '${nama_prodi}',
+                    '(nama ketua pembimbing)' => '${nama_ketua_pembimbing}',
+                    '(nama pembimbing I)'     => '${nama_pembimbing_i}',
+                    '(nama pembimbing II)'    => '${nama_pembimbing_ii}',
+                    '(catatan dari tahap penelitian II nama parameter like ‘%capaian penelitian II%’)' => '${capaian_sebelumnya}',
+                    "(catatan dari tahap penelitian II nama parameter like '%capaian penelitian II%')" => '${capaian_sebelumnya}',
+                    '(parameter penilaian)'   => '${nama_penilaian}',
+                    '(catatan)'               => '${catatan}',
+                    '(status lulus)'          => '${status_lulus}',
+                    '(tgl sidang)'            => '${tgl_sidang}',
+                    '(nama kaprodi)'          => '${nama_kaprodi}',
+                ],
+                'preparePenelitianSignatures' => true,
+            ],
+            [
+                'src' => base_path('template/original/S3/PER-43/Penelitian/Penilaian/Form penelitian 4.docx'),
+                'dst' => base_path('template/web/S3/PER-43/Penelitian/Penilaian/Form penelitian 4 TEMPLATE.docx'),
+                'replacements' => [
+                    '(NO FORM)'               => '${no_form}',
+                    '(judul)'                 => '${judul}',
+                    '(nama mhs)'              => '${nama_mhs}',
+                    '(nim)'                   => '${nim}',
+                    '(nama fakultas)'         => '${nama_fakultas}',
+                    '(nama prodi)'            => '${nama_prodi}',
+                    '(nama ketua pembimbing)' => '${nama_ketua_pembimbing}',
+                    '(nama pembimbing I)'     => '${nama_pembimbing_i}',
+                    '(nama pembimbing II)'    => '${nama_pembimbing_ii}',
+                    '(catatan dari tahap penelitian III nama parameter like ‘%capaian penelitian III%’)' => '${capaian_sebelumnya}',
+                    "(catatan dari tahap penelitian III nama parameter like '%capaian penelitian III%')" => '${capaian_sebelumnya}',
+                    '(parameter penilaian)'   => '${nama_penilaian}',
+                    '(catatan)'               => '${catatan}',
+                    '(status lulus)'          => '${status_lulus}',
+                    '(tgl sidang)'            => '${tgl_sidang}',
+                    '(nama kaprodi)'          => '${nama_kaprodi}',
+                ],
+                'preparePenelitianSignatures' => true,
+            ],
             [
                 'src' => base_path('template/original/Umum/Surat/surat Kesediaan Tim Penelaah Proposal.docx'),
                 'dst' => base_path('template/web/Umum/Surat/surat Kesediaan Tim Penelaah Proposal TEMPLATE.docx'),
@@ -1643,6 +1734,9 @@ class PrepareTemplate extends Command
             if (!empty($template['prepareBa226Signatures'])) {
                 $xml = $this->prepareBa226Signatures($xml);
             }
+            if (!empty($template['preparePenelitianSignatures'])) {
+                $xml = $this->preparePenelitianSignatures($xml);
+            }
 
             // Proses juga file header dan footer jika memuat placeholder (alamat, tlp, email, dsb)
             for ($i = 0; $i < $zip->numFiles; $i++) {
@@ -2798,6 +2892,57 @@ class PrepareTemplate extends Command
         foreach ($xp->query('//w:t') as $tNode) {
             if (str_contains($tNode->textContent, '(ttd)')) {
                 $tNode->nodeValue = str_replace('(ttd)', '${ttd_kaprodi}', $tNode->textContent);
+            }
+        }
+
+        return $dom->saveXML() ?: $xml;
+    }
+
+    /**
+     * Konversi 4 slot (ttd) di Form Penilaian Penelitian I-IV (PER 43 2026)
+     * secara berurutan menjadi ${ttd_ketua_pembimbing}, ${ttd_pembimbing_i},
+     * ${ttd_pembimbing_ii}, dan ${ttd_kaprodi}.
+     */
+    private function preparePenelitianSignatures(string $xml): string
+    {
+        $dom = new \DOMDocument();
+        $dom->preserveWhiteSpace = true;
+        $dom->formatOutput = false;
+        if (!@$dom->loadXML($xml)) {
+            return $xml;
+        }
+        $xp = new \DOMXPath($dom);
+        $xp->registerNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main');
+
+        $tokens = [
+            '${ttd_ketua_pembimbing}',
+            '${ttd_pembimbing_i}',
+            '${ttd_pembimbing_ii}',
+            '${ttd_kaprodi}',
+        ];
+        $idx = 0;
+
+        foreach ($xp->query('//w:p') as $pNode) {
+            if ($idx >= count($tokens)) {
+                break;
+            }
+            $tNodes = $xp->query('.//w:t', $pNode);
+            $full = '';
+            foreach ($tNodes as $tNode) {
+                $full .= $tNode->textContent;
+            }
+            if (!str_contains($full, '(ttd)')) {
+                continue;
+            }
+            $replaced = str_replace('(ttd)', $tokens[$idx++], $full);
+            $first = true;
+            foreach ($tNodes as $tNode) {
+                if ($first) {
+                    $tNode->nodeValue = $replaced;
+                    $first = false;
+                } else {
+                    $tNode->nodeValue = '';
+                }
             }
         }
 

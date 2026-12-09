@@ -567,12 +567,12 @@
                                     @if(strtolower($tahapan) === 'tesis ii')
                                     <button type="button" id="publikasiBtn" class="btn btn-sm btn-outline-primary" onclick="openPublikasiForm()" {{ !$isTuProdiAtauAdmin ? 'disabled' : '' }} title="{{ !$isTuProdiAtauAdmin ? 'Hanya TU Prodi/Admin yang dapat mengisi' : 'Input Status Publikasi' }}"><i class="fas fa-file-alt mr-1"></i> Publikasi</button>
                                     <button type="button" class="btn btn-sm btn-outline-primary ml-1" onclick="cetakForm()"><i class="fas fa-print mr-1"></i> Cetak Penilaian</button>
-                                    @if(trim((string) ($kodeProdi ?? '')) !== '121')
+                                    @if(trim((string) ($kodeProdi ?? '')) !== '121' && !in_array(strtolower(trim((string) ($tahapan ?? ''))), ['penelitian i', 'penelitian ii', 'penelitian iii', 'penelitian iv'], true))
                                     <button type="button" class="btn btn-sm btn-outline-primary ml-1" onclick="cetakBeritaAcara()"><i class="fas fa-file-signature mr-1"></i> BA Sidang</button>
                                     @endif
                                     @else
                                     <button type="button" class="btn btn-sm btn-outline-primary" onclick="cetakForm()"><i class="fas fa-print mr-1"></i> Cetak Penilaian</button>
-                                    @if(trim((string) ($kodeProdi ?? '')) !== '121')
+                                    @if(trim((string) ($kodeProdi ?? '')) !== '121' && !in_array(strtolower(trim((string) ($tahapan ?? ''))), ['penelitian i', 'penelitian ii', 'penelitian iii', 'penelitian iv'], true))
                                     <button type="button" class="btn btn-sm btn-outline-primary ml-1" onclick="cetakBeritaAcara()"><i class="fas fa-file-signature mr-1"></i> BA Sidang</button>
                                     @endif
                                     @endif
@@ -1531,7 +1531,7 @@
                                     </div>
                                     <div class="d-flex align-items-center">
                                         <button type="button" class="btn btn-sm btn-outline-secondary px-2 mr-2"><i class="fas fa-search mr-1"></i> Cari</button>
-                                        @if(trim((string) ($kodeProdi ?? '')) !== '121')
+                                        @if(trim((string) ($kodeProdi ?? '')) !== '121' && !in_array(strtolower(trim((string) ($tahapan ?? ''))), ['penelitian i', 'penelitian ii', 'penelitian iii', 'penelitian iv'], true))
                                         <button type="button" onclick="cetakBeritaAcara()" class="btn btn-sm btn-outline-primary px-2"><i class="fas fa-file-signature mr-1"></i> BA Sidang</button>
                                         @endif
                                     </div>
