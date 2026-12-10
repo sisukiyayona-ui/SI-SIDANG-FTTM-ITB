@@ -577,6 +577,12 @@
                                     <button type="button" id="luaranPenelitianBtn" class="btn btn-sm btn-outline-primary" onclick="openLuaranPenelitianForm()" {{ !$canEditLuaran ? 'disabled' : '' }} title="{{ !$canEditLuaran ? 'Tidak memiliki akses mengisi Luaran Penelitian' : 'Input Luaran ' . $tahapan }}"><i class="fas fa-tasks mr-1"></i> Luaran Penelitian</button>
                                     <button type="button" class="btn btn-sm btn-outline-primary ml-1" onclick="cetakForm()"><i class="fas fa-print mr-1"></i> Cetak Penilaian</button>
                                     @else
+                                    @if(strtolower(trim((string) ($tahapan ?? ''))) === 'sidang doktor')
+                                    @php
+                                        $canEditPubDoktor = $isTuProdiAtauAdmin || in_array(session('auth_user.role'), ['Pembimbing', 'Penguji', 'Ketua Sidang'], true);
+                                    @endphp
+                                    <button type="button" id="publikasiCapaianDoktorBtn" class="btn btn-sm btn-outline-primary mr-1" onclick="openPublikasiCapaianDoktorForm()" {{ !$canEditPubDoktor ? 'disabled' : '' }} title="{{ !$canEditPubDoktor ? 'Tidak memiliki akses mengisi Publikasi dan Capaian Akademik' : 'Input Publikasi dan Capaian Akademik' }}"><i class="fas fa-book mr-1"></i> Publikasi dan Capaian Akademik</button>
+                                    @endif
                                     <button type="button" class="btn btn-sm btn-outline-primary" onclick="cetakForm()"><i class="fas fa-print mr-1"></i> Cetak Penilaian</button>
                                     @if(trim((string) ($kodeProdi ?? '')) !== '121' && !in_array(strtolower(trim((string) ($tahapan ?? ''))), ['penelitian i', 'penelitian ii', 'penelitian iii', 'penelitian iv'], true))
                                     <button type="button" class="btn btn-sm btn-outline-primary ml-1" onclick="cetakBeritaAcara()"><i class="fas fa-file-signature mr-1"></i> BA Sidang</button>
@@ -1066,6 +1072,72 @@
                                 <div class="mt-2 d-flex justify-content-end align-items-center" style="gap: 10px;">
                                     <button type="button" class="btn btn-danger px-4 py-1" style="font-size: 14px; border-radius: 4px;" onclick="closeLuaranPenelitianForm()">Batal</button>
                                     <button type="button" class="btn btn-dark px-4 py-1" style="font-size: 14px; border-radius: 4px;" onclick="saveLuaranPenelitianForm()"><i class="fas fa-save mr-1"></i> Simpan</button>
+                                </div>
+                            </form>
+                        </div>
+                        @endif
+
+                        @if(strtolower(trim((string) ($tahapan ?? ''))) === 'sidang doktor')
+                        @php
+                            $pubDoktorItems = \App\Http\Controllers\Sidang\PenilaianController::getPublikasiDoktorItems();
+                        @endphp
+                        {{-- FORM PUBLIKASI DAN CAPAIAN AKADEMIK SIDANG DOKTOR (INLINE) --}}
+                        <div id="publikasiCapaianDoktorForm" style="display: none;">
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div style="font-size: 14px; font-weight: bold;">
+                                    Publikasi dan capaian akademik
+                                </div>
+                            </div>
+                            <form id="publikasiCapaianDoktorFormForm" onsubmit="event.preventDefault(); savePublikasiCapaianDoktorForm()">
+                                @csrf
+                                <input type="hidden" name="id_judul" value="{{ $idJudul }}">
+                                <input type="hidden" name="tahapan_sidang" value="{{ $tahapan }}">
+                                <div class="table-responsive">
+                                    <table class="table table-bordered table-sm mb-3 w-100" style="width: 100%;">
+                                        <thead style="background-color: #6998d3; color: white;">
+                                            <tr>
+                                                <th style="width: 60px;" class="text-center">No</th>
+                                                <th>Publikasi</th>
+                                                <th style="width: 120px;" class="text-center">Ceklist</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach($pubDoktorItems as $idx => $pItem)
+                                            <tr>
+                                                <td class="text-center align-middle">{{ $idx + 1 }}</td>
+                                                <td class="align-middle">{{ $pItem['label'] }}</td>
+                                                <td class="text-center align-middle">
+                                                    <input type="checkbox" class="pub-doktor-cb" data-key="{{ $pItem['key'] }}" value="y" style="transform: scale(1.2);">
+                                                </td>
+                                            </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="mt-2 mb-3" style="max-width: 560px;">
+                                    <div class="form-group row mb-2 align-items-center">
+                                        <label for="sd_ip" class="col-sm-7 col-form-label font-weight-bold" style="font-size: 13px;">Indeks prestasi kumulatif (IP)</label>
+                                        <div class="col-sm-5">
+                                            <input type="number" step="0.01" min="0" max="4" class="form-control form-control-sm border-dark rounded-0" id="sd_ip" placeholder="0.00 - 4.00" oninput="validateSdIpField()">
+                                            <small id="sd_ip_warning" class="text-danger font-weight-bold mt-1" style="display: none; font-size: 11px;">IP tidak boleh lebih dari 4.00 (rentang 0.00 - 4.00).</small>
+                                        </div>
+                                    </div>
+                                    <div class="form-group row mb-2 align-items-center">
+                                        <label for="sd_jurnal_bereputasi" class="col-sm-7 col-form-label font-weight-bold" style="font-size: 13px;">Jumlah publikasi ilmiah (jurnal bereputasi)</label>
+                                        <div class="col-sm-5">
+                                            <input type="number" step="1" min="0" class="form-control form-control-sm border-dark rounded-0" id="sd_jurnal_bereputasi" placeholder="0">
+                                        </div>
+                                    </div>
+                                    <div class="form-group row mb-2 align-items-center">
+                                        <label for="sd_selain_jurnal" class="col-sm-7 col-form-label font-weight-bold" style="font-size: 13px;">Jumlah publikasi ilmiah (selain jurnal bereputasi)</label>
+                                        <div class="col-sm-5">
+                                            <input type="number" step="1" min="0" class="form-control form-control-sm border-dark rounded-0" id="sd_selain_jurnal" placeholder="0">
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="mt-2 d-flex justify-content-end align-items-center" style="gap: 10px;">
+                                    <button type="button" class="btn btn-danger px-4 py-1" style="font-size: 14px; border-radius: 4px;" onclick="closePublikasiCapaianDoktorForm()">Batal</button>
+                                    <button type="button" class="btn btn-dark px-4 py-1" style="font-size: 14px; border-radius: 4px;" onclick="savePublikasiCapaianDoktorForm()"><i class="fas fa-save mr-1"></i> Simpan</button>
                                 </div>
                             </form>
                         </div>

@@ -37,6 +37,8 @@ Route::prefix('sidang')->name('sidang.')->middleware(['auth.dummy'])->group(func
         Route::post('publikasi', [\App\Http\Controllers\Sidang\PenilaianController::class, 'storePublikasi'])->name('publikasi.store');
         Route::get('luaran-penelitian', [\App\Http\Controllers\Sidang\PenilaianController::class, 'getLuaranPenelitian'])->name('luaran-penelitian.get');
         Route::post('luaran-penelitian', [\App\Http\Controllers\Sidang\PenilaianController::class, 'storeLuaranPenelitian'])->name('luaran-penelitian.store');
+        Route::get('publikasi-capaian-doktor', [\App\Http\Controllers\Sidang\PenilaianController::class, 'getPublikasiCapaianDoktor'])->name('publikasi-capaian-doktor.get');
+        Route::post('publikasi-capaian-doktor', [\App\Http\Controllers\Sidang\PenilaianController::class, 'storePublikasiCapaianDoktor'])->name('publikasi-capaian-doktor.store');
         Route::post('tim-sidang', [\App\Http\Controllers\MahasiswaController::class, 'storeTimSidang'])->name('tim-sidang.store');
         Route::post('sk', [\App\Http\Controllers\MahasiswaController::class, 'storeSk'])->name('sk.store');
         Route::get('sk/next/{tahapan}', [\App\Http\Controllers\MahasiswaController::class, 'getNextSkNumber'])->name('sk.next');

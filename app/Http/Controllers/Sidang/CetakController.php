@@ -4168,10 +4168,19 @@ class CetakController extends Controller
             $validBoth = array_values(array_filter([$r3061, $r3071], fn ($v) => $v !== null));
             $rTotal = !empty($validBoth) ? (array_sum($validBoth) / count($validBoth)) : null;
 
-            $q1 = (int) ($ajuan->JML_JURNAL_Q1 ?? 0);
+            $pubDoktorRows = DB::table('t_publikasi')
+                ->where('ID_AJUAN_SIDANG', $ajuan->id)
+                ->where('STATUS', 'y')
+                ->get();
+            $nilaiPub = (float) ($pubDoktorRows->max('KEMAJUAN') ?? 0);
+            if ($nilaiPub <= 0) {
+                $q1 = (int) ($ajuan->JML_JURNAL_Q1 ?? 0);
+                $br1Tmp = (int) ($ajuan->JML_JURNAL_BEREPUTASI1 ?? 0);
+                $br2Tmp = (int) ($ajuan->JML_JURNAL_BEREPUTASI2 ?? 0);
+                $nilaiPub = $q1 > 0 ? 0.4 : ($br1Tmp > 0 ? 0.3 : ($br2Tmp > 0 ? 0.2 : 0.0));
+            }
             $br1 = (int) ($ajuan->JML_JURNAL_BEREPUTASI1 ?? 0);
             $br2 = (int) ($ajuan->JML_JURNAL_BEREPUTASI2 ?? 0);
-            $nilaiPub = $q1 > 0 ? 0.4 : ($br1 > 0 ? 0.3 : ($br2 > 0 ? 0.2 : 0.0));
             $nilaiAkhir = $rTotal !== null ? (($rTotal * 0.9) + $nilaiPub) : null;
             $nilaiHuruf = trim((string) ($ajuan->NILAI_HURUF ?? ''));
             if ($nilaiHuruf === '' && $nilaiAkhir !== null) {
@@ -4201,7 +4210,7 @@ class CetakController extends Controller
             $tp->setValue('nilai_akhir',         $nilaiAkhir !== null ? number_format($nilaiAkhir, 2) : '-');
             $tp->setValue('nilai_huruf',         $nilaiHuruf !== '' ? $nilaiHuruf : '-');
             $tp->setValue('ip',                  $ajuan->IP !== null ? (string) $ajuan->IP : '-');
-            $tp->setValue('jurnal_bereputasi',   (string) ($q1 + $br1));
+            $tp->setValue('jurnal_bereputasi',   (string) $br1);
             $tp->setValue('selain_jurnal',       (string) $br2);
             $tp->setValue('nama_penguji_i',      $pengujis->get(0)?->NAMA ?? '-');
             $tp->setValue('nama_penguji_ii',     $pengujis->get(1)?->NAMA ?? '-');

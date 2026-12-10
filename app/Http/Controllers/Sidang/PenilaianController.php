@@ -1446,4 +1446,121 @@ class PenilaianController extends Controller
 
         return response()->json(['success' => true, 'message' => 'Data luaran penelitian berhasil disimpan']);
     }
+
+    /**
+     * Daftar item Publikasi Peringkat Q1-Q4 beserta nilai KEMAJUAN otomatis untuk S3 PER 43 Sidang Doktor.
+     */
+    public static function getPublikasiDoktorItems(): array
+    {
+        return [
+            ['key' => 'q1', 'label' => 'publikasi pada jurnal peringkat Q1', 'kemajuan' => 0.4],
+            ['key' => 'q2', 'label' => 'publikasi pada jurnal peringkat Q2', 'kemajuan' => 0.3],
+            ['key' => 'q3', 'label' => 'publikasi pada jurnal peringkat Q3', 'kemajuan' => 0.2],
+            ['key' => 'q4', 'label' => 'publikasi pada jurnal peringkat Q4', 'kemajuan' => 0.1],
+        ];
+    }
+
+    /**
+     * GET /sidang/publikasi-capaian-doktor?id_judul=&tahapan_sidang=
+     */
+    public function getPublikasiCapaianDoktor(Request $request)
+    {
+        $idJudul = $request->input('id_judul');
+        $tahapan = (string) $request->input('tahapan_sidang', 'Sidang Doktor');
+
+        $ajuan = TAjuanSidang::where('ID_JUDUL', $idJudul)
+            ->whereRaw('LOWER(TRIM(TAHAPAN_SIDANG)) = ?', [strtolower(trim($tahapan))])
+            ->latest('id')->first();
+
+        $existing = collect();
+        if ($ajuan) {
+            $existing = DB::table('t_publikasi')
+                ->where('ID_AJUAN_SIDANG', $ajuan->id)
+                ->get()
+                ->keyBy('PUBLIKASI');
+        }
+
+        $items = [];
+        foreach (self::getPublikasiDoktorItems() as $item) {
+            $row = $existing->get($item['label']);
+            $items[] = [
+                'key'      => $item['key'],
+                'label'    => $item['label'],
+                'kemajuan' => $item['kemajuan'],
+                'status'   => $row ? ($row->STATUS ?? 't') : 't',
+            ];
+        }
+
+        return response()->json([
+            'items'                   => $items,
+            'ip'                      => $ajuan?->IP ?? '',
+            'jml_jurnal_bereputasi1'  => $ajuan?->JML_JURNAL_BEREPUTASI1 ?? '',
+            'jml_jurnal_bereputasi2'  => $ajuan?->JML_JURNAL_BEREPUTASI2 ?? '',
+        ]);
+    }
+
+    /**
+     * POST /sidang/publikasi-capaian-doktor
+     * Upsert Q1-Q4 ke t_publikasi (dengan KEMAJUAN otomatis 0.4/0.3/0.2/0.1)
+     * dan update IP, JML_JURNAL_BEREPUTASI1, JML_JURNAL_BEREPUTASI2 di t_ajuan_sidang.
+     */
+    public function storePublikasiCapaianDoktor(Request $request)
+    {
+        abort_unless(
+            in_array(session('auth_user.role'), ['TU Prodi', 'Admin', 'Pembimbing', 'Penguji', 'Ketua Sidang'], true),
+            403
+        );
+
+        $request->validate([
+            'id_judul'               => 'required',
+            'tahapan_sidang'         => 'required|string',
+            'ip'                     => 'nullable|numeric|min:0|max:4',
+            'jml_jurnal_bereputasi1' => 'nullable|integer|min:0',
+            'jml_jurnal_bereputasi2' => 'nullable|integer|min:0',
+        ]);
+
+        $idJudul = $request->input('id_judul');
+        $tahapan = (string) $request->input('tahapan_sidang', 'Sidang Doktor');
+
+        $ajuan = TAjuanSidang::where('ID_JUDUL', $idJudul)
+            ->whereRaw('LOWER(TRIM(TAHAPAN_SIDANG)) = ?', [strtolower(trim($tahapan))])
+            ->latest('id')->first();
+
+        if (!$ajuan) {
+            return response()->json(['success' => false, 'message' => 'Data ajuan sidang tidak ditemukan.'], 404);
+        }
+
+        $payloadByKey = collect($request->input('items', []))->keyBy('key');
+        $today = now()->toDateString();
+
+        foreach (self::getPublikasiDoktorItems() as $item) {
+            $entry    = $payloadByKey->get($item['key'], []);
+            $status   = (($entry['status'] ?? 't') === 'y') ? 'y' : 't';
+            $kemajuan = $status === 'y' ? $item['kemajuan'] : 0;
+
+            DB::table('t_publikasi')->updateOrInsert(
+                [
+                    'ID_AJUAN_SIDANG' => $ajuan->id,
+                    'PUBLIKASI'       => $item['label'],
+                ],
+                [
+                    'STATUS'     => $status,
+                    'KEMAJUAN'   => $kemajuan,
+                    'TGL_UPDATE' => $today,
+                    'TGL_CREATE' => DB::raw("IFNULL(TGL_CREATE, '{$today}')"),
+                ]
+            );
+        }
+
+        DB::table('t_ajuan_sidang')
+            ->where('id', $ajuan->id)
+            ->update([
+                'IP'                     => $request->filled('ip') ? $request->input('ip') : null,
+                'JML_JURNAL_BEREPUTASI1' => $request->filled('jml_jurnal_bereputasi1') ? (int) $request->input('jml_jurnal_bereputasi1') : null,
+                'JML_JURNAL_BEREPUTASI2' => $request->filled('jml_jurnal_bereputasi2') ? (int) $request->input('jml_jurnal_bereputasi2') : null,
+                'TGL_UPDATE'             => $today,
+            ]);
+
+        return response()->json(['success' => true, 'message' => 'Publikasi dan capaian akademik berhasil disimpan']);
+    }
 }

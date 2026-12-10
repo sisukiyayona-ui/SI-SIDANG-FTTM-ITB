@@ -157,9 +157,9 @@
                     <div class="form-group mb-0">
                         <label for="jenisCetakBaSidangDoktorSelect">Jenis Berita Acara</label>
                         <select id="jenisCetakBaSidangDoktorSelect" class="form-control">
-                            <option value="ba_penelaahan">306.2 BA PENILAIAN PENELAAHAN DISERTASI</option>
-                            <option value="ba_sidang">307.2 BA SIDANG DOKTOR</option>
-                            <option value="ba_rekap">307.3 BA REKAPITULASI PENILAIAN</option>
+                            <option value="ba_penelaahan">BA PENELAAHAN</option>
+                            <option value="ba_sidang">BA SIDANG</option>
+                            <option value="ba_rekap">BA REKAPITULASI</option>
                         </select>
                     </div>
                 </div>

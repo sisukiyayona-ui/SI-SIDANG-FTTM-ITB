@@ -2629,6 +2629,119 @@ async function saveLuaranPenelitianForm() {
     }
 }
 
+function openPublikasiCapaianDoktorForm() {
+    var main = document.getElementById('penilaianMainTahap2');
+    var form = document.getElementById('publikasiCapaianDoktorForm');
+    if (main) main.style.display = 'none';
+    if (form) form.style.display = 'block';
+    loadPublikasiCapaianDoktorForm();
+}
+
+function closePublikasiCapaianDoktorForm() {
+    var main = document.getElementById('penilaianMainTahap2');
+    var form = document.getElementById('publikasiCapaianDoktorForm');
+    if (form) form.style.display = 'none';
+    if (main) main.style.display = 'block';
+}
+
+async function loadPublikasiCapaianDoktorForm() {
+    var form = document.getElementById('publikasiCapaianDoktorFormForm');
+    if (!form) return;
+    var idJudul = form.querySelector('[name="id_judul"]').value;
+    var tahapan = form.querySelector('[name="tahapan_sidang"]').value;
+    try {
+        const res = await fetch('/sidang/publikasi-capaian-doktor?id_judul=' + encodeURIComponent(idJudul) + '&tahapan_sidang=' + encodeURIComponent(tahapan), {
+            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        const data = await res.json();
+        (data.items || []).forEach(function(item) {
+            var cb = form.querySelector('.pub-doktor-cb[data-key="' + item.key + '"]');
+            if (cb) cb.checked = (item.status === 'y');
+        });
+        var ipEl = document.getElementById('sd_ip');
+        var br1El = document.getElementById('sd_jurnal_bereputasi');
+        var br2El = document.getElementById('sd_selain_jurnal');
+        if (ipEl) ipEl.value = (data.ip !== null && data.ip !== undefined) ? data.ip : '';
+        if (br1El) br1El.value = (data.jml_jurnal_bereputasi1 !== null && data.jml_jurnal_bereputasi1 !== undefined) ? data.jml_jurnal_bereputasi1 : '';
+        if (br2El) br2El.value = (data.jml_jurnal_bereputasi2 !== null && data.jml_jurnal_bereputasi2 !== undefined) ? data.jml_jurnal_bereputasi2 : '';
+    } catch (e) {
+        showToast('Gagal memuat data publikasi dan capaian akademik', 'error');
+    }
+}
+
+function validateSdIpField() {
+    var ipEl = document.getElementById('sd_ip');
+    var warnEl = document.getElementById('sd_ip_warning');
+    if (!ipEl) return true;
+    var raw = String(ipEl.value || '').trim().replace(',', '.');
+    if (raw === '') {
+        if (warnEl) warnEl.style.display = 'none';
+        ipEl.classList.remove('is-invalid');
+        return true;
+    }
+    var num = parseFloat(raw);
+    if (isNaN(num) || num < 0 || num > 4) {
+        if (warnEl) warnEl.style.display = 'block';
+        ipEl.classList.add('is-invalid');
+        return false;
+    }
+    if (warnEl) warnEl.style.display = 'none';
+    ipEl.classList.remove('is-invalid');
+    return true;
+}
+
+async function savePublikasiCapaianDoktorForm() {
+    var form = document.getElementById('publikasiCapaianDoktorFormForm');
+    if (!form) return;
+    if (!validateSdIpField()) {
+        showToast('Indeks prestasi kumulatif (IP) tidak boleh lebih dari 4.00 (rentang 0.00 - 4.00).', 'error');
+        var ipFocus = document.getElementById('sd_ip');
+        if (ipFocus) ipFocus.focus();
+        return;
+    }
+    var idJudul = form.querySelector('[name="id_judul"]').value;
+    var tahapan = form.querySelector('[name="tahapan_sidang"]').value;
+    var items = [];
+    form.querySelectorAll('.pub-doktor-cb').forEach(function(cb) {
+        items.push({
+            key: cb.getAttribute('data-key'),
+            status: cb.checked ? 'y' : 't'
+        });
+    });
+
+    var ipVal = document.getElementById('sd_ip') ? document.getElementById('sd_ip').value : '';
+    var br1Val = document.getElementById('sd_jurnal_bereputasi') ? document.getElementById('sd_jurnal_bereputasi').value : '';
+    var br2Val = document.getElementById('sd_selain_jurnal') ? document.getElementById('sd_selain_jurnal').value : '';
+
+    try {
+        const res = await fetch('/sidang/publikasi-capaian-doktor', {
+            method: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': (window.TahapConfig.csrfToken || ''),
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({
+                id_judul: idJudul,
+                tahapan_sidang: tahapan,
+                items: items,
+                ip: ipVal !== '' ? ipVal : null,
+                jml_jurnal_bereputasi1: br1Val !== '' ? br1Val : null,
+                jml_jurnal_bereputasi2: br2Val !== '' ? br2Val : null
+            })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+            showToast(data.message || 'Gagal menyimpan publikasi dan capaian akademik', 'error');
+            return;
+        }
+        showToast(data.message || 'Publikasi dan capaian akademik berhasil disimpan', 'success');
+        closePublikasiCapaianDoktorForm();
+    } catch (e) {
+        showToast('Error: ' + e, 'error');
+    }
+}
+
     function submitJadwalTahap2(event) {
     event.preventDefault();
     event.stopPropagation();
