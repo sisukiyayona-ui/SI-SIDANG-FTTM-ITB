@@ -839,6 +839,9 @@
                                         @elseif($strataView === 'S1' || in_array(strtolower($tahapan), ['tahap iii', 'tahap iv', 'sk i', 'sk ii', 'sk iii', 'sk iv', 'ts1', 'ts2', 'tesis i', 'tesis ii']))
                                             <option value="lulus" {{ (isset($ajuan) && strtolower($ajuan->status_lulus ?? '') === 'lulus') ? 'selected' : '' }}>{{ $strataView === 'S1' ? 'LULUS' : 'Lulus' }}</option>
                                             <option value="tidak lulus" {{ (isset($ajuan) && strtolower($ajuan->status_lulus ?? '') === 'tidak lulus') ? 'selected' : '' }}>{{ $strataView === 'S1' ? 'TIDAK LULUS' : 'Tidak Lulus' }}</option>
+                                        @elseif(in_array(strtolower(trim((string) $tahapan)), ['penelitian i', 'penelitian ii', 'penelitian iii', 'penelitian iv'], true))
+                                            <option value="Lulus/Pass" {{ (isset($ajuan) && in_array(strtolower(trim((string) ($ajuan->status_lulus ?? ''))), ['lulus/pass', 'lulus'], true)) ? 'selected' : '' }}>Lulus/Pass</option>
+                                            <option value="Belum Lulus/Fail" {{ (isset($ajuan) && in_array(strtolower(trim((string) ($ajuan->status_lulus ?? ''))), ['belum lulus/fail', 'belum lulus', 'tidak lulus'], true)) ? 'selected' : '' }}>Belum Lulus/Fail</option>
                                         @else
                                             <option value="Layak tanpa perbaikan" {{ (isset($ajuan) && $ajuan->status_lulus === 'Layak tanpa perbaikan') ? 'selected' : '' }}>1. Layak tanpa perbaikan</option>
                                             <option value="Layak dengan perbaikan minor tanpa harus dibaca kembali" {{ (isset($ajuan) && $ajuan->status_lulus === 'Layak dengan perbaikan minor tanpa harus dibaca kembali') ? 'selected' : '' }}>2. Layak dengan perbaikan minor tanpa harus dibaca kembali</option>

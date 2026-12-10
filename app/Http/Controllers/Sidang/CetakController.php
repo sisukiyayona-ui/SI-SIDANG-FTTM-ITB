@@ -624,8 +624,10 @@ class CetakController extends Controller
                 $kaprodiPen = null;
                 if (!empty($ajuan->ID_PRODI)) {
                     $kaprodiUserIdPen = DB::table('t_user_prodi')
-                        ->where('ID_PRODI', $ajuan->ID_PRODI)
-                        ->value('ID_USER');
+                        ->join('t_user', 't_user_prodi.ID_USER', '=', 't_user.id')
+                        ->where('t_user_prodi.ID_PRODI', $ajuan->ID_PRODI)
+                        ->where('t_user.STATUS_KAPRODI', 'y')
+                        ->value('t_user_prodi.ID_USER');
                     if ($kaprodiUserIdPen) {
                         $kaprodiPen = TUser::find($kaprodiUserIdPen);
                     }
@@ -633,10 +635,16 @@ class CetakController extends Controller
                 if (!$kaprodiPen && $kodeProdi) {
                     $kaprodiPen = TUser::where('KODE_PRODI', $kodeProdi)
                         ->where('STATUS_AKTIF', 'AKTIF')
+                        ->where('STATUS_KAPRODI', 'y')
+                        ->first();
+                }
+                if (!$kaprodiPen && $kodeProdi) {
+                    $kaprodiPen = TUser::where('KODE_PRODI', $kodeProdi)
+                        ->where('STATUS_AKTIF', 'AKTIF')
                         ->whereExists(function ($q) {
                             $q->selectRaw('1')->from('t_user_role as ur')
                               ->whereColumn('ur.ID_USER', 't_user.ID')
-                              ->whereIn('ur.ROLE', ['Kaprodi', 'TU Prodi']);
+                              ->where('ur.ROLE', 'Kaprodi');
                         })
                         ->first();
                 }

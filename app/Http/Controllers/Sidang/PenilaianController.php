@@ -26,6 +26,8 @@ class PenilaianController extends Controller
         'Lulus Sidang Magister',
         'Tidak Lulus Sidang Magister',
         'Mengulangi Sidang Magister',
+        'Lulus/Pass',
+        'Belum Lulus/Fail',
     ];
 
     private const STATUS_LULUS_S2 = [
