@@ -28,6 +28,9 @@ class PenilaianController extends Controller
         'Mengulangi Sidang Magister',
         'Lulus/Pass',
         'Belum Lulus/Fail',
+        'Layak dengan perbaikan minor (teknis): tidak perlu ditelaah kembali',
+        'Layak dengan perbaikan major (substansial): perbaikan harus ditelaah kembali',
+        'Tidak layak: perlu ditulis ulang dan diajukan kembali untuk penelaahan',
     ];
 
     private const STATUS_LULUS_S2 = [
@@ -120,6 +123,7 @@ class PenilaianController extends Controller
             'penilaian.*.nilai' => $nilaiRule,
             'penilaian.*.status_lulus' => 'nullable|in:LULUS,TIDAK LULUS',
             'status_lulus' => 'nullable|in:' . implode(',', $allowedStatusLulus),
+            'status_penelaahan' => 'nullable|in:' . implode(',', $allowedStatusLulus),
         ], [
             'penilaian.*.nilai.min' => $nilaiNumericMsg,
             'penilaian.*.nilai.max' => $nilaiNumericMsg,
@@ -264,6 +268,10 @@ class PenilaianController extends Controller
         $noFormInput = trim((string) $request->input('no_form', ''));
         $isForm3012Konfirmasi = strtolower(trim((string) $tahapanSidang)) === 'ujian konfirmasi'
             && str_contains(strtolower($noFormInput), '301.2');
+        $isSidangDoktorPer43 = strtolower(trim((string) $tahapanSidang)) === 'sidang doktor';
+        $isForm3061Doktor = $isSidangDoktorPer43 && str_contains(strtolower($noFormInput), '306.1');
+        $timRecStore = $idTimSidang ? TTimSidang::find($idTimSidang) : null;
+        $isKetuaDipilihStore = $timRecStore && str_contains(strtolower((string) ($timRecStore->STATUS_TIM_SIDANG ?? $timRecStore->status_tim_sidang ?? '')), 'ketua sidang');
 
         // Status kelulusan final S1/S3 disimpan ke t_ajuan_sidang.
         // Khusus S3 PER 43 Ujian Konfirmasi Form 301.2: status kelulusan per penilai
@@ -280,7 +288,7 @@ class PenilaianController extends Controller
                     $q3012->where('NO_FORM', $noFormInput);
                 }
                 $q3012->update(['STATUS_LULUS' => $statusLulus, 'TGL_UPDATE' => now()]);
-            } else {
+            } elseif (!$isSidangDoktorPer43 || $isKetuaDipilihStore) {
                 DB::table('t_ajuan_sidang')
                     ->where('ID_JUDUL', $idJudul)
                     ->where('TAHAPAN_SIDANG', $tahapanSidang)
@@ -289,12 +297,39 @@ class PenilaianController extends Controller
                         'TGL_UPDATE' => now(),
                     ]);
 
-                TPenilaian::where('ID_JUDUL', $idJudul)
+                if (!$isSidangDoktorPer43) {
+                    TPenilaian::where('ID_JUDUL', $idJudul)
+                        ->where('TAHAPAN_SIDANG', $tahapanSidang)
+                        ->where(function ($query) {
+                            $query->whereNull('STATUS_LULUS')->orWhere('STATUS_LULUS', '');
+                        })
+                        ->update(['STATUS_LULUS' => $statusLulus, 'TGL_UPDATE' => now()]);
+                }
+            }
+        }
+
+        // S3 PER 43 Sidang Doktor: Status Penelaahan
+        // - Pembimbing/Penguji di Form 306.1 -> simpan ke t_penilaian.STATUS_LULUS milik penilai & 306.1
+        // - Ketua Sidang -> simpan ke t_ajuan_sidang.STATUS_PENELAAHAN
+        if ($isSidangDoktorPer43 && $request->filled('status_penelaahan')) {
+            $statusPenelaahan = $request->input('status_penelaahan');
+            if ($isForm3061Doktor && !$isKetuaDipilihStore) {
+                $q3061 = TPenilaian::where('ID_JUDUL', $idJudul)
                     ->where('TAHAPAN_SIDANG', $tahapanSidang)
-                    ->where(function ($query) {
-                        $query->whereNull('STATUS_LULUS')->orWhere('STATUS_LULUS', '');
-                    })
-                    ->update(['STATUS_LULUS' => $statusLulus, 'TGL_UPDATE' => now()]);
+                    ->where('ID_TIM_SIDANG', $idTimSidang)
+                    ->where('ID_USER_PENILAI', $penilaiUserId);
+                if ($noFormInput !== '') {
+                    $q3061->where('NO_FORM', $noFormInput);
+                }
+                $q3061->update(['STATUS_LULUS' => $statusPenelaahan, 'TGL_UPDATE' => now()]);
+            } elseif ($isKetuaDipilihStore) {
+                DB::table('t_ajuan_sidang')
+                    ->where('ID_JUDUL', $idJudul)
+                    ->where('TAHAPAN_SIDANG', $tahapanSidang)
+                    ->update([
+                        'STATUS_PENELAAHAN' => $statusPenelaahan,
+                        'TGL_UPDATE' => now(),
+                    ]);
             }
         }
 
@@ -464,6 +499,7 @@ class PenilaianController extends Controller
                 'tahapan_sidang' => 'required|string',
                 'id_tim_sidang' => 'nullable|integer',
                 'status_lulus' => 'nullable|in:' . implode(',', self::STATUS_LULUS_ALLOWED),
+                'status_penelaahan' => 'nullable|in:' . implode(',', self::STATUS_LULUS_ALLOWED),
                 'ip' => 'nullable|numeric|min:0|max:4',
                 'nilai_huruf' => 'nullable|in:A,AB,B,BC,C,CD,D',
                 'nilai_huruf2' => 'nullable|in:A,AB,B,BC,C,CD,D',
@@ -623,8 +659,17 @@ class PenilaianController extends Controller
                 'TGL_UPDATE' => now(),
             ];
             // Untuk S1: status_lulus hanya diupdate ke t_ajuan_sidang, bukan ke t_penilaian.
-            if (!$isS1Strata && $statusLulusFinal) {
+            if (!$isS1Strata && $statusLulusFinal && strtolower(trim((string) $request->tahapan_sidang)) !== 'sidang doktor') {
                 $updatePenilaian['STATUS_LULUS'] = $statusLulusFinal;
+            }
+            if ($request->filled('status_penelaahan') && strtolower(trim((string) $request->tahapan_sidang)) === 'sidang doktor') {
+                DB::table('t_ajuan_sidang')
+                    ->where('ID_JUDUL', $id)
+                    ->where('TAHAPAN_SIDANG', $request->tahapan_sidang)
+                    ->update([
+                        'STATUS_PENELAAHAN' => $request->input('status_penelaahan'),
+                        'TGL_UPDATE' => now(),
+                    ]);
             }
 
             $isTuProdi = ($user['role'] ?? null) === 'TU Prodi';

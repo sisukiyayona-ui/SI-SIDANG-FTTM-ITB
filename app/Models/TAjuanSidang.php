@@ -30,6 +30,7 @@ class TAjuanSidang extends Model
         'IP',
         'NILAI_HURUF',
         'NILAI_HURUF2',
+        'STATUS_PENELAAHAN',
         'NILAI_TERKUNCI',
         'STATUS_SUBMIT',
         'STATUS_AJUKAN_MHS',

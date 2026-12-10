@@ -27,6 +27,8 @@ window.TahapConfig = {
     isProdi125S1: {{ ($isProdi125S1 ?? false) ? 'true' : 'false' }},
     isS1Ta: {{ ($strataView === 'S1' && in_array(strtoupper(trim($tahapan)), ['TA I', 'TA II'], true)) ? 'true' : 'false' }},
     isUjianKonfirmasi: {{ strtolower(trim((string) ($tahapan ?? ''))) === 'ujian konfirmasi' ? 'true' : 'false' }},
+    isSidangDoktorPer43: {{ strtolower(trim((string) ($tahapan ?? ''))) === 'sidang doktor' ? 'true' : 'false' }},
+    ajuanStatusPenelaahan: @json((string) ($ajuan->STATUS_PENELAAHAN ?? $ajuan->status_penelaahan ?? '')),
     konfirmasiDefaultStatusLulus: @json($konfirmasiDefaultStatusLulus ?? ''),
     ajuanStatusLulus: @json(strtolower(trim((string) ($ajuan->STATUS_LULUS ?? $ajuan->status_lulus ?? '')))),
     isKetuaSidangLogin: {{ ($isKetuaSidangTim ?? false) ? 'true' : 'false' }},

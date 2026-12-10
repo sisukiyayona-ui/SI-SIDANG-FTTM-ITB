@@ -415,6 +415,105 @@ class PrepareTemplate extends Command
                 ],
                 'preparePenelitianSignatures' => true,
             ],
+            // === S3 PER 43 2026: Sidang Doktor (Penilaian & Berita Acara) ===
+            [
+                'src' => base_path('template/original/S3/PER-43/Sidang-Doktor/Penilaian/FORM penilaian sidang doktor.docx'),
+                'dst' => base_path('template/web/S3/PER-43/Sidang-Doktor/Penilaian/FORM penilaian sidang doktor TEMPLATE.docx'),
+                'replacements' => [
+                    '(NO FORM)'               => '${no_form}',
+                    '(judul)'                 => '${judul}',
+                    '(nama mhs)'              => '${nama_mhs}',
+                    '(nim)'                   => '${nim}',
+                    '(nama ketua pembimbing)' => '${nama_ketua_pembimbing}',
+                    '(nama pembimbing I)'     => '${nama_pembimbing_i}',
+                    '(nama pembimbing II)'    => '${nama_pembimbing_ii}',
+                    '(parameter penilaian)'   => '${nama_penilaian}',
+                    '(keterangan)'            => '${keterangan}',
+                    '(nilai)'                 => '${nilai}',
+                    '(nilai rata2)'           => '${nilai_rata2}',
+                    '(catatan)'               => '${catatan}',
+                    '(tgl sidang)'            => '${tgl_sidang}',
+                    '(nama penilai)'          => '${nama_penilai}',
+                ],
+            ],
+            [
+                'src' => base_path('template/original/S3/PER-43/Sidang-Doktor/Penilaian/FORM penilaian penelaahan sidang doktor.docx'),
+                'dst' => base_path('template/web/S3/PER-43/Sidang-Doktor/Penilaian/FORM penilaian penelaahan sidang doktor TEMPLATE.docx'),
+                'replacements' => [
+                    '(NO FORM)'               => '${no_form}',
+                    '(judul)'                 => '${judul}',
+                    '(nama mhs)'              => '${nama_mhs}',
+                    '(nim)'                   => '${nim}',
+                    '(nama ketua pembimbing)' => '${nama_ketua_pembimbing}',
+                    '(nama pembimbing I)'     => '${nama_pembimbing_i}',
+                    '(nama pembimbing II)'    => '${nama_pembimbing_ii}',
+                    '(keterangan)'            => '${keterangan}',
+                    '(nilai)'                 => '${nilai}',
+                    '(nilai rata2)'           => '${nilai_rata2}',
+                    '(catatan)'               => '${catatan}',
+                    '(status penelaahan, status lulus dati table t penilaian)' => '${status_penelaahan}',
+                    '(tgl sidang)'            => '${tgl_sidang}',
+                    '(ttd)'                   => '${signature}',
+                    '(nama penilai)'          => '${nama_penilai}',
+                ],
+                'prepareSidangDoktorMode' => 'penelaahan_form',
+            ],
+            [
+                'src' => base_path('template/original/S3/PER-43/Sidang-Doktor/BA/FORM BA sidang doktor.docx'),
+                'dst' => base_path('template/web/S3/PER-43/Sidang-Doktor/BA/FORM BA sidang doktor TEMPLATE.docx'),
+                'replacements' => [
+                    '(NO FORM)'          => '${no_form}',
+                    '(nama mhs)'         => '${nama_mhs}',
+                    '(nim)'              => '${nim}',
+                    '(judul)'            => '${judul}',
+                    '(tgl sidang)'       => '${tgl_sidang}',
+                    '(waktu)'            => '${waktu}',
+                    '(nilai rata2)'      => '${nilai_rata2}',
+                    '(nama ketua sidang)' => '${nama_ketua_sidang}',
+                    '(nip)'              => '${nip_ketua_sidang}',
+                ],
+            ],
+            [
+                'src' => base_path('template/original/S3/PER-43/Sidang-Doktor/BA/BA penelaahan sidang doktor.docx'),
+                'dst' => base_path('template/web/S3/PER-43/Sidang-Doktor/BA/BA penelaahan sidang doktor TEMPLATE.docx'),
+                'replacements' => [
+                    '(judul)'                 => '${judul}',
+                    '(nama mhs)'              => '${nama_mhs}',
+                    '(nim)'                   => '${nim}',
+                    '(nama ketua pembimbing)' => '${nama_ketua_pembimbing}',
+                    '(nama pembimbing I)'     => '${nama_pembimbing_i}',
+                    '(nama pembimbing II)'    => '${nama_pembimbing_ii}',
+                    '(nilai rata2 dari semua penilai)' => '${nilai_rata2_semua}',
+                    '(nilai rata2)'           => '${nilai_rata2}',
+                    '(status penelaahan dari t ajuan sidang)' => '${status_penelaahan}',
+                    '(ttd)'                   => '${ttd_ketua_pembimbing}',
+                    '(nip)'                   => '${nip_ketua_pembimbing}',
+                ],
+            ],
+            [
+                'src' => base_path('template/original/S3/PER-43/Sidang-Doktor/BA/BA rekapitulasi sidang.docx'),
+                'dst' => base_path('template/web/S3/PER-43/Sidang-Doktor/BA/BA rekapitulasi sidang TEMPLATE.docx'),
+                'replacements' => [
+                    '(nilai rata2 306.1)'          => '${nilai_rata2_306_1}',
+                    '(nilai rata2 306.2)'          => '${nilai_rata2_307_1}',
+                    '(nilai rata2 total)'          => '${nilai_rata2_total}',
+                    '(jml nilai publikasi)'        => '${jml_nilai_publikasi}',
+                    '(nilai akhir)'                => '${nilai_akhir}',
+                    '(nilai huruf dari nilai akhir)' => '${nilai_huruf}',
+                    '(IP)'                         => '${ip}',
+                    '(jurnal bereputasi)'          => '${jurnal_bereputasi}',
+                    '(selain jurnal) bereputasi)'  => '${selain_jurnal}',
+                    '(selain jurnal)'              => '${selain_jurnal}',
+                    '(nama ketua pembimbing)'      => '${nama_ketua_pembimbing}',
+                    '(nama pembimbing I)'          => '${nama_pembimbing_i}',
+                    '(nama pembimbing II)'         => '${nama_pembimbing_ii}',
+                    '(nama penguji III)'           => '${nama_penguji_iii}',
+                    '(nama kaprodi)'               => '${nama_kaprodi}',
+                    '(tgl sidang)'                 => '${tgl_sidang}',
+                    '(nama ketua sidang)'          => '${nama_ketua_sidang}',
+                ],
+                'prepareSidangDoktorMode' => 'rekapitulasi_ba',
+            ],
             [
                 'src' => base_path('template/original/Umum/Surat/surat Kesediaan Tim Penelaah Proposal.docx'),
                 'dst' => base_path('template/web/Umum/Surat/surat Kesediaan Tim Penelaah Proposal TEMPLATE.docx'),
@@ -1737,6 +1836,9 @@ class PrepareTemplate extends Command
             if (!empty($template['preparePenelitianSignatures'])) {
                 $xml = $this->preparePenelitianSignatures($xml);
             }
+            if (!empty($template['prepareSidangDoktorMode'])) {
+                $xml = $this->prepareSidangDoktorPer43($xml, (string) $template['prepareSidangDoktorMode']);
+            }
 
             // Proses juga file header dan footer jika memuat placeholder (alamat, tlp, email, dsb)
             for ($i = 0; $i < $zip->numFiles; $i++) {
@@ -2985,6 +3087,84 @@ class PrepareTemplate extends Command
                     }
                 }
             }
+        }
+
+        return $dom->saveXML() ?: $xml;
+    }
+
+    /**
+     * Penyesuaian placeholder berurutan untuk template S3 PER 43 Sidang Doktor:
+     * - penelaahan_form: 2 (parameter penilaian) pertama -> ${nama_penilaian_text}, 5 sisanya -> ${nama_penilaian}
+     * - rekapitulasi_ba: 2 (nama penguji I) -> ${nama_penguji_i} & ${nama_penguji_ii},
+     *   8 (ttd) -> 6 tim + kaprodi + ketua sidang, 2 (nip) -> ${nip_kaprodi} & ${nip_ketua_sidang}.
+     */
+    private function prepareSidangDoktorPer43(string $xml, string $mode): string
+    {
+        $dom = new \DOMDocument();
+        $dom->preserveWhiteSpace = true;
+        $dom->formatOutput = false;
+        if (!@$dom->loadXML($xml)) {
+            return $xml;
+        }
+        $xp = new \DOMXPath($dom);
+        $xp->registerNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main');
+
+        $replaceTokenSeq = function (string $needle, array $tokens) use ($xp): void {
+            $idx = 0;
+            foreach ($xp->query('//w:p') as $pNode) {
+                if ($idx >= count($tokens)) {
+                    break;
+                }
+                $tNodes = $xp->query('.//w:t', $pNode);
+                $full = '';
+                foreach ($tNodes as $tNode) {
+                    $full .= $tNode->textContent;
+                }
+                if (!str_contains($full, $needle)) {
+                    continue;
+                }
+                $replaced = str_replace($needle, $tokens[$idx++], $full);
+                $first = true;
+                foreach ($tNodes as $tNode) {
+                    if ($first) {
+                        $tNode->nodeValue = $replaced;
+                        $first = false;
+                    } else {
+                        $tNode->nodeValue = '';
+                    }
+                }
+            }
+        };
+
+        if ($mode === 'penelaahan_form') {
+            $replaceTokenSeq('(parameter penilaian)', [
+                '${nama_penilaian_text}',
+                '${nama_penilaian_text}',
+                '${nama_penilaian}',
+                '${nama_penilaian}',
+                '${nama_penilaian}',
+                '${nama_penilaian}',
+                '${nama_penilaian}',
+            ]);
+        } elseif ($mode === 'rekapitulasi_ba') {
+            $replaceTokenSeq('(nama penguji I)', [
+                '${nama_penguji_i}',
+                '${nama_penguji_ii}',
+            ]);
+            $replaceTokenSeq('(ttd)', [
+                '${ttd_ketua_pembimbing}',
+                '${ttd_pembimbing_i}',
+                '${ttd_pembimbing_ii}',
+                '${ttd_penguji_i}',
+                '${ttd_penguji_ii}',
+                '${ttd_penguji_iii}',
+                '${ttd_kaprodi}',
+                '${ttd_ketua_sidang}',
+            ]);
+            $replaceTokenSeq('(nip)', [
+                '${nip_kaprodi}',
+                '${nip_ketua_sidang}',
+            ]);
         }
 
         return $dom->saveXML() ?: $xml;

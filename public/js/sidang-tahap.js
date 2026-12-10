@@ -2,7 +2,7 @@ var persyaratanFiles = {};
 var isNilaiTerkunci = false, isNilaiTerkunciUi = false, isDataTerkunci = false, isTUPandi = false;
 var isLockGateActive = false, KELENGKAPAN_NILAI = {}, PESAN_KELENGKAPAN = '', isKppsGateBlocking = false;
 var isFsViewOnlyS2 = false, isS1 = false, isS2 = false, isS2ScoreReadOnly = false, kodeProdi = null;
-var isProdi123 = false, isProdi121 = false, isProdi226 = false, isProdi124 = false, isProdi125 = false, isProdi125S1 = false, isS1Ta = false, isUjianKonfirmasi = false;
+var isProdi123 = false, isProdi121 = false, isProdi226 = false, isProdi124 = false, isProdi125 = false, isProdi125S1 = false, isS1Ta = false, isUjianKonfirmasi = false, isSidangDoktorPer43 = false;
 var isKetuaSidangLogin = false, PESAN_KPPS_GATE = '', _allAjuanData = [];
 
 window.__syncTahapConfig = function () {
@@ -29,6 +29,7 @@ window.__syncTahapConfig = function () {
     isProdi125S1 = !!C.isProdi125S1;
     isS1Ta = !!C.isS1Ta;
     isUjianKonfirmasi = !!C.isUjianKonfirmasi;
+    isSidangDoktorPer43 = !!C.isSidangDoktorPer43;
     isKetuaSidangLogin = !!C.isKetuaSidangLogin;
     PESAN_KPPS_GATE = C.pesanKppsGate || '';
     _allAjuanData = C.allAjuanJson || [];
@@ -464,6 +465,10 @@ function submitPenilaian(event) {
     if (stPemEl && stPemEl.tagName === 'SELECT' && !stPemEl.disabled && stPemEl.value) {
         data.status_lulus = stPemEl.value;
     }
+    var stPenPemEl = document.getElementById('statusPenelaahanPembimbing');
+    if (stPenPemEl && stPenPemEl.tagName === 'SELECT' && !stPenPemEl.disabled && stPenPemEl.value) {
+        data.status_penelaahan = stPenPemEl.value;
+    }
     setSavePenilaianLoading(btn, true);
     fetch('/sidang/penilaian', {
         method: 'POST',
@@ -558,6 +563,21 @@ function filterPenilaianTahap2() {
             stTahap2El.dataset.konf3012Saved = savedSt3012;
         }
     }
+    if (isSidangDoktorPer43 && /306\.1/i.test(String(noForm || ''))) {
+        var stPen2El = document.getElementById('statusPenelaahanTahap2');
+        if (stPen2El && stPen2El.tagName === 'SELECT') {
+            var savedSt3061 = '';
+            dataRows.forEach(function(r) {
+                if (savedSt3061) return;
+                if (r.style.display === 'none') return;
+                var rowSt = String(r.getAttribute('data-status-lulus-row') || '').trim();
+                if (rowSt) {
+                    savedSt3061 = rowSt;
+                }
+            });
+            stPen2El.dataset.sd3061Saved = savedSt3061;
+        }
+    }
     toggleLockButton('penilaianTahap2Body', 'lockNilaiTahap2Btn');
         return;
     }
@@ -646,6 +666,21 @@ function filterPenilaianTahap2() {
                 }
             });
             stTahap2El.dataset.konf3012Saved = savedSt3012;
+        }
+    }
+    if (isSidangDoktorPer43 && /306\.1/i.test(String(noForm || ''))) {
+        var stPen2El = document.getElementById('statusPenelaahanTahap2');
+        if (stPen2El && stPen2El.tagName === 'SELECT') {
+            var savedSt3061 = '';
+            dataRows.forEach(function(r) {
+                if (savedSt3061) return;
+                if (r.style.display === 'none') return;
+                var rowSt = String(r.getAttribute('data-status-lulus-row') || '').trim();
+                if (rowSt) {
+                    savedSt3061 = rowSt;
+                }
+            });
+            stPen2El.dataset.sd3061Saved = savedSt3061;
         }
     }
     toggleLockButton('penilaianTahap2Body', 'lockNilaiTahap2Btn');
@@ -1894,6 +1929,46 @@ function syncStatusKelulusanForPenilai(statusLulusId, isKetuaDipilih) {
         } else {
             bolehEdit = isKetuaDipilih;
         }
+    } else if (isSidangDoktorPer43) {
+        var formSelElSd = document.getElementById(formSelectIdForStatus(statusLulusId));
+        var noFormValSd = formSelElSd ? String(formSelElSd.value || '') : '';
+        var isForm3061 = /306\.1/i.test(noFormValSd);
+        var mapBtnSd = {
+            statusLulusDisplay: 'lockNilaiBtn',
+            statusLulusTahap2: 'lockNilaiTahap2Btn',
+            statusLulusPembimbing: 'lockNilaiPembimbingBtn'
+        };
+        var penElSd = selectPenilaiEl(mapBtnSd[statusLulusId] || '');
+        var hasPenilaiSd = !penElSd || !!String(penElSd.value || '').trim();
+
+        // Status Kelulusan (307.1): hanya Ketua Sidang yang aktif memilih LULUS / TIDAK LULUS
+        bolehEdit = hasPenilaiSd && isKetuaDipilih && !isNilaiTerkunciUi && !isFsViewOnlyS2;
+
+        // Status Penelaahan: Ketua Sidang selalu tampil; Pembimbing/Penguji hanya tampil pada Form 306.1
+        var penWrapId = statusLulusId === 'statusLulusPembimbing' ? 'statusPenelaahanPembimbingWrap' : 'statusPenelaahanTahap2Wrap';
+        var penSelId = statusLulusId === 'statusLulusPembimbing' ? 'statusPenelaahanPembimbing' : 'statusPenelaahanTahap2';
+        var penWrap = document.getElementById(penWrapId);
+        var penSel = document.getElementById(penSelId);
+        var showPenelaahan = hasPenilaiSd && (isKetuaDipilih || isForm3061);
+        if (penWrap) {
+            penWrap.style.setProperty('display', showPenelaahan ? 'flex' : 'none', 'important');
+        }
+        if (penSel) {
+            penSel.disabled = !showPenelaahan || isNilaiTerkunciUi || isFsViewOnlyS2;
+            var targetPenVal = isKetuaDipilih
+                ? String((window.TahapConfig && window.TahapConfig.ajuanStatusPenelaahan) || '')
+                : String(penSel.dataset.sd3061Saved || '');
+            var matchedPen = '';
+            if (targetPenVal) {
+                Array.from(penSel.options).forEach(function(opt) {
+                    if (opt.value && opt.value.toLowerCase() === targetPenVal.toLowerCase()) {
+                        matchedPen = opt.value;
+                    }
+                });
+            }
+            penSel.value = matchedPen;
+            if (penSel.selectedIndex < 0) penSel.value = '';
+        }
     } else {
         bolehEdit = isS1
             ? (isKetuaDipilih && !isNilaiTerkunciUi && !isFsViewOnlyS2)
@@ -2108,6 +2183,11 @@ async function lockNilai(tahapan, tbodyId, statusLulusId, btnId) {
             nilai_terkunci: 'y',
             tahapan_sidang: tahapan,
             status_lulus: statusLulusVal,
+            status_penelaahan: (function() {
+                var penSelIdLock = statusLulusId === 'statusLulusPembimbing' ? 'statusPenelaahanPembimbing' : 'statusPenelaahanTahap2';
+                var penElLock = document.getElementById(penSelIdLock);
+                return (penElLock && !penElLock.disabled && penElLock.value) ? penElLock.value : null;
+            })(),
             ip: ip125Val || null,
             nilai_huruf: nilaiHurufVal || null,
             nilai_huruf2: us125Val || null,
@@ -2226,6 +2306,11 @@ async function savePenilaianTahap2() {
         const statusLulus = statusLulusEl && statusLulusEl.tagName === 'SELECT' && !statusLulusEl.disabled ? statusLulusEl.value : '';
         if (statusLulus) {
             body.status_lulus = statusLulus;
+        }
+        const statusPenEl = document.getElementById('statusPenelaahanTahap2');
+        const statusPen = statusPenEl && statusPenEl.tagName === 'SELECT' && !statusPenEl.disabled ? statusPenEl.value : '';
+        if (statusPen) {
+            body.status_penelaahan = statusPen;
         }
 
         setSavePenilaianLoading(btn, true);
@@ -3148,6 +3233,12 @@ function cetakForm() {
         return;
     }
 
+    // S3 PER 43 Sidang Doktor: buka modal pilihan (306.1 PENELAAHAN / 307.1 SIDANG)
+    if (isSidangDoktorPer43 && typeof window.openJenisCetakSidangDoktorModal === 'function') {
+        window.openJenisCetakSidangDoktorModal(noForm);
+        return;
+    }
+
     // Prodi 221 Tesis II: pilih Sidang / Mata Kuliah sebelum cetak penilaian.
     if (String(kodeProdi).trim() === '221'
         && String(tahapan).trim().toLowerCase() === 'tesis ii'
@@ -3176,6 +3267,10 @@ function cetakBeritaAcara() {
     var noForm = document.getElementById('selectedNoFormTahap2').value;
     var isTesisII = String(tahapan).trim().toLowerCase() === 'tesis ii';
     if (!idJudul) { alert('ID Judul tidak ditemukan.'); return; }
+    if (isSidangDoktorPer43 && typeof window.openJenisCetakBaSidangDoktorModal === 'function') {
+        window.openJenisCetakBaSidangDoktorModal();
+        return;
+    }
     if (isS2 && !noForm) { alert('Pilih Form terlebih dahulu.'); return; }
 
     // Prodi 221 Tesis II: pilih Sidang / Mata Kuliah sebelum cetak BA.

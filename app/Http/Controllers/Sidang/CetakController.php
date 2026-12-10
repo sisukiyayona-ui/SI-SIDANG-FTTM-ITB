@@ -421,7 +421,10 @@ class CetakController extends Controller
         $tNormal       = strtolower(trim($tahapan));
         $isSk          = preg_match('/^(?:sk|penelitian)\s+(i{1,3}|iv)$/', $tNormal, $skMatch) === 1;
         $skRomawi      = $isSk ? strtoupper($skMatch[1]) : '';
-        $isSidangDoktor = preg_match('/^tahap\s+iv$/', $tNormal) === 1 || $tNormal === 'sidang doktor';
+        $isSidangDoktor = preg_match('/^tahap\s+iv$/', $tNormal) === 1;
+        $isSidangDoktorPer43 = ($tNormal === 'sidang doktor');
+        $jenisSidangDoktor = strtolower(trim((string) ($request->input('jenis_cetak') ?: $jenisCetak)));
+        $isPenelaahanSidangDoktor = $isSidangDoktorPer43 && ($jenisSidangDoktor === 'penelaahan' || ($jenisSidangDoktor === '' && str_contains(strtolower((string) ($noForm ?? '')), '306.1')));
         $isS1 = strtoupper((string) ($ajuan->STRATA ?? '')) === 'S1';
         $isS2 = strtoupper((string) ($ajuan->STRATA ?? '')) === 'S2';
         $isS1Form = $isS1 && !$isSk && !$isSidangDoktor && in_array(trim((string) $kodeProdi), ['121', '122', '123', '125'], true);
@@ -537,6 +540,10 @@ class CetakController extends Controller
             $templatePath = $isForm3012Konfirmasi
                 ? base_path('template/web/S3/PER-43/Ujian-Konfirmasi/Penilaian/FORM penelaahan ujian konfirmasi TEMPLATE.docx')
                 : base_path('template/web/S3/PER-43/Ujian-Konfirmasi/Penilaian/FORM penilaian ujian konfirmasi TEMPLATE.docx');
+        } elseif ($isSidangDoktorPer43) {
+            $templatePath = $isPenelaahanSidangDoktor
+                ? base_path('template/web/S3/PER-43/Sidang-Doktor/Penilaian/FORM penilaian penelaahan sidang doktor TEMPLATE.docx')
+                : base_path('template/web/S3/PER-43/Sidang-Doktor/Penilaian/FORM penilaian sidang doktor TEMPLATE.docx');
         } elseif ($isPenelitianPer43) {
             $templatePath = base_path("template/web/S3/PER-43/Penelitian/Penilaian/Form penelitian {$penelitianNum} TEMPLATE.docx");
         } else {
@@ -590,6 +597,34 @@ class CetakController extends Controller
             $tp->setValue('nama_penilai',          $penilaiNama);
             $tp->setValue('nip_penilai',           $penilaiNip);
             $tp->setValue('tgl_create_penilaian',  $tglCreate);
+
+            if ($isSidangDoktorPer43) {
+                $noFormSd = $noForm ?: ($isPenelaahanSidangDoktor ? '306.1' : '307.1');
+                if ($isPenelaahanSidangDoktor && !str_contains(strtolower($noFormSd), '306.1')) {
+                    $noFormSd = '306.1';
+                } elseif (!$isPenelaahanSidangDoktor && str_contains(strtolower($noFormSd), '306.1')) {
+                    $noFormSd = '307.1';
+                }
+                $statusPenelaahanRow = trim((string) ($penilaianRows->pluck('STATUS_LULUS')->filter()->first() ?? ''));
+                if ($statusPenelaahanRow === '') {
+                    $statusPenelaahanRow = trim((string) ($ajuan->STATUS_PENELAAHAN ?? $ajuan->status_penelaahan ?? '-'));
+                }
+                $tp->setValue('no_form',           $noFormSd);
+                $tp->setValue('judul',             $namaJudul);
+                $tp->setValue('nilai_rata2',       $rataNilai !== '' ? $rataNilai : '-');
+                $tp->setValue('tgl_sidang',        $tglCreate ?: $tglSidang);
+                $tp->setValue('nama_penilai',      $penilaiNama);
+                $tp->setValue('status_penelaahan', $statusPenelaahanRow !== '' ? $statusPenelaahanRow : '-');
+                if (!$isPenelaahanSidangDoktor) {
+                    $catatanSdList = $penilaianRows->pluck('CATATAN')
+                        ->map(fn ($v) => trim((string) $v))
+                        ->filter()
+                        ->unique()
+                        ->values()
+                        ->toArray();
+                    $tp->setValue('catatan', !empty($catatanSdList) ? implode("\n", $catatanSdList) : '-');
+                }
+            }
 
             if ($isUjianKonfirmasi) {
                 $prodiKonf = \App\Models\TProdi::where('KODE_PRODI', $kodeProdi)->first();
@@ -785,7 +820,9 @@ class CetakController extends Controller
                 $tp->setValue('tgl_sidang',                       $tglSidang);
                 $tp->setValue('ruang_sidang',                     $ajuan->ruang_sidang ?? '');
                 $tp->setValue('nip_penilai',                      $penilaiNip);
-            } elseif ($isSidangDoktor) {
+            } elseif ($isSidangDoktorPer43) {
+            $this->postProcessSidangDoktorPer43Form($docxPath, $penilaianRows->values()->all(), $isPenelaahanSidangDoktor);
+        } elseif ($isSidangDoktor) {
                 $tp->setValue('no_form',      $noForm ?? '');
                 $tp->setValue('judul',        $namaJudul);
                 $tp->setValue('tgl_sidang',   $tglSidang);
@@ -1166,6 +1203,8 @@ class CetakController extends Controller
             // Template form penilaian SK hanya punya SATU ${signature} (milik penilai terpilih),
             // jadi jangan diisi per-peran di sini â€” biar embedSignature di bawah yang mengisinya.
             $this->postProcessSkForm($docxPath, $noForm ?? '', $skRomawi, $kodeMk, $penilaianRows->values()->toArray(), $rataNilai, $jumlahDetail);
+        } elseif ($isSidangDoktorPer43) {
+            $this->postProcessSidangDoktorPer43Form($docxPath, $penilaianRows->values()->all(), $isPenelaahanSidangDoktor);
         } elseif ($isSidangDoktor) {
             // Template form penilaian sidang doktor: isi baris detail penilaian (5 baris) + rata-rata
             $this->postProcessSidangForm($docxPath, $penilaianRows->values()->toArray(), $rataNilai);
@@ -2896,8 +2935,13 @@ class CetakController extends Controller
             return $this->cetakBeritaAcaraSk($request, $idJudul, $tahapan, strtoupper($skMatch[1]));
         }
 
-        // Deteksi tahapan Sidang Terbuka / Tertutup / Sidang Doktor -> gunakan template BA Sidang Doktor (Form 309.2)
-        if (preg_match('/^tahap\s+iv$/', $tNormal) === 1 || $tNormal === 'sidang doktor') {
+        // Deteksi tahapan Sidang Doktor PER 43 -> BA Penelaahan (306.2), BA Sidang (307.2), BA Rekapitulasi (307.3)
+        if ($tNormal === 'sidang doktor') {
+            return $this->cetakBeritaAcaraSidangDoktorPer43($request, $idJudul, $tahapan);
+        }
+
+        // Deteksi tahapan Sidang Terbuka / Tertutup (Tahap IV lama) -> gunakan template BA Sidang Doktor (Form 309.2)
+        if (preg_match('/^tahap\s+iv$/', $tNormal) === 1) {
             return $this->cetakBeritaAcaraSidangAkhir($request, $idJudul, $tahapan);
         }
 
@@ -3942,6 +3986,293 @@ class CetakController extends Controller
         }
 
         return response()->download($docxPath, $filename)->deleteFileAfterSend(true);
+    }
+
+    /**
+     * Isi baris parameter & catatan pada Form Penilaian Sidang Doktor PER 43 (306.1 & 307.1).
+     */
+    private function postProcessSidangDoktorPer43Form(string $docxPath, array $rows, bool $isPenelaahan): void
+    {
+        $textRows = [];
+        $scoreRows = [];
+
+        foreach ($rows as $r) {
+            $nama = is_array($r) ? (string) ($r['NAMA_PENILAIAN'] ?? $r['PENILAIAN'] ?? '') : (string) ($r->NAMA_PENILAIAN ?? $r->PENILAIAN ?? '');
+            $ket  = is_array($r) ? (string) ($r['KETERANGAN'] ?? '') : (string) ($r->KETERANGAN ?? '');
+            $nil  = is_array($r) ? (string) ($r['NILAI'] ?? '') : (string) ($r->NILAI ?? '');
+            $cat  = is_array($r) ? (string) ($r['CATATAN'] ?? '') : (string) ($r->CATATAN ?? '');
+            $sc   = is_array($r) ? strtolower(trim((string) ($r['STATUS_CATATAN'] ?? ''))) : strtolower(trim((string) ($r->STATUS_CATATAN ?? '')));
+
+            if ($isPenelaahan && ($sc === 'y' || ($nil === '' && $cat !== '' && count($textRows) < 2))) {
+                $textRows[] = ['nama' => $nama, 'cat' => $cat];
+            } else {
+                $scoreRows[] = ['nama' => $nama, 'ket' => $ket, 'nil' => $nil];
+            }
+        }
+
+        $zip = new \ZipArchive();
+        if ($zip->open($docxPath) !== true) {
+            return;
+        }
+        $xml = $zip->getFromName('word/document.xml');
+        if ($xml !== false) {
+            if ($isPenelaahan) {
+                $tNames = [];
+                $tCats = [];
+                for ($i = 0; $i < 2; $i++) {
+                    $tNames[] = $textRows[$i]['nama'] ?? '';
+                    $tCats[]  = $textRows[$i]['cat'] ?? '';
+                }
+                $xml = $this->replaceSequentialPlaceholder($xml, '${nama_penilaian_text}', $tNames);
+                $xml = $this->replaceSequentialPlaceholder($xml, '${catatan}', $tCats);
+            }
+
+            $sNames = [];
+            $sKets = [];
+            $sNils = [];
+            for ($i = 0; $i < 5; $i++) {
+                $sNames[] = $scoreRows[$i]['nama'] ?? '';
+                $sKets[]  = $scoreRows[$i]['ket'] ?? '';
+                $sNils[]  = $scoreRows[$i]['nil'] ?? '';
+            }
+            $xml = $this->replaceSequentialPlaceholder($xml, '${nama_penilaian}', $sNames);
+            $xml = $this->replaceSequentialPlaceholder($xml, '${keterangan}', $sKets);
+            $xml = $this->replaceSequentialPlaceholder($xml, '${nilai}', $sNils);
+
+            $zip->deleteName('word/document.xml');
+            $zip->addFromString('word/document.xml', $xml);
+        }
+        $zip->close();
+    }
+
+    /**
+     * Cetak Berita Acara S3 PER 43 Sidang Doktor:
+     * - ba_penelaahan (306.2): BA penelaahan sidang doktor TEMPLATE.docx
+     * - ba_sidang (307.2): FORM BA sidang doktor TEMPLATE.docx
+     * - ba_rekap (307.3): BA rekapitulasi sidang TEMPLATE.docx
+     */
+    private function cetakBeritaAcaraSidangDoktorPer43(Request $request, $idJudul, string $tahapan)
+    {
+        $judul = TJudul::find($idJudul);
+        if (!$judul) {
+            return response()->json(['error' => 'Judul tidak ditemukan.'], 404);
+        }
+        $ajuan = $this->resolveAjuan($idJudul, $tahapan);
+        if (!$ajuan) {
+            return response()->json(['error' => 'Data judul/ajuan tidak ditemukan.'], 404);
+        }
+
+        $jenis = strtolower(trim((string) $request->input('jenis', 'ba_sidang')));
+        $templateMap = [
+            'ba_penelaahan' => base_path('template/web/S3/PER-43/Sidang-Doktor/BA/BA penelaahan sidang doktor TEMPLATE.docx'),
+            'ba_rekap'      => base_path('template/web/S3/PER-43/Sidang-Doktor/BA/BA rekapitulasi sidang TEMPLATE.docx'),
+            'ba_sidang'     => base_path('template/web/S3/PER-43/Sidang-Doktor/BA/FORM BA sidang doktor TEMPLATE.docx'),
+        ];
+        $templatePath = $templateMap[$jenis] ?? $templateMap['ba_sidang'];
+        if (!file_exists($templatePath)) {
+            return response()->json(['error' => 'Template BA Sidang Doktor tidak ditemukan.'], 404);
+        }
+
+        $allTimSidang = TTimSidang::with('userPenilai')
+            ->where('id_judul', $idJudul)
+            ->where('tahapan_sidang', $tahapan)
+            ->orderBy('URUTAN')
+            ->get();
+
+        $ketuaPembimbing = $allTimSidang->first(fn ($t) => str_contains(strtolower($t->status_tim_sidang ?? ''), 'ketua pembimbing'))
+            ?? $allTimSidang->first(fn ($t) => str_contains(strtolower($t->status_tim_sidang ?? ''), 'pembimbing'));
+        $anggotaPembimbing = $allTimSidang->filter(fn ($t) => str_contains(strtolower($t->status_tim_sidang ?? ''), 'pembimbing') && $t->id !== ($ketuaPembimbing?->id))->values();
+        $pengujis = $allTimSidang->filter(fn ($t) => str_contains(strtolower($t->status_tim_sidang ?? ''), 'penguji'))->values();
+        $ketuaSidang = $allTimSidang->first(fn ($t) => str_contains(strtolower($t->status_tim_sidang ?? ''), 'ketua sidang'));
+
+        $avgOfTim = function ($tim, ?string $noFormLike = null) use ($idJudul, $tahapan): ?float {
+            if (!$tim) {
+                return null;
+            }
+            $q = TPenilaian::where('ID_JUDUL', $idJudul)
+                ->where('TAHAPAN_SIDANG', $tahapan)
+                ->where('ID_TIM_SIDANG', $tim->id)
+                ->whereNotNull('NILAI')
+                ->where('NILAI', '<>', '');
+            if ($noFormLike !== null) {
+                $q->whereRaw('LOWER(COALESCE(NO_FORM, "")) LIKE ?', ['%' . strtolower($noFormLike) . '%']);
+            }
+            $vals = $q->pluck('NILAI')->filter(fn ($v) => is_numeric($v))->map(fn ($v) => (float) $v);
+            return $vals->isNotEmpty() ? ($vals->sum() / $vals->count()) : null;
+        };
+
+        $tglSidang = $ajuan->tgl_sidang
+            ? \Carbon\Carbon::parse($ajuan->tgl_sidang)->translatedFormat('d F Y')
+            : '-';
+        $waktuMulai = $ajuan->waktu_sidang ? \Carbon\Carbon::parse($ajuan->waktu_sidang)->format('H:i') : '';
+        $waktuSelesai = $ajuan->WAKTU_SELESAI ? \Carbon\Carbon::parse($ajuan->WAKTU_SELESAI)->format('H:i') : '';
+        $waktuStr = $waktuMulai !== '' ? ($waktuSelesai !== '' ? "{$waktuMulai} - {$waktuSelesai}" : $waktuMulai) : '-';
+
+        $tp = new TemplateProcessor($templatePath);
+        $tp->setValue('judul',                 $judul->judul ?? $ajuan->judul ?? '-');
+        $tp->setValue('nama_mhs',              $ajuan->nama_mhs ?? '-');
+        $tp->setValue('nim',                   $ajuan->nim ?? '-');
+        $tp->setValue('tgl_sidang',            $tglSidang);
+        $tp->setValue('waktu',                 $waktuStr);
+        $tp->setValue('nama_ketua_pembimbing', $ketuaPembimbing?->NAMA ?? '-');
+        $tp->setValue('nama_pembimbing_i',     $anggotaPembimbing->get(0)?->NAMA ?? '-');
+        $tp->setValue('nama_pembimbing_ii',    $anggotaPembimbing->get(1)?->NAMA ?? '-');
+        $tp->setValue('nama_ketua_sidang',     $ketuaSidang?->NAMA ?? '-');
+        $tp->setValue('nip_ketua_sidang',      $ketuaSidang?->NIP ?? '-');
+        $tp->setValue('nip_ketua_pembimbing',  $ketuaPembimbing?->NIP ?? '-');
+
+        $outDir = storage_path('app/uploads');
+        if (!is_dir($outDir)) {
+            @mkdir($outDir, 0775, true);
+        }
+        $safeNim = preg_replace('/[^A-Za-z0-9_-]/', '_', (string) ($ajuan->nim ?? $idJudul));
+        $docxPath = $outDir . '/BA_Sidang_Doktor_' . $jenis . '_' . $safeNim . '_' . time() . '.docx';
+
+        $signaturesToEmbed = [];
+        $emptySigs = [];
+        $seqRataValues = [];
+        $checkStatusRekap = null;
+
+        if ($jenis === 'ba_penelaahan') {
+            $penelais3061 = $allTimSidang->filter(fn ($t) => !str_contains(strtolower($t->status_tim_sidang ?? ''), 'ketua sidang'))->values();
+            $vals3061 = [];
+            for ($i = 0; $i < 3; $i++) {
+                $avg = $avgOfTim($penelais3061->get($i), '306.1');
+                if ($avg !== null) {
+                    $vals3061[] = $avg;
+                    $seqRataValues[] = number_format($avg, 2);
+                } else {
+                    $seqRataValues[] = '-';
+                }
+            }
+            $avgAll3061 = !empty($vals3061) ? number_format(array_sum($vals3061) / count($vals3061), 2) : '-';
+            $tp->setValue('nilai_rata2_semua', $avgAll3061);
+            $tp->setValue('status_penelaahan', trim((string) ($ajuan->STATUS_PENELAAHAN ?? $ajuan->status_penelaahan ?? '-')) ?: '-');
+            $signaturesToEmbed = ['ttd_ketua_pembimbing' => $this->signatureBinary($ketuaPembimbing)];
+            $emptySigs = ['ttd_ketua_pembimbing' => ''];
+        } elseif ($jenis === 'ba_rekap') {
+            $avgOfFormAll = function (string $noFormLike) use ($idJudul, $tahapan): ?float {
+                $vals = TPenilaian::where('ID_JUDUL', $idJudul)
+                    ->where('TAHAPAN_SIDANG', $tahapan)
+                    ->whereRaw('LOWER(COALESCE(NO_FORM, "")) LIKE ?', ['%' . strtolower($noFormLike) . '%'])
+                    ->whereNotNull('NILAI')
+                    ->where('NILAI', '<>', '')
+                    ->pluck('NILAI')
+                    ->filter(fn ($v) => is_numeric($v))
+                    ->map(fn ($v) => (float) $v);
+                return $vals->isNotEmpty() ? ($vals->sum() / $vals->count()) : null;
+            };
+
+            $r3061 = $avgOfFormAll('306.1');
+            $r3071 = $avgOfFormAll('307.1');
+            $validBoth = array_values(array_filter([$r3061, $r3071], fn ($v) => $v !== null));
+            $rTotal = !empty($validBoth) ? (array_sum($validBoth) / count($validBoth)) : null;
+
+            $q1 = (int) ($ajuan->JML_JURNAL_Q1 ?? 0);
+            $br1 = (int) ($ajuan->JML_JURNAL_BEREPUTASI1 ?? 0);
+            $br2 = (int) ($ajuan->JML_JURNAL_BEREPUTASI2 ?? 0);
+            $nilaiPub = $q1 > 0 ? 0.4 : ($br1 > 0 ? 0.3 : ($br2 > 0 ? 0.2 : 0.0));
+            $nilaiAkhir = $rTotal !== null ? (($rTotal * 0.9) + $nilaiPub) : null;
+            $nilaiHuruf = trim((string) ($ajuan->NILAI_HURUF ?? ''));
+            if ($nilaiHuruf === '' && $nilaiAkhir !== null) {
+                $nilaiHuruf = $nilaiAkhir >= 3.75 ? 'A' : ($nilaiAkhir >= 3.50 ? 'AB' : ($nilaiAkhir >= 3.00 ? 'B' : 'Tidak Lulus'));
+            }
+
+            $kodeProdi = $ajuan->KODE_PRODI ?? $ajuan->kode_prodi ?? null;
+            $kaprodiUser = null;
+            if (!empty($ajuan->ID_PRODI)) {
+                $kapUid = DB::table('t_user_prodi')
+                    ->join('t_user', 't_user_prodi.ID_USER', '=', 't_user.id')
+                    ->where('t_user_prodi.ID_PRODI', $ajuan->ID_PRODI)
+                    ->where('t_user.STATUS_KAPRODI', 'y')
+                    ->value('t_user_prodi.ID_USER');
+                if ($kapUid) {
+                    $kaprodiUser = TUser::find($kapUid);
+                }
+            }
+            if (!$kaprodiUser && $kodeProdi) {
+                $kaprodiUser = TUser::where('KODE_PRODI', $kodeProdi)->where('STATUS_AKTIF', 'AKTIF')->where('STATUS_KAPRODI', 'y')->first();
+            }
+
+            $tp->setValue('nilai_rata2_306_1',   $r3061 !== null ? number_format($r3061, 2) : '-');
+            $tp->setValue('nilai_rata2_307_1',   $r3071 !== null ? number_format($r3071, 2) : '-');
+            $tp->setValue('nilai_rata2_total',   $rTotal !== null ? number_format($rTotal, 2) : '-');
+            $tp->setValue('jml_nilai_publikasi', number_format($nilaiPub, 2));
+            $tp->setValue('nilai_akhir',         $nilaiAkhir !== null ? number_format($nilaiAkhir, 2) : '-');
+            $tp->setValue('nilai_huruf',         $nilaiHuruf !== '' ? $nilaiHuruf : '-');
+            $tp->setValue('ip',                  $ajuan->IP !== null ? (string) $ajuan->IP : '-');
+            $tp->setValue('jurnal_bereputasi',   (string) ($q1 + $br1));
+            $tp->setValue('selain_jurnal',       (string) $br2);
+            $tp->setValue('nama_penguji_i',      $pengujis->get(0)?->NAMA ?? '-');
+            $tp->setValue('nama_penguji_ii',     $pengujis->get(1)?->NAMA ?? '-');
+            $tp->setValue('nama_penguji_iii',    $pengujis->get(2)?->NAMA ?? '-');
+            $tp->setValue('nama_kaprodi',        $kaprodiUser?->NAMA_LENGKAP ?? '-');
+            $tp->setValue('nip_kaprodi',         $kaprodiUser?->NIP_NIM ?? '-');
+
+            $signaturesToEmbed = [
+                'ttd_ketua_pembimbing' => $this->signatureBinary($ketuaPembimbing),
+                'ttd_pembimbing_i'     => $this->signatureBinary($anggotaPembimbing->get(0)),
+                'ttd_pembimbing_ii'    => $this->signatureBinary($anggotaPembimbing->get(1)),
+                'ttd_penguji_i'        => $this->signatureBinary($pengujis->get(0)),
+                'ttd_penguji_ii'       => $this->signatureBinary($pengujis->get(1)),
+                'ttd_penguji_iii'      => $this->signatureBinary($pengujis->get(2)),
+                'ttd_kaprodi'          => $this->signatureBinaryOfUser($kaprodiUser?->id),
+                'ttd_ketua_sidang'     => $this->signatureBinary($ketuaSidang),
+            ];
+            $emptySigs = array_fill_keys(array_keys($signaturesToEmbed), '');
+            $checkStatusRekap = strtoupper(trim((string) ($ajuan->STATUS_LULUS ?? $ajuan->status_lulus ?? '')));
+        } else {
+            // ba_sidang (307.2)
+            $tp->setValue('no_form', trim((string) $request->input('no_form', '307.2')) ?: '307.2');
+            $timList307 = [
+                $ketuaPembimbing,
+                $anggotaPembimbing->get(0),
+                $anggotaPembimbing->get(1),
+                $pengujis->get(0),
+                $pengujis->get(1),
+                $pengujis->get(2),
+            ];
+            $vals307 = [];
+            foreach ($timList307 as $timItem) {
+                $avg = $avgOfTim($timItem, '307.1');
+                if ($avg !== null) {
+                    $vals307[] = $avg;
+                    $seqRataValues[] = number_format($avg, 2);
+                } else {
+                    $seqRataValues[] = '-';
+                }
+            }
+            $seqRataValues[] = !empty($vals307) ? number_format(array_sum($vals307) / count($vals307), 2) : '-';
+        }
+
+        $tp->saveAs($docxPath);
+
+        if (!empty($seqRataValues) || $checkStatusRekap !== null) {
+            $zip = new \ZipArchive();
+            if ($zip->open($docxPath) === true) {
+                $xml = $zip->getFromName('word/document.xml');
+                if ($xml !== false) {
+                    if (!empty($seqRataValues)) {
+                        $xml = $this->replaceSequentialPlaceholder($xml, '${nilai_rata2}', $seqRataValues);
+                    }
+                    if ($checkStatusRekap !== null) {
+                        $isLulusRekap = $checkStatusRekap === 'LULUS';
+                        $isTidakLulusRekap = $checkStatusRekap === 'TIDAK LULUS';
+                        $xml = preg_replace('/☐(\s*LULUS\s+Ujian\s+Doktor)/u', ($isLulusRekap ? '☑' : '☐') . '$1', $xml, 1);
+                        $xml = preg_replace('/☐(\s*TIDAK\s+LULUS\s+Sidang\s+Doktor)/u', ($isTidakLulusRekap ? '☑' : '☐') . '$1', $xml, 1);
+                    }
+                    $zip->deleteName('word/document.xml');
+                    $zip->addFromString('word/document.xml', $xml);
+                }
+                $zip->close();
+            }
+        }
+
+        if (!empty($signaturesToEmbed)) {
+            $this->fillBa221MkSignatures($docxPath, $signaturesToEmbed, $emptySigs);
+        }
+
+        return response()->download($docxPath)->deleteFileAfterSend(true);
     }
 
     /**

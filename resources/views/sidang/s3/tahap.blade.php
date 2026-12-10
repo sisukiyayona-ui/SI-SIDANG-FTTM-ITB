@@ -842,6 +842,9 @@
                                         @elseif(in_array(strtolower(trim((string) $tahapan)), ['penelitian i', 'penelitian ii', 'penelitian iii', 'penelitian iv'], true))
                                             <option value="Lulus/Pass" {{ (isset($ajuan) && in_array(strtolower(trim((string) ($ajuan->status_lulus ?? ''))), ['lulus/pass', 'lulus'], true)) ? 'selected' : '' }}>Lulus/Pass</option>
                                             <option value="Belum Lulus/Fail" {{ (isset($ajuan) && in_array(strtolower(trim((string) ($ajuan->status_lulus ?? ''))), ['belum lulus/fail', 'belum lulus', 'tidak lulus'], true)) ? 'selected' : '' }}>Belum Lulus/Fail</option>
+                                        @elseif(strtolower(trim((string) $tahapan)) === 'sidang doktor')
+                                            <option value="LULUS" {{ (isset($ajuan) && strtolower(trim((string) ($ajuan->status_lulus ?? ''))) === 'lulus') ? 'selected' : '' }}>LULUS</option>
+                                            <option value="TIDAK LULUS" {{ (isset($ajuan) && strtolower(trim((string) ($ajuan->status_lulus ?? ''))) === 'tidak lulus') ? 'selected' : '' }}>TIDAK LULUS</option>
                                         @else
                                             <option value="Layak tanpa perbaikan" {{ (isset($ajuan) && $ajuan->status_lulus === 'Layak tanpa perbaikan') ? 'selected' : '' }}>1. Layak tanpa perbaikan</option>
                                             <option value="Layak dengan perbaikan minor tanpa harus dibaca kembali" {{ (isset($ajuan) && $ajuan->status_lulus === 'Layak dengan perbaikan minor tanpa harus dibaca kembali') ? 'selected' : '' }}>2. Layak dengan perbaikan minor tanpa harus dibaca kembali</option>
@@ -854,6 +857,18 @@
                             <span class="badge bg-{{ getStatusColor(getAjuanDisplayStatus($ajuan)) }}">{{ getAjuanDisplayStatus($ajuan) }}</span>
                                     @endif
                                         </div>
+                                        @if(strtolower(trim((string) ($tahapan ?? ''))) === 'sidang doktor' && !in_array(session('auth_user.role'), ['FS']))
+                                        <div class="d-flex align-items-center flex-wrap mt-2" id="statusPenelaahanTahap2Wrap" style="gap: 10px; display: none !important;">
+                                            <span class="font-weight-bold" style="font-size: 13px; min-width: {{ $isProdi125 ? '135px' : '118px' }};">Status Penelaahan</span>
+                                            <select class="form-control form-control-sm border-dark rounded-0" id="statusPenelaahanTahap2" style="width: 340px; max-width: 100%;" {{ !$isTuProdiAtauAdmin ? 'disabled' : '' }}>
+                                                <option value="">Pilih Status Penelaahan</option>
+                                                <option value="Layak tanpa perbaikan" {{ ($ajuan->STATUS_PENELAAHAN ?? $ajuan->status_penelaahan ?? '') === 'Layak tanpa perbaikan' ? 'selected' : '' }}>1. Layak tanpa perbaikan</option>
+                                                <option value="Layak dengan perbaikan minor (teknis): tidak perlu ditelaah kembali" {{ ($ajuan->STATUS_PENELAAHAN ?? $ajuan->status_penelaahan ?? '') === 'Layak dengan perbaikan minor (teknis): tidak perlu ditelaah kembali' ? 'selected' : '' }}>2. Layak dengan perbaikan minor (teknis): tidak perlu ditelaah kembali</option>
+                                                <option value="Layak dengan perbaikan major (substansial): perbaikan harus ditelaah kembali" {{ ($ajuan->STATUS_PENELAAHAN ?? $ajuan->status_penelaahan ?? '') === 'Layak dengan perbaikan major (substansial): perbaikan harus ditelaah kembali' ? 'selected' : '' }}>3. Layak dengan perbaikan major (substansial): perbaikan harus ditelaah kembali</option>
+                                                <option value="Tidak layak: perlu ditulis ulang dan diajukan kembali untuk penelaahan" {{ ($ajuan->STATUS_PENELAAHAN ?? $ajuan->status_penelaahan ?? '') === 'Tidak layak: perlu ditulis ulang dan diajukan kembali untuk penelaahan' ? 'selected' : '' }}>4. Tidak layak: perlu ditulis ulang dan diajukan kembali untuk penelaahan</option>
+                                            </select>
+                                        </div>
+                                        @endif
                                     </div>
                                 </div>
                                 @unless($isProdi123)
@@ -1425,7 +1440,7 @@
                                             <span class="mr-2 font-weight-bold" style="font-size: 13px; min-width: 112px;">Status Kelulusan</span>
                                             <select class="form-control form-control-sm border-dark rounded-0" id="statusLulusPembimbing" style="width: 150px;" {{ (!$isTuProdiAtauAdmin && !$isKetuaSidangTim) ? 'disabled' : '' }}>
                                             <option value="">Pilih Status</option>
-                                            @if($isProdi123)
+                                            @if($isProdi123 || strtolower(trim((string) ($tahapan ?? ''))) === 'sidang doktor')
                                             <option value="LULUS" {{ strtolower(trim((string) ($ajuan->status_lulus ?? ''))) === 'lulus' ? 'selected' : '' }}>LULUS</option>
                                             <option value="TIDAK LULUS" {{ strtolower(trim((string) ($ajuan->status_lulus ?? ''))) === 'tidak lulus' ? 'selected' : '' }}>TIDAK LULUS</option>
                                             @else
@@ -1434,6 +1449,18 @@
                                                 @endif
                                             </select>
                                         </div>
+                                        @if(strtolower(trim((string) ($tahapan ?? ''))) === 'sidang doktor')
+                                        <div class="d-flex align-items-center" id="statusPenelaahanPembimbingWrap" style="display: none !important;">
+                                            <span class="mr-2 font-weight-bold" style="font-size: 13px; min-width: 118px;">Status Penelaahan</span>
+                                            <select class="form-control form-control-sm border-dark rounded-0" id="statusPenelaahanPembimbing" style="width: 300px; max-width: 100%;" {{ $isNilaiTerkunciUi ? 'disabled' : '' }}>
+                                                <option value="">Pilih Status Penelaahan</option>
+                                                <option value="Layak tanpa perbaikan">1. Layak tanpa perbaikan</option>
+                                                <option value="Layak dengan perbaikan minor (teknis): tidak perlu ditelaah kembali">2. Layak dengan perbaikan minor (teknis): tidak perlu ditelaah kembali</option>
+                                                <option value="Layak dengan perbaikan major (substansial): perbaikan harus ditelaah kembali">3. Layak dengan perbaikan major (substansial): perbaikan harus ditelaah kembali</option>
+                                                <option value="Tidak layak: perlu ditulis ulang dan diajukan kembali untuk penelaahan">4. Tidak layak: perlu ditulis ulang dan diajukan kembali untuk penelaahan</option>
+                                            </select>
+                                        </div>
+                                        @endif
                                     </div>
                                     @endif
 

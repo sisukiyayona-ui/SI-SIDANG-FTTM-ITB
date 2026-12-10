@@ -117,6 +117,60 @@
         </div>
     </div>
 
+    {{-- Modal pilih jenis Cetak Penilaian khusus S3 PER 43 Sidang Doktor (306.1 PENELAAHAN / 307.1 SIDANG) --}}
+    <div class="modal fade" id="jenisCetakSidangDoktorModal" tabindex="-1" role="dialog" aria-labelledby="jenisCetakSidangDoktorModalLabel" aria-hidden="true" style="z-index: 1060;">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="jenisCetakSidangDoktorModalLabel"><i class="fas fa-print mr-2"></i>Pilih Jenis Cetak Penilaian Sidang Doktor</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group mb-0">
+                        <label for="jenisCetakSidangDoktorSelect">Jenis Dokumen Penilaian</label>
+                        <select id="jenisCetakSidangDoktorSelect" class="form-control">
+                            <option value="penelaahan">306.1 PENELAAHAN</option>
+                            <option value="sidang">307.1 SIDANG</option>
+                        </select>
+                        <small class="form-text text-muted mt-2">
+                            Pilih template dokumen cetak sesuai jenis penilaian yang ingin dicetak.
+                        </small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-dismiss="modal">Batal</button>
+                    <button type="button" class="btn btn-primary" onclick="cetakSidangDoktorDenganJenis()"><i class="fas fa-print mr-1"></i> Cetak</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- Modal pilih jenis Cetak Berita Acara khusus S3 PER 43 Sidang Doktor (306.2 / 307.2 / 307.3) --}}
+    <div class="modal fade" id="jenisCetakBaSidangDoktorModal" tabindex="-1" role="dialog" aria-labelledby="jenisCetakBaSidangDoktorModalLabel" aria-hidden="true" style="z-index: 1060;">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="jenisCetakBaSidangDoktorModalLabel"><i class="fas fa-file-signature mr-2"></i>Pilih Berita Acara Sidang Doktor</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group mb-0">
+                        <label for="jenisCetakBaSidangDoktorSelect">Jenis Berita Acara</label>
+                        <select id="jenisCetakBaSidangDoktorSelect" class="form-control">
+                            <option value="ba_penelaahan">306.2 BA PENILAIAN PENELAAHAN DISERTASI</option>
+                            <option value="ba_sidang">307.2 BA SIDANG DOKTOR</option>
+                            <option value="ba_rekap">307.3 BA REKAPITULASI PENILAIAN</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-dismiss="modal">Batal</button>
+                    <button type="button" class="btn btn-primary" onclick="cetakBaSidangDoktorDenganJenis()"><i class="fas fa-print mr-1"></i> Cetak</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal Tambah Judul (TU Prodi / FS) -->
     <div class="modal fade" id="tambahJudulModal" tabindex="-1" role="dialog" aria-labelledby="tambahJudulModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable" role="document">
@@ -288,6 +342,58 @@
         url += '&jenis=' + encodeURIComponent(jenis);
 
         $('#jenisCetakKonfirmasiModal').modal('hide');
+        window.open(url, '_blank');
+    }
+
+    function openJenisCetakSidangDoktorModal(noForm) {
+        var sel = document.getElementById('jenisCetakSidangDoktorSelect');
+        if (sel) {
+            sel.value = /306\.1/i.test(String(noForm || '')) ? 'penelaahan' : 'sidang';
+        }
+        $('#jenisCetakSidangDoktorModal').modal('show');
+    }
+
+    function cetakSidangDoktorDenganJenis() {
+        var sel = document.getElementById('jenisCetakSidangDoktorSelect');
+        var jenis = sel ? sel.value : 'sidang';
+        var idTimSidang = document.getElementById('selectedTimSidangTahap2')?.value || '';
+        var tahapan = document.querySelector('#penilaianFormTahap2Form [name="tahapan_sidang"]')?.value || '';
+        var noForm = document.getElementById('selectedNoFormTahap2')?.value || '';
+        var idJudul = document.querySelector('#penilaianFormTahap2Form [name="id_judul"]')?.value || '';
+        if (!idJudul || !idTimSidang) return;
+
+        var url = (window.TahapConfig && window.TahapConfig.routes && window.TahapConfig.routes.cetakForm)
+            ? window.TahapConfig.routes.cetakForm
+            : '/sidang/cetak-form/:idJudul/:tahapan';
+        url = url.replace(':idJudul', idJudul).replace(':tahapan', encodeURIComponent(tahapan));
+        url += '?id_tim_sidang=' + encodeURIComponent(idTimSidang);
+        url += '&no_form=' + encodeURIComponent(noForm);
+        url += '&jenis=' + encodeURIComponent(jenis);
+
+        $('#jenisCetakSidangDoktorModal').modal('hide');
+        window.open(url, '_blank');
+    }
+
+    function openJenisCetakBaSidangDoktorModal() {
+        $('#jenisCetakBaSidangDoktorModal').modal('show');
+    }
+
+    function cetakBaSidangDoktorDenganJenis() {
+        var sel = document.getElementById('jenisCetakBaSidangDoktorSelect');
+        var jenis = sel ? sel.value : 'ba_sidang';
+        var tahapan = document.querySelector('#penilaianFormTahap2Form [name="tahapan_sidang"]')?.value || '';
+        var noForm = document.getElementById('selectedNoFormTahap2')?.value || '';
+        var idJudul = document.querySelector('#penilaianFormTahap2Form [name="id_judul"]')?.value || '';
+        if (!idJudul) return;
+
+        var url = (window.TahapConfig && window.TahapConfig.routes && window.TahapConfig.routes.cetakBeritaAcara)
+            ? window.TahapConfig.routes.cetakBeritaAcara
+            : '/sidang/cetak-berita-acara/:idJudul/:tahapan';
+        url = url.replace(':idJudul', idJudul).replace(':tahapan', encodeURIComponent(tahapan));
+        url += '?jenis=' + encodeURIComponent(jenis);
+        if (noForm) url += '&no_form=' + encodeURIComponent(noForm);
+
+        $('#jenisCetakBaSidangDoktorModal').modal('hide');
         window.open(url, '_blank');
     }
 
